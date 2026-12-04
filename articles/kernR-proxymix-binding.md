@@ -309,13 +309,13 @@ fits and the permutation draws are all fixed. Package versions follow.
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.5 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -333,20 +333,20 @@ sessionInfo()
 #> [1] kernR_0.10.0.9000
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] mvnfast_0.2.8       Matrix_1.7-5        gtable_0.3.6       
-#>  [4] jsonlite_2.0.0      compiler_4.6.1      ranger_0.18.0      
-#>  [7] Rcpp_1.1.2          jquerylib_0.1.4     systemfonts_1.3.2  
-#> [10] scales_1.4.0        textshaping_1.0.5   yaml_2.3.12        
-#> [13] fastmap_1.2.0       lattice_0.22-9      ggplot2_4.0.3      
-#> [16] R6_2.6.1            generics_0.1.4      proxymix_0.16.0    
+#>  [1] mvnfast_0.2.8       Matrix_1.7-6        gtable_0.3.6       
+#>  [4] jsonlite_2.0.0      compiler_4.6.2      ranger_0.18.0      
+#>  [7] Rcpp_1.1.2          jquerylib_0.1.4     systemfonts_1.3.4  
+#> [10] scales_1.4.0        textshaping_1.1.0   yaml_2.3.12        
+#> [13] fastmap_1.2.0       lattice_0.23-1      ggplot2_4.0.4      
+#> [16] R6_2.6.1            generics_0.1.4      proxymix_0.17.0    
 #> [19] knitr_1.52          desc_1.4.3          bslib_0.12.0       
 #> [22] RColorBrewer_1.1-3  rlang_1.3.0         cachem_1.1.0       
-#> [25] xfun_0.61           fs_2.1.0            sass_0.4.10        
-#> [28] S7_0.2.2            otel_0.2.0          viridisLite_0.4.3  
+#> [25] xfun_0.63           fs_2.1.0            sass_0.5.0         
+#> [28] S7_1.0.0            otel_0.3.0          viridisLite_0.4.3  
 #> [31] cli_3.6.6           withr_3.0.3         pkgdown_2.2.1      
-#> [34] PESTO_0.11.1.9000   digest_0.6.39       grid_4.6.1         
+#> [34] PESTO_0.12.0        digest_0.6.39       grid_4.6.2         
 #> [37] xgboost_3.2.1.1     lifecycle_1.0.5     vctrs_0.7.3        
 #> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
 #> [43] farver_2.1.2        ragg_1.5.2          rmarkdown_2.32     
-#> [46] tools_4.6.1         htmltools_0.5.9
+#> [46] tools_4.6.2         htmltools_0.5.9
 ```

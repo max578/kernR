@@ -135,8 +135,8 @@ m_baseline
 #>   method        : ies_callback  (noptmax=3)
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
-#>   pesto version : 0.11.1.9000  apsim: NA
-#>   timestamp     : 2026-10-16T02:24:16+0000
+#>   pesto version : 0.12.0  apsim: NA
+#>   timestamp     : 2026-12-04T02:07:20+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
@@ -170,7 +170,7 @@ res_shift
 #>   baseline      : wagga_baseline_2026 (n=60)
 #>   intervention  : wagga_stubble_2026 (n=60)
 #>   outputs tested: o1, o2, o3, o4
-#>   PESTO versions: baseline=0.11.1.9000, intervention=0.11.1.9000
+#>   PESTO versions: baseline=0.12.0, intervention=0.12.0
 #>   fidelity      : baseline=single, intervention=single
 #>   Verdict:        REJECT (distributions differ; intervention has effect)
 ```
@@ -341,18 +341,18 @@ place.
 
 Seed `20260516` for the synthetic forward model, observations and prior
 ensemble; `seed` values `1`, `2` and `3` for the three scenario tests.
-The manifests record PESTO 0.11.1.9000. Package versions follow.
+The manifests record PESTO 0.12.0. Package versions follow.
 
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.5 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -367,21 +367,21 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] PESTO_0.11.1.9000 kernR_0.10.0.9000
+#> [1] PESTO_0.12.0      kernR_0.10.0.9000
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] vctrs_0.7.3         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.61           otel_0.2.0         
-#>  [7] generics_0.1.4      S7_0.2.2            textshaping_1.0.5  
+#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
+#>  [7] generics_0.1.4      S7_1.0.0            textshaping_1.1.0  
 #> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
 #> [13] glue_1.8.1          htmltools_0.5.9     ragg_1.5.2         
-#> [16] sass_0.4.10         scales_1.4.0        rmarkdown_2.32     
-#> [19] grid_4.6.1          evaluate_1.0.5      jquerylib_0.1.4    
+#> [16] sass_0.5.0          scales_1.4.0        rmarkdown_2.32     
+#> [19] grid_4.6.2          evaluate_1.0.5      jquerylib_0.1.4    
 #> [22] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    
-#> [25] compiler_4.6.1      RColorBrewer_1.1-3  fs_2.1.0           
-#> [28] Rcpp_1.1.2          farver_2.1.2        systemfonts_1.3.2  
+#> [25] compiler_4.6.2      RColorBrewer_1.1-3  fs_2.1.0           
+#> [28] Rcpp_1.1.2          farver_2.1.2        systemfonts_1.3.4  
 #> [31] digest_0.6.39       viridisLite_0.4.3   R6_2.6.1           
-#> [34] bslib_0.12.0        withr_3.0.3         tools_4.6.1        
-#> [37] gtable_0.3.6        pkgdown_2.2.1       ggplot2_4.0.3      
+#> [34] bslib_0.12.0        withr_3.0.3         tools_4.6.2        
+#> [37] gtable_0.3.6        pkgdown_2.2.1       ggplot2_4.0.4      
 #> [40] cachem_1.1.0        desc_1.4.3
 ```
