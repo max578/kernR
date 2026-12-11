@@ -196,6 +196,8 @@ Other distributional treatment effects:
 # \donttest{
 # Requires PESTO (>= 0.4.1) -- wired through Imports.
 library(PESTO)
+#> PESTO 0.12.0.9000
+#>   Development release: all exports are experimental, and it is not on CRAN.
 #> 
 #> Attaching package: ‘PESTO’
 #> The following object is masked from ‘package:kernR’:
@@ -242,7 +244,7 @@ print(res)
 #>   baseline      : baseline (n=60)
 #>   intervention  : intervention (n=60)
 #>   outputs tested: o1, o2, o3, o4
-#>   PESTO versions: baseline=0.12.0, intervention=0.12.0
+#>   PESTO versions: baseline=0.12.0.9000, intervention=0.12.0.9000
 #>   fidelity      : baseline=single, intervention=single
 #>   Verdict:        fail to reject (no distributional difference detected)
 #> 
