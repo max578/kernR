@@ -141,6 +141,7 @@ Other goodness-of-fit tests:
 \code{\link[=calibration_suite]{calibration_suite()}},
 \code{\link[=concordance_test]{concordance_test()}},
 \code{\link[=concordance_test_nystrom]{concordance_test_nystrom()}},
+\code{\link[=conditional_calibration_test]{conditional_calibration_test()}},
 \code{\link[=coverage_test]{coverage_test()}},
 \code{\link[=gaussian_score]{gaussian_score()}},
 \code{\link[=ksd_test]{ksd_test()}},

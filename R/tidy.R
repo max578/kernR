@@ -44,7 +44,9 @@ generics::tidy
 #'       `NA` for unweighted tests.}
 #'   }
 #'   Subclasses contribute extra columns where they carry extra fields: an
-#'   `mmd_ppc` result adds `surprise_bits` and `reject`.
+#'   `mmd_ppc` result adds `surprise_bits` and `reject`; a
+#'   [conditional_calibration_test()] result adds `p.value_marginal` and
+#'   `verdict`.
 #'
 #' @seealso [hsic_test()], [mmd_test()], [bd_hsic_test()], [mmd_ppc()]
 #' @examples
@@ -71,6 +73,12 @@ tidy.kernel_test_result <- function(x, ...) {
   if (inherits(x, "mmd_ppc")) {
     out$surprise_bits <- as.numeric(x$surprise_bits)
     out$reject <- as.logical(x$reject)
+  }
+  # A conditional_calibration_test result carries its marginal part and a
+  # verdict that can abstain.
+  if (inherits(x, "conditional_calibration_test")) {
+    out$p.value_marginal <- as.numeric(x$marginal$p_value)
+    out$verdict <- as.character(x$verdict)
   }
 
   out
