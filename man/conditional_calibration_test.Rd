@@ -25,11 +25,11 @@ for \code{type = "binary"}. Must be \code{NULL} for \code{type = "pit"}, where t
 outcome is already inside the transform values.}
 
 \item{covariates}{Numeric matrix, data frame or vector with \code{n} rows: the
-covariates the forecast conditions on. Each column is standardised; a
+covariates the forecast conditions on. Each column is standardised, and a
 constant column is an error.}
 
 \item{type}{Character. \code{"draws"}, \code{"pit"} or \code{"binary"}. A matrix \code{x} with
-more than one column implies \code{"draws"}; a vector \code{x} needs \code{type} stated.}
+more than one column implies \code{"draws"}. A vector \code{x} needs \code{type} stated.}
 
 \item{kernel_x}{A \code{\link[=kernel_spec]{kernel_spec()}} for the covariates. The default is a
 Gaussian kernel with the median-heuristic bandwidth on the standardised
@@ -53,14 +53,14 @@ wild-bootstrap p-value.}
 for the same statistic with \eqn{k_X \equiv 1}.}
 \item{verdict}{\code{"miscalibrated"} when \code{p_value <= alpha},
 \code{"not_rejected"} otherwise, and \code{"undetermined"} below the sample size
-at which the test's size was checked (100); an \code{"undetermined"} result
+at which the test's size was checked (100). An \code{"undetermined"} result
 also carries the \code{kernR_abstention} class.}
 \item{reject}{Logical, \code{p_value <= alpha}.}
 \item{pit}{The transform values used, or for \code{type = "binary"} the
 residuals \eqn{y - \hat p}.}
-\item{type, n, n_permutations, alpha}{Inputs and sizes;
+\item{type, n, n_permutations, alpha}{Inputs and sizes.
 \code{n_permutations} holds \code{n_boot}.}
-\item{kernel_x, kernel_u}{The resolved kernels; \code{kernel_u} is \code{NULL}
+\item{kernel_x, kernel_u}{The resolved kernels. \code{kernel_u} is \code{NULL}
 for \code{type = "binary"}.}
 \item{method, ess, weights, kernel_y, call}{Fields shared with other
 \link[=print.kernel_test_result]{kernel_test_result} objects.}
@@ -70,7 +70,7 @@ for \code{type = "binary"}.}
 Tests whether a predictive model is calibrated at every covariate value, not
 only on average. A predictive distribution \eqn{\hat F(\cdot \mid x)} is
 conditionally calibrated when \eqn{U = \hat F(Y \mid X)} is uniform on
-\eqn{(0, 1)} and independent of \eqn{X}; a probability \eqn{\hat p(x)} for a
+\eqn{(0, 1)} and independent of \eqn{X}. A probability \eqn{\hat p(x)} for a
 binary outcome is conditionally calibrated when
 \eqn{E[Y - \hat p(X) \mid X] = 0}, which is strong calibration in Van Calster
 et al. (2016). One statistic tests the whole hypothesis.
@@ -129,14 +129,14 @@ et al. (2021), that the probability integral transform is uniform
 conditional on the covariates, which also underlies the local diagnostics of
 Dey et al. (2022). Those methods estimate the conditional distribution of
 the transform by regression and calibrate the test by Monte Carlo
-simulation; this statistic uses a kernel U-statistic with a wild bootstrap.
+simulation. This statistic is a kernel U-statistic with a wild bootstrap.
 The construction parallels the kernel calibration error of Widmann et al.
-(2021), which compares joint laws in the same way but conditions on the
-predicted distribution rather than on the covariates. The two hypotheses
-coincide when distinct covariate values always yield distinct predictions.
-For a binary outcome the statistic is the kernel conditional moment
-statistic of Muandet et al. (2020) with the residual \eqn{y - \hat p(x)},
-calibrated by a Rademacher rather than a multinomial bootstrap.
+(2021), which compares joint laws in the same way and conditions on the
+predicted distribution. The two hypotheses coincide when distinct covariate
+values always yield distinct predictions. For a binary outcome the statistic
+is the kernel conditional moment statistic of Muandet et al. (2020) with the
+residual \eqn{y - \hat p(x)}. Muandet et al. calibrate it by a multinomial
+bootstrap, and this function by the Rademacher wild bootstrap.
 }
 
 \examples{
@@ -195,8 +195,8 @@ of the 37th Conference on Uncertainty in Artificial Intelligence}, PMLR 161,
 }
 \seealso{
 \code{\link[=coverage_test]{coverage_test()}} and \code{\link[=joint_coverage_test]{joint_coverage_test()}} for an ensemble shared
-by all observations; \code{\link[=calibration_suite]{calibration_suite()}} for slope and intercept of a
-point prediction.
+by all observations, and \code{\link[=calibration_suite]{calibration_suite()}} for slope and intercept of
+a point prediction.
 
 Other goodness-of-fit tests:
 \code{\link[=calibration_suite]{calibration_suite()}},

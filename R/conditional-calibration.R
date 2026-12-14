@@ -15,7 +15,7 @@
 #' Tests whether a predictive model is calibrated at every covariate value, not
 #' only on average. A predictive distribution \eqn{\hat F(\cdot \mid x)} is
 #' conditionally calibrated when \eqn{U = \hat F(Y \mid X)} is uniform on
-#' \eqn{(0, 1)} and independent of \eqn{X}; a probability \eqn{\hat p(x)} for a
+#' \eqn{(0, 1)} and independent of \eqn{X}. A probability \eqn{\hat p(x)} for a
 #' binary outcome is conditionally calibrated when
 #' \eqn{E[Y - \hat p(X) \mid X] = 0}, which is strong calibration in Van Calster
 #' et al. (2016). One statistic tests the whole hypothesis.
@@ -71,14 +71,14 @@
 #' conditional on the covariates, which also underlies the local diagnostics of
 #' Dey et al. (2022). Those methods estimate the conditional distribution of
 #' the transform by regression and calibrate the test by Monte Carlo
-#' simulation; this statistic uses a kernel U-statistic with a wild bootstrap.
+#' simulation. This statistic is a kernel U-statistic with a wild bootstrap.
 #' The construction parallels the kernel calibration error of Widmann et al.
-#' (2021), which compares joint laws in the same way but conditions on the
-#' predicted distribution rather than on the covariates. The two hypotheses
-#' coincide when distinct covariate values always yield distinct predictions.
-#' For a binary outcome the statistic is the kernel conditional moment
-#' statistic of Muandet et al. (2020) with the residual \eqn{y - \hat p(x)},
-#' calibrated by a Rademacher rather than a multinomial bootstrap.
+#' (2021), which compares joint laws in the same way and conditions on the
+#' predicted distribution. The two hypotheses coincide when distinct covariate
+#' values always yield distinct predictions. For a binary outcome the statistic
+#' is the kernel conditional moment statistic of Muandet et al. (2020) with the
+#' residual \eqn{y - \hat p(x)}. Muandet et al. calibrate it by a multinomial
+#' bootstrap, and this function by the Rademacher wild bootstrap.
 #'
 #' @param x The forecast. An `n x S` numeric matrix of predictive draws for
 #'   `type = "draws"`, or a numeric vector of length `n` holding transform
@@ -87,10 +87,10 @@
 #'   for `type = "binary"`. Must be `NULL` for `type = "pit"`, where the
 #'   outcome is already inside the transform values.
 #' @param covariates Numeric matrix, data frame or vector with `n` rows: the
-#'   covariates the forecast conditions on. Each column is standardised; a
+#'   covariates the forecast conditions on. Each column is standardised, and a
 #'   constant column is an error.
 #' @param type Character. `"draws"`, `"pit"` or `"binary"`. A matrix `x` with
-#'   more than one column implies `"draws"`; a vector `x` needs `type` stated.
+#'   more than one column implies `"draws"`. A vector `x` needs `type` stated.
 #' @param kernel_x A [kernel_spec()] for the covariates. The default is a
 #'   Gaussian kernel with the median-heuristic bandwidth on the standardised
 #'   covariates.
@@ -110,14 +110,14 @@
 #'       for the same statistic with \eqn{k_X \equiv 1}.}
 #'     \item{verdict}{`"miscalibrated"` when `p_value <= alpha`,
 #'       `"not_rejected"` otherwise, and `"undetermined"` below the sample size
-#'       at which the test's size was checked (100); an `"undetermined"` result
+#'       at which the test's size was checked (100). An `"undetermined"` result
 #'       also carries the `kernR_abstention` class.}
 #'     \item{reject}{Logical, `p_value <= alpha`.}
 #'     \item{pit}{The transform values used, or for `type = "binary"` the
 #'       residuals \eqn{y - \hat p}.}
-#'     \item{type, n, n_permutations, alpha}{Inputs and sizes;
+#'     \item{type, n, n_permutations, alpha}{Inputs and sizes.
 #'       `n_permutations` holds `n_boot`.}
-#'     \item{kernel_x, kernel_u}{The resolved kernels; `kernel_u` is `NULL`
+#'     \item{kernel_x, kernel_u}{The resolved kernels. `kernel_u` is `NULL`
 #'       for `type = "binary"`.}
 #'     \item{method, ess, weights, kernel_y, call}{Fields shared with other
 #'       [kernel_test_result][print.kernel_test_result] objects.}
@@ -177,8 +177,8 @@
 #'                              n_boot = 200L, seed = 1L)
 #'
 #' @seealso [coverage_test()] and [joint_coverage_test()] for an ensemble shared
-#'   by all observations; [calibration_suite()] for slope and intercept of a
-#'   point prediction.
+#'   by all observations, and [calibration_suite()] for slope and intercept of
+#'   a point prediction.
 #' @family goodness-of-fit tests
 #' @author Max Moldovan, \email{max.moldovan@@adelaide.edu.au}
 #' @export
@@ -305,7 +305,7 @@ print.conditional_calibration_test <- function(x, ...) {
 #' Randomised probability integral transform from predictive draws
 #'
 #' Returns `(L + V (E + 1)) / (S + 1)` per row, with `L` draws below and `E`
-#' draws equal to the observation and `V` uniform; exactly uniform when the
+#' draws equal to the observation and `V` uniform. Exactly uniform when the
 #' observation and the row's draws are exchangeable.
 #'
 #' @param draws Numeric `n x S` matrix of predictive draws.
@@ -425,7 +425,7 @@ print.conditional_calibration_test <- function(x, ...) {
 #' @param observed The outcomes.
 #' @param type The resolved input route.
 #' @param n Number of covariate rows.
-#' @returns `NULL`, invisibly; called for its errors.
+#' @returns `NULL`, invisibly. Called for its errors.
 #' @noRd
 #' @keywords internal
 .cct_check_forecast <- function(x, observed, type, n) {
