@@ -20,8 +20,9 @@ kernel_spec(
 and Matern kernels. If \code{"median"} (default), the median heuristic is
 used to select bandwidth automatically from the data.}
 
-\item{nu}{Numeric. Smoothness parameter for the Matern kernel. Common
-choices: 0.5 (Laplace), 1.5, 2.5, Inf (RBF). Default is 2.5.}
+\item{nu}{Numeric. Smoothness parameter for the Matern kernel: one of 0.5
+(exponential), 1.5, 2.5, or \code{Inf}, which gives the RBF kernel. Any other
+value is an error. Default is 2.5.}
 
 \item{degree}{Integer. Degree for polynomial kernel. Default is 2.}
 
