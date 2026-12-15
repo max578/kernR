@@ -65,7 +65,7 @@ primary signal for \code{prerank = "average"}).}
 \item{mean_rank}{Mean normalised rank (\code{0.5} under calibration; the
 primary direction signal for \code{prerank = "band_depth"}).}
 \item{calibration}{List with the rank-histogram chi-squared \code{statistic},
-\code{p_value}, and \code{n_bins}.}
+\code{p_value}, \code{n_bins}, and the \code{scale} and \code{df} of its reference law.}
 \item{verdict}{Character: the joint-calibration classification.}
 \item{reject}{Logical: \code{calibration$p_value <= alpha}.}
 \item{ranks}{Integer multivariate ranks, one per observation.}
@@ -104,7 +104,9 @@ against correlation-only errors.}
 
 Under calibration the multivariate rank is uniform on \verb{\{1, ..., n_draws + 1\}}
 for either pre-rank, so the chi-squared uniformity test, the dispersion
-ratio, and the coverage table are all referenced against the uniform. With
+ratio, and the coverage table are all referenced against the uniform. All
+observations are ranked against the same draws, so the test divides its
+statistic by \code{1 + n_obs / n_draws}, as in \code{\link[=coverage_test]{coverage_test()}}. With
 few held-out observations the uniformity test has low power; read the
 dispersion and mean-rank summaries alongside it. A joint test needs at least
 two output dimensions; for a single output use \code{\link[=coverage_test]{coverage_test()}}.

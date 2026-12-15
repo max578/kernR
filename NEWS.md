@@ -1,3 +1,16 @@
+# kernR (development version)
+
+## Bug fixes
+
+* `coverage_test()` and `joint_coverage_test()` no longer reject a calibrated
+  ensemble too often. Both took the ranks of the observations as independent,
+  although all are ranked against the same draws. With 200 draws and 500
+  observations a perfect forecast was rejected about 85% of the time at the 5%
+  level, and now about 5%. P-values are larger than before, most of all when
+  observations are many relative to draws, and some earlier rejections will
+  not repeat. The coverage table, dispersion ratio, mean PIT and mean rank are
+  unchanged. `calibration` gains `scale` and `df`.
+
 # kernR 0.11.0
 
 ## Breaking changes

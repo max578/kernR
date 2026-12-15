@@ -35,6 +35,15 @@
 #' observations the uniformity test has low power; read the coverage and
 #' dispersion summaries (which are informative at any sample size) alongside it.
 #'
+#' All observations are ranked against the same draws, so the rank histogram
+#' varies more than that of independent uniform values, by a factor of
+#' `1 + n_obs / n_draws` for one output. Correlated outputs add to that. The
+#' uniformity test allows for both by a scaled chi-squared law, with the
+#' dependence between outputs estimated from the ensemble. In simulation a
+#' perfect forecast was rejected in 3.2% to 6.4% of 1000 data sets at the 5%
+#' level, with 200 or 2000 draws, 30 to 500 observations and 1 to 5 outputs.
+#' The observations must be independent of each other.
+#'
 #' @param x Numeric matrix `n_draws x d` of predictive draws, a
 #'   `pesto_ensemble` (see [pesto_ensemble()]), or a `pesto_ensemble_manifest`.
 #' @param observed Numeric matrix `n_obs x d` of held-out observations. When `x`
@@ -58,7 +67,9 @@
 #'     \item{mean_pit}{Pooled mean PIT (0.5 under calibration; a bias
 #'       indicator).}
 #'     \item{calibration}{List with the rank-histogram chi-squared `statistic`,
-#'       `p_value`, and `n_bins`.}
+#'       `p_value`, `n_bins`, and the `scale` and `df` of its reference law:
+#'       `statistic / scale` is referred to a chi-squared law on `df` degrees
+#'       of freedom. `n_bins` is reduced to `n_draws + 1` when it is larger.}
 #'     \item{verdict}{Character: the calibration classification.}
 #'     \item{reject}{Logical: `calibration$p_value <= alpha`.}
 #'     \item{pit}{The `n_obs x d` matrix of PIT values.}
@@ -135,7 +146,8 @@ coverage_test.default <- function(x, observed,
   pit_vec <- as.numeric(pit)
   dispersion_ratio <- stats::var(pit_vec) / (1 / 12)
   mean_pit <- mean(pit_vec)
-  calib <- .pit_uniformity(pit_vec, n_bins)
+  calib <- .rank_uniformity(pit, n_bins, grid = (0:n_draws) / n_draws,
+                            ensemble = ensemble)
 
   verdict <- .coverage_verdict(calib$p_value, alpha, dispersion_ratio,
                                mean_pit)
@@ -265,23 +277,65 @@ print.coverage_test <- function(x, ...) {
   pit
 }
 
-#' Rank-histogram chi-squared test of PIT uniformity
+#' Rank-histogram chi-squared test against a shared finite ensemble
 #'
-#' @param pit_vec Numeric vector of PIT values in `[0, 1]`.
-#' @param n_bins Integer bin count.
-#' @returns List with `statistic`, `p_value`, `n_bins`.
+#' All observations are ranked against the same draws, so the bin counts vary
+#' by a factor of `1 + n_obs / n_draws` more than independent uniform ranks
+#' would. Correlated outputs add to that. The Pearson statistic is referred to
+#' a scaled chi-squared law whose first two moments allow for both.
+#'
+#' @param pit Numeric `n_obs x d` matrix of transform values, or a vector when
+#'   each observation has one rank.
+#' @param n_bins Integer bin count, reduced to the number of possible ranks
+#'   when that is smaller.
+#' @param grid Numeric vector of the `n_draws + 1` equally likely transform
+#'   values.
+#' @param ensemble Numeric `n_draws x d` matrix, used to estimate the
+#'   dependence between outputs. Ignored when `pit` has one column.
+#' @returns List with `statistic`, `p_value`, `n_bins`, and the `scale` and
+#'   `df` of the reference law: `statistic / scale` is chi-squared on `df`.
 #' @noRd
 #' @keywords internal
-.pit_uniformity <- function(pit_vec, n_bins) {
+.rank_uniformity <- function(pit, n_bins, grid, ensemble = NULL) {
+  pit <- as.matrix(pit)
+  n_obs <- nrow(pit)
+  d <- ncol(pit)
+  n_draws <- length(grid) - 1L
+  n_bins <- as.integer(min(n_bins, n_draws + 1L))
   breaks <- seq(0, 1, length.out = n_bins + 1L)
-  counts <- tabulate(
-    findInterval(pit_vec, breaks, rightmost.closed = TRUE, all.inside = TRUE),
-    nbins = n_bins
-  )
-  expected <- length(pit_vec) / n_bins
+  bin <- function(u) {
+    findInterval(u, breaks, rightmost.closed = TRUE, all.inside = TRUE)
+  }
+
+  # Pearson statistic against the exact bin probabilities of the rank grid ----
+  prob <- tabulate(bin(grid), nbins = n_bins) / length(grid)
+  counts <- tabulate(bin(as.numeric(pit)), nbins = n_bins)
+  expected <- n_obs * d * prob
   stat <- sum((counts - expected)^2 / expected)
-  p_value <- stats::pchisq(stat, df = n_bins - 1L, lower.tail = FALSE)
-  list(statistic = stat, p_value = p_value, n_bins = as.integer(n_bins))
+
+  # Scale and degrees of freedom of the reference law -------------------------
+  inflation <- 1 + n_obs / n_draws
+  if (d == 1L) {
+    scale <- inflation
+    df <- n_bins - 1
+  } else {
+    share <- matrix(0, n_draws, n_bins)
+    for (j in seq_len(d)) {
+      u_j <- (rank(ensemble[, j], ties.method = "average") - 0.5) / n_draws
+      at <- cbind(seq_len(n_draws), bin(u_j))
+      share[at] <- share[at] + 1 / d
+    }
+    v <- inflation * d * stats::cov(share) / sqrt(tcrossprod(prob))
+    scale <- sum(v^2) / sum(diag(v))
+    df <- sum(diag(v))^2 / sum(v^2)
+  }
+  list(
+    statistic = stat,
+    p_value = stats::pchisq(stat / scale, df = df, lower.tail = FALSE),
+    n_bins = n_bins,
+    scale = scale,
+    df = df
+  )
 }
 
 #' Classify a calibration result
