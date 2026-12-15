@@ -7,9 +7,10 @@ using namespace arma;
 // Fisher-Yates permutation of 0..n-1 driven by R's RNG, so callers honour
 // set.seed(). Rcpp wraps every exported entry point in an RNGScope
 // (rng = true by default), syncing R's RNG state, so R::unif_rand() here
-// advances the same stream set.seed() controls. Replaces arma::randperm,
-// whose internal Mersenne-Twister ignores set.seed() and silently broke
-// the package's documented `seed=` reproducibility contract.
+// advances the same stream set.seed() controls. arma::randperm also draws
+// from R's RNG under RcppArmadillo (ARMA_RNG_ALT), but its shuffle is
+// Armadillo's to change; this fixed Fisher-Yates keeps the permutation for a
+// given seed the same across RcppArmadillo versions.
 arma::uvec r_randperm(int n) {
   arma::uvec idx(n);
   for (int i = 0; i < n; i++) idx(i) = (arma::uword) i;

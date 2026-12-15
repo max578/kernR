@@ -9,8 +9,9 @@
 #' @param bandwidth Numeric or `"median"`. Lengthscale parameter for RBF
 #'   and Matern kernels. If `"median"` (default), the median heuristic is
 #'   used to select bandwidth automatically from the data.
-#' @param nu Numeric. Smoothness parameter for the Matern kernel. Common
-#'   choices: 0.5 (Laplace), 1.5, 2.5, Inf (RBF). Default is 2.5.
+#' @param nu Numeric. Smoothness parameter for the Matern kernel: one of 0.5
+#'   (exponential), 1.5, 2.5, or `Inf`, which gives the RBF kernel. Any other
+#'   value is an error. Default is 2.5.
 #' @param degree Integer. Degree for polynomial kernel. Default is 2.
 #' @param offset Numeric. Offset for polynomial kernel. Default is 1.
 #'
@@ -47,8 +48,10 @@ kernel_spec <- function(type = c("rbf", "matern", "linear", "polynomial"),
     }
   }
 
-  if (type == "matern" && (!is.numeric(nu) || nu <= 0)) {
-    stop("`nu` must be a positive number.", call. = FALSE)
+  if (type == "matern" &&
+      (!is.numeric(nu) || length(nu) != 1L || !(nu %in% c(0.5, 1.5, 2.5, Inf)))) {
+    stop("Matern `nu` must be one of 0.5, 1.5, 2.5 or Inf (the RBF limit).",
+         call. = FALSE)
   }
 
   structure(

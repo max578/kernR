@@ -107,6 +107,7 @@ machines. \emph{NeurIPS}, 20.
 Other goodness-of-fit tests:
 \code{\link[=calibration_suite]{calibration_suite()}},
 \code{\link[=concordance_test]{concordance_test()}},
+\code{\link[=conditional_calibration_test]{conditional_calibration_test()}},
 \code{\link[=coverage_test]{coverage_test()}},
 \code{\link[=gaussian_score]{gaussian_score()}},
 \code{\link[=joint_coverage_test]{joint_coverage_test()}},

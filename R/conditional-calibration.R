@@ -1,0 +1,555 @@
+# conditional-calibration.R -- conditional calibration test for predictive
+# distributions and probabilities.
+#
+# conditional_calibration_test() asks whether a predictive model is right at
+# every covariate value: the probability integral transform U = F^(Y | X) is
+# uniform and independent of X. One kernel U-statistic, the squared MMD under a
+# product kernel between the law of (U, X) and Uniform(0, 1) x P_X, tests both
+# at once; the uniform side is centred in closed form. For a binary outcome the
+# same template uses the residual y - p^(x). The null is a Rademacher wild
+# bootstrap (Chwialkowski, Sejdinovic & Gretton, 2014) through the engine that
+# ksd_test() uses.
+
+#' Conditional calibration test for a predictive model
+#'
+#' Tests whether a predictive model is calibrated at every covariate value, not
+#' only on average. A predictive distribution \eqn{\hat F(\cdot \mid x)} is
+#' conditionally calibrated when \eqn{U = \hat F(Y \mid X)} is uniform on
+#' \eqn{(0, 1)} and independent of \eqn{X}. A probability \eqn{\hat p(x)} for a
+#' binary outcome is conditionally calibrated when
+#' \eqn{E[Y - \hat p(X) \mid X] = 0}, which is strong calibration in Van Calster
+#' et al. (2016). One statistic tests the whole hypothesis.
+#'
+#' @details
+#' For a continuous or count outcome the statistic is
+#' \deqn{S = \frac{1}{n(n-1)} \sum_{i \ne j} k_X(x_i, x_j)\, g(U_i, U_j),}
+#' where \eqn{k_X} is `kernel_x` on the covariates standardised by column and
+#' \eqn{g} is a Gaussian kernel on \eqn{[0, 1]} centred against the uniform
+#' law, \eqn{g(u, u') = k_U(u, u') - m(u) - m(u') + c} with
+#' \eqn{m(u) = E\,k_U(u, V)} and \eqn{c = E\,k_U(V, V')} for independent
+#' uniform \eqn{V, V'}, both in closed form. The bandwidth of \eqn{k_U} is fixed
+#' at \eqn{1 - 2^{-1/2}}, the median distance between two uniform draws. The
+#' population value of \eqn{S} is the squared maximum mean discrepancy, under
+#' the product kernel, between the joint distribution of \eqn{(U, X)} and the
+#' product of the uniform distribution with the distribution of \eqn{X}. With a
+#' characteristic `kernel_x`, such as the default, it is zero if and only if
+#' \eqn{U} is uniform given \eqn{X}. For a binary outcome \eqn{g} is replaced by
+#' \eqn{(y_i - \hat p_i)(y_j - \hat p_j)}.
+#'
+#' Under the null \eqn{S} is a degenerate U-statistic, and p-values come from a
+#' Rademacher wild bootstrap. The result also holds the same statistic with
+#' \eqn{k_X \equiv 1} (`marginal`), which tests calibration on average. A
+#' forecast can pass the marginal test and fail the conditional one.
+#'
+#' There are three kinds of input:
+#' \describe{
+#'   \item{`"draws"`}{An `n x M` matrix whose row `i` holds \eqn{M} draws from
+#'     \eqn{\hat F(\cdot \mid x_i)}. The function computes the randomised
+#'     probability integral transform
+#'     \eqn{U_i = (L_i + W_i (E_i + 1)) / (M + 1)}, with \eqn{L_i} draws below
+#'     \eqn{y_i}, \eqn{E_i} draws equal to it and \eqn{W_i \sim} Uniform(0, 1).
+#'     It is exactly uniform under the null for any \eqn{M}, ties included
+#'     (Czado, Gneiting & Held, 2009). Use this input for counts and other
+#'     discrete outcomes.}
+#'   \item{`"pit"`}{A vector of transform values already computed. Ties inside
+#'     \eqn{(0, 1)} are an error. They point to a discrete outcome, which needs
+#'     `"draws"`, or to rounded values. Ties at exactly 0 or 1 are allowed,
+#'     because floating-point rounding can produce them.}
+#'   \item{`"binary"`}{A vector of predicted probabilities in \eqn{(0, 1)}, with
+#'     `observed` in \{0, 1\}.}
+#' }
+#'
+#' @section Assumptions:
+#' The null hypothesis is that the fitted forecast, with its parameter values
+#' held fixed, is calibrated at every covariate value (as in Giacomini & White,
+#' 2006). The observations must be independent of each other and of the data the
+#' forecast was fitted on. The bootstrap does not allow for serial dependence.
+#' Do not test a forecast on its own training rows. The test then rejects far
+#' less often than the nominal level: a correctly specified forecast was never
+#' rejected at the 5% level in 3000 simulated data sets.
+#'
+#' Memory use grows as \eqn{n^2} and is at least 2.4 GB at \eqn{n = 10^4}. For a
+#' larger test set, use a random subsample.
+#'
+#' @section Size of the training set:
+#' Fit the forecast on at least 30 times as many rows as you test it on. The
+#' test makes no correction for estimated parameters. With less training data it
+#' also detects their estimation error, and a rejection can mean either that the
+#' forecast is miscalibrated or that it was fitted on too few rows.
+#'
+#' The table gives the rejection rate at `alpha = 0.05` for correctly specified
+#' forecasts in simulation, fitted and tested on separate rows. Each row of the
+#' table pools 12 settings of 1000 data sets: two normal, one Poisson and one
+#' logistic design, each at 100, 500 and 2000 test rows. The forecasts had two
+#' to five fitted parameters.
+#'
+#' \tabular{rrr}{
+#'   Training rows per test row \tab Rejected (%) \tab Monte Carlo 95% interval \cr
+#'   1 \tab 17.1 \tab 16.4 to 17.8 \cr
+#'   3 \tab 8.8 \tab 8.3 to 9.3 \cr
+#'   10 \tab 6.2 \tab 5.8 to 6.6 \cr
+#'   30 \tab 5.5 \tab 5.1 to 5.9 \cr
+#'   100 \tab 5.3 \tab 4.9 to 5.7
+#' }
+#'
+#' At a ratio of 30 a small excess of about half a percentage point remains. The
+#' highest rate in any one setting was 6.6%, which is not unusual for the
+#' largest of 12 rates estimated from 1000 data sets each. At a ratio of 100 the
+#' highest was 6.2%. The rate changed with the ratio and showed no trend with
+#' the number of test rows. West (1996) shows that the ratio has the same role
+#' for sample means computed from out-of-sample forecasts. Flexible learners
+#' were not simulated and may need a larger ratio.
+#'
+#' @section Power:
+#' A small test set has little power. In simulation, a logistic forecast that
+#' omits a quadratic term was rejected in 11%, 59% and 100% of 500 data sets at
+#' 100, 500 and 2000 test rows, when fitted on 100 times as many rows as it was
+#' tested on. With a separate training set of the same size as the test set the
+#' rates were 26%, 64% and 100%, part of which is the over-rejection described
+#' above.
+#'
+#' @section Relation to other calibration tests:
+#' Econometric specification tests ask a closely related question, whether a
+#' parametric model for the conditional distribution is correct, and account for
+#' its estimated parameters (Andrews, 1997; Zheng, 2000; Delgado & Stute, 2008).
+#' The test of Delgado & Stute also works with the probability integral
+#' transform and the covariate. \eqn{S} is a kernel analogue of the Cramér-von
+#' Mises statistic of their empirical process, before its correction for
+#' estimated parameters. It accepts several covariates and needs only transform
+#' values or predictive draws.
+#'
+#' Zhao et al. (2021) test the same hypothesis by estimating the conditional
+#' distribution of the transform by regression, an approach that Dey et al.
+#' (2022) extend to local diagnostics. The kernel calibration error of Widmann
+#' et al. (2021) compares joint distributions in the same way but conditions on
+#' the predicted distribution. The two hypotheses coincide when distinct
+#' covariate values always yield distinct predictions. For a binary outcome
+#' \eqn{S} is the kernel conditional moment statistic of Muandet et al. (2020)
+#' with the residual \eqn{y - \hat p(x)}. Their p-values come from a multinomial
+#' bootstrap and those here from a Rademacher wild bootstrap.
+#'
+#' @param x The forecast. An `n x M` numeric matrix of predictive draws for
+#'   `type = "draws"`, or a numeric vector of length `n` holding transform
+#'   values (`type = "pit"`) or predicted probabilities (`type = "binary"`).
+#' @param observed Numeric vector of the `n` realised outcomes, in \{0, 1\}
+#'   for `type = "binary"`. Must be `NULL` for `type = "pit"`, where the
+#'   outcome is already inside the transform values.
+#' @param covariates Numeric matrix, data frame or vector with `n` rows: the
+#'   covariates the forecast conditions on. Each column is standardised, and a
+#'   constant column is an error.
+#' @param type Character. `"draws"`, `"pit"` or `"binary"`. A matrix `x` with
+#'   more than one column implies `"draws"`. A vector `x` needs `type` stated.
+#' @param kernel_x A [kernel_spec()] for the covariates. The default is a
+#'   Gaussian kernel with the median-heuristic bandwidth on the standardised
+#'   covariates.
+#' @param n_boot Integer. Number of wild-bootstrap replicates for each of the
+#'   conditional and the marginal null.
+#' @param alpha Numeric in `(0, 1)`. Significance level for the verdict.
+#' @param seed Integer or `NULL`. Random seed for the randomised transform and
+#'   the bootstrap multipliers.
+#'
+#' @returns An object of class `c("conditional_calibration_test",
+#'   "kernel_test_result")`, a list with:
+#'   \describe{
+#'     \item{statistic, p_value}{The conditional statistic \eqn{S} and its
+#'       wild-bootstrap p-value.}
+#'     \item{null_distribution}{The `n_boot` bootstrap replicates.}
+#'     \item{marginal}{List of `statistic`, `p_value` and `null_distribution`
+#'       for the same statistic with \eqn{k_X \equiv 1}.}
+#'     \item{verdict}{`"miscalibrated"` when `p_value <= alpha`,
+#'       `"not_rejected"` otherwise, and `"undetermined"` below the sample size
+#'       at which the test's size was checked (100). An `"undetermined"` result
+#'       also carries the `kernR_abstention` class.}
+#'     \item{reject}{Logical, `p_value <= alpha`.}
+#'     \item{pit}{The transform values used, or for `type = "binary"` the
+#'       residuals \eqn{y - \hat p}.}
+#'     \item{type, n, n_permutations, alpha}{Inputs and sizes.
+#'       `n_permutations` holds `n_boot`.}
+#'     \item{kernel_x, kernel_u}{The resolved kernels. `kernel_u` is `NULL`
+#'       for `type = "binary"`.}
+#'     \item{method, ess, weights, kernel_y, call}{Fields shared with other
+#'       `kernel_test_result` objects, such as the result of [mmd_test()].}
+#'   }
+#'
+#' @references
+#' Andrews, D. W. K. (1997). A conditional Kolmogorov test. *Econometrica*,
+#' 65(5), 1097-1128. \doi{10.2307/2171880}
+#'
+#' Chwialkowski, K., Sejdinovic, D., & Gretton, A. (2014). A wild bootstrap for
+#' degenerate kernel tests. arXiv:1408.5404.
+#'
+#' Czado, C., Gneiting, T., & Held, L. (2009). Predictive model assessment for
+#' count data. *Biometrics*, 65(4), 1254-1261.
+#' \doi{10.1111/j.1541-0420.2009.01191.x}
+#'
+#' Delgado, M. A., & Stute, W. (2008). Distribution-free specification tests of
+#' conditional models. *Journal of Econometrics*, 143(1), 37-55.
+#' \doi{10.1016/j.jeconom.2007.08.006}
+#'
+#' Dey, B., Zhao, D., Andrews, B. H., Newman, J. A., Izbicki, R., & Lee, A. B.
+#' (2022). Towards instance-wise calibration: Local amortized diagnostics and
+#' reshaping of conditional densities. arXiv:2205.14568.
+#'
+#' Giacomini, R., & White, H. (2006). Tests of conditional predictive ability.
+#' *Econometrica*, 74(6), 1545-1578. \doi{10.1111/j.1468-0262.2006.00718.x}
+#'
+#' Muandet, K., Jitkrittum, W., & Kübler, J. (2020). Kernel conditional moment
+#' test via maximum moment restriction. *Proceedings of the 36th Conference on
+#' Uncertainty in Artificial Intelligence*, PMLR 124, 41-50.
+#'
+#' Van Calster, B., Nieboer, D., Vergouwe, Y., De Cock, B., Pencina, M. J., &
+#' Steyerberg, E. W. (2016). A calibration hierarchy for risk models was
+#' defined: from utopia to empirical data. *Journal of Clinical Epidemiology*,
+#' 74, 167-176. \doi{10.1016/j.jclinepi.2015.12.005}
+#'
+#' West, K. D. (1996). Asymptotic inference about predictive ability.
+#' *Econometrica*, 64(5), 1067-1084. \doi{10.2307/2171956}
+#'
+#' Widmann, D., Lindsten, F., & Zachariah, D. (2021). Calibration tests beyond
+#' classification. *International Conference on Learning Representations*.
+#'
+#' Zhao, D., Dalmasso, N., Izbicki, R., & Lee, A. B. (2021). Diagnostics for
+#' conditional density models and Bayesian inference algorithms. *Proceedings
+#' of the 37th Conference on Uncertainty in Artificial Intelligence*, PMLR 161,
+#' 1830-1840.
+#'
+#' Zheng, J. X. (2000). A consistent test of conditional parametric
+#' distributions. *Econometric Theory*, 16(5), 667-691.
+#' \doi{10.1017/S026646660016503X}
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 300L
+#' x1 <- stats::rnorm(n)
+#' y <- stats::rnorm(n, mean = x1, sd = exp(x1 / 2))
+#'
+#' # A forecast that is right at every x
+#' u_good <- stats::pnorm(y, mean = x1, sd = exp(x1 / 2))
+#' conditional_calibration_test(u_good, NULL, x1, type = "pit",
+#'                              n_boot = 200L, seed = 1L)
+#'
+#' # Right on average, wrong at each x: constant spread
+#' u_flat <- stats::pnorm(y, mean = x1, sd = stats::sd(y - x1))
+#' res <- conditional_calibration_test(u_flat, NULL, x1, type = "pit",
+#'                                     n_boot = 200L, seed = 1L)
+#' res
+#' res$marginal$p_value
+#'
+#' # Binary outcome
+#' p <- stats::plogis(x1)
+#' yb <- stats::rbinom(n, 1L, stats::plogis(x1 + 0.8 * x1^2))
+#' conditional_calibration_test(p, yb, x1, type = "binary",
+#'                              n_boot = 200L, seed = 1L)
+#'
+#' @seealso [coverage_test()] and [joint_coverage_test()] for an ensemble shared
+#'   by all observations, and [calibration_suite()] for slope and intercept of
+#'   a point prediction.
+#' @family goodness-of-fit tests
+#' @author Max Moldovan, \email{max.moldovan@@adelaide.edu.au}
+#' @export
+conditional_calibration_test <- function(
+  x,
+  observed,
+  covariates,
+  type = c("draws", "pit", "binary"),
+  kernel_x = kernel_spec(),
+  n_boot = 1000L,
+  alpha = 0.05,
+  seed = NULL
+) {
+  cl <- match.call()
+  type <- .cct_type(x, type, missing(type))
+  covariates <- .cct_check_covariates(covariates)
+  n <- nrow(covariates)
+  .cct_check_forecast(x, observed, type, n)
+  n_boot <- .cct_check_scalars(n_boot, alpha)
+
+  if (!is.null(seed)) set.seed(seed)
+
+  # Transform the forecast into U, or the binary residual ---------------------
+  pit <- switch(
+    type,
+    draws = .randomised_pit(as.matrix(x), as.numeric(observed)),
+    pit = as.numeric(x),
+    binary = as.numeric(observed) - as.numeric(x)
+  )
+
+  # Kernel matrices -----------------------------------------------------------
+  xs <- .cct_standardise(covariates)
+  kernel_x <- resolve_bandwidth(kernel_x, xs)
+  k_x <- kernel_matrix(xs, kernel = kernel_x)
+  if (identical(type, "binary")) {
+    kernel_u <- NULL
+    g_mat <- tcrossprod(pit)
+  } else {
+    kernel_u <- kernel_spec("rbf", bandwidth = .cct_h_u)
+    g_mat <- .cct_centred_uniform_gram(pit, .cct_h_u)
+  }
+  h_mat <- k_x * g_mat
+
+  # Statistics and wild-bootstrap nulls ---------------------------------------
+  stat_obs <- .cct_ustat(h_mat)
+  null_dist <- as.numeric(ksd_wild_bootstrap_cpp(h_mat, n_boot))
+  p_value <- (1 + sum(null_dist >= stat_obs)) / (1 + n_boot)
+
+  stat_marg <- .cct_ustat(g_mat)
+  null_marg <- as.numeric(ksd_wild_bootstrap_cpp(g_mat, n_boot))
+  p_marg <- (1 + sum(null_marg >= stat_marg)) / (1 + n_boot)
+
+  # Verdict -------------------------------------------------------------------
+  abstain <- n < .cct_min_n
+  verdict <- if (abstain) {
+    "undetermined"
+  } else if (p_value <= alpha) {
+    "miscalibrated"
+  } else {
+    "not_rejected"
+  }
+
+  out <- structure(
+    list(
+      statistic = stat_obs,
+      p_value = p_value,
+      method = "Conditional calibration",
+      n = n,
+      n_permutations = n_boot,
+      null_distribution = null_dist,
+      ess = NA_real_,
+      weights = NULL,
+      kernel_x = kernel_x,
+      kernel_y = NULL,
+      kernel_u = kernel_u,
+      type = type,
+      pit = pit,
+      marginal = list(
+        statistic = stat_marg,
+        p_value = p_marg,
+        null_distribution = null_marg
+      ),
+      verdict = verdict,
+      reject = p_value <= alpha,
+      alpha = alpha,
+      call = cl
+    ),
+    class = c("conditional_calibration_test", "kernel_test_result")
+  )
+  if (abstain) out <- .mark_kernR_abstention(out)
+  out
+}
+
+#' @export
+print.conditional_calibration_test <- function(x, ...) {
+  cat("\n  Conditional calibration test (", x$type, ")\n\n", sep = "")
+  cat("Statistic:  ", formatC(x$statistic, digits = 4L, format = "g"),
+      ", p = ", formatC(x$p_value, digits = 4L, format = "f"),
+      " (wild bootstrap, ", x$n_permutations, " replicates)\n", sep = "")
+  cat("Marginal:   ", formatC(x$marginal$statistic, digits = 4L, format = "g"),
+      ", p = ", formatC(x$marginal$p_value, digits = 4L, format = "f"),
+      " (same statistic, covariates ignored)\n", sep = "")
+  cat("N:          ", x$n, "\n", sep = "")
+  cat("Kernel X:   ", x$kernel_x$type, sep = "")
+  if (is.numeric(x$kernel_x$bandwidth)) {
+    cat(" (bw = ", formatC(x$kernel_x$bandwidth, digits = 4L, format = "g"),
+        ", standardised covariates)", sep = "")
+  }
+  cat("\n")
+  cat("Verdict:    ", x$verdict, "\n\n", sep = "")
+  invisible(x)
+}
+
+# ---------------------------------------------------------------
+# Internal: constants, transforms and kernel pieces
+# ---------------------------------------------------------------
+
+# Median distance between two independent Uniform(0, 1) draws.
+.cct_h_u <- 1 - 2^(-1 / 2)
+
+# Smallest sample size at which the test's size was checked.
+.cct_min_n <- 100L
+
+#' Randomised probability integral transform from predictive draws
+#'
+#' Returns `(L + W (E + 1)) / (M + 1)` per row, with `L` draws below and `E`
+#' draws equal to the observation and `W` uniform. Exactly uniform when the
+#' observation and the row's draws are exchangeable.
+#'
+#' @param draws Numeric `n x M` matrix of predictive draws.
+#' @param observed Numeric vector of length `n`.
+#' @returns Numeric vector of length `n` in `[0, 1]`.
+#' @noRd
+#' @keywords internal
+.randomised_pit <- function(draws, observed) {
+  n_below <- rowSums(draws < observed)
+  n_equal <- rowSums(draws == observed)
+  (n_below + stats::runif(length(observed)) * (n_equal + 1)) / (ncol(draws) + 1)
+}
+
+#' Gaussian kernel on [0, 1] centred against the uniform law
+#'
+#' `k(u, u') - m(u) - m(u') + c` with `m(u) = E k(u, V)` and `c = E k(V, V')`
+#' in closed form for `k(u, u') = exp(-(u - u')^2 / (2 h^2))`.
+#'
+#' @param u Numeric vector in `[0, 1]`.
+#' @param h Positive bandwidth.
+#' @returns Symmetric `length(u) x length(u)` matrix.
+#' @noRd
+#' @keywords internal
+.cct_centred_uniform_gram <- function(u, h) {
+  k_u <- exp(-outer(u, u, "-")^2 / (2 * h^2))
+  m <- h * sqrt(2 * pi) * (stats::pnorm((1 - u) / h) - stats::pnorm(-u / h))
+  c0 <- 2 * (h * sqrt(2 * pi) * (stats::pnorm(1 / h) - 0.5) -
+    h^2 * (1 - exp(-1 / (2 * h^2))))
+  k_u - outer(m, m, "+") + c0
+}
+
+#' U-statistic mean of the off-diagonal entries
+#'
+#' @param h_mat Square numeric matrix.
+#' @returns Numeric scalar.
+#' @noRd
+#' @keywords internal
+.cct_ustat <- function(h_mat) {
+  n <- nrow(h_mat)
+  (sum(h_mat) - sum(diag(h_mat))) / (as.numeric(n) * (n - 1))
+}
+
+#' Standardise covariate columns by mean and standard deviation
+#'
+#' @param covariates Numeric matrix.
+#' @returns Numeric matrix of the same shape.
+#' @noRd
+#' @keywords internal
+.cct_standardise <- function(covariates) {
+  centred <- sweep(covariates, 2L, colMeans(covariates))
+  sweep(centred, 2L, apply(covariates, 2L, stats::sd), "/")
+}
+
+# ---------------------------------------------------------------
+# Internal: input checks
+# ---------------------------------------------------------------
+
+#' Resolve the input route from `x` and `type`
+#'
+#' @param x The forecast argument.
+#' @param type The `type` argument.
+#' @param type_missing Logical, whether `type` was left at its default.
+#' @returns One of `"draws"`, `"pit"`, `"binary"`.
+#' @noRd
+#' @keywords internal
+.cct_type <- function(x, type, type_missing) {
+  is_mat <- is.matrix(x) && ncol(x) > 1L
+  if (type_missing) {
+    if (is_mat) return("draws")
+    stop("A vector `x` needs `type` stated: \"pit\" for transform values or ",
+         "\"binary\" for predicted probabilities.", call. = FALSE)
+  }
+  type <- match.arg(type, c("draws", "pit", "binary"))
+  if (identical(type, "draws") && !is.matrix(x)) {
+    stop("`type = \"draws\"` needs `x` as an n x M matrix of predictive draws.",
+         call. = FALSE)
+  }
+  if (!identical(type, "draws") && is_mat) {
+    stop("`type = \"", type, "\"` needs `x` as a vector; a matrix of draws ",
+         "uses `type = \"draws\"`.", call. = FALSE)
+  }
+  type
+}
+
+#' Check and coerce the covariates
+#'
+#' @param covariates Covariates as supplied.
+#' @returns Numeric matrix with at least 10 rows, no missing values and no
+#'   constant column.
+#' @noRd
+#' @keywords internal
+.cct_check_covariates <- function(covariates) {
+  if (missing(covariates) || is.null(covariates)) {
+    stop("`covariates` must be supplied.", call. = FALSE)
+  }
+  covariates <- as.matrix(covariates)
+  if (!is.numeric(covariates)) {
+    stop("`covariates` must be numeric.", call. = FALSE)
+  }
+  if (anyNA(covariates)) {
+    stop("`covariates` contains missing values.", call. = FALSE)
+  }
+  if (nrow(covariates) < 10L) {
+    stop("At least 10 observations are required.", call. = FALSE)
+  }
+  const <- apply(covariates, 2L, function(col) all(col == col[1L]))
+  if (any(const)) {
+    stop("`covariates` column ", paste(which(const), collapse = ", "),
+         " is constant; remove it.", call. = FALSE)
+  }
+  covariates
+}
+
+#' Check the forecast and outcome against the input route
+#'
+#' @param x The forecast.
+#' @param observed The outcomes.
+#' @param type The resolved input route.
+#' @param n Number of covariate rows.
+#' @returns `NULL`, invisibly. Called for its errors.
+#' @noRd
+#' @keywords internal
+.cct_check_forecast <- function(x, observed, type, n) {
+  if (!is.numeric(x) || anyNA(x)) {
+    stop("`x` must be numeric with no missing values.", call. = FALSE)
+  }
+  n_x <- if (is.matrix(x)) nrow(x) else length(x)
+  if (n_x != n) {
+    stop("`x` has ", n_x, " observations but `covariates` has ", n, ".",
+         call. = FALSE)
+  }
+  if (identical(type, "pit")) {
+    if (!is.null(observed)) {
+      stop("For `type = \"pit\"` the outcome is inside the transform values; ",
+           "pass `observed = NULL`.", call. = FALSE)
+    }
+    if (any(x < 0 | x > 1)) {
+      stop("Transform values in `x` must lie in [0, 1].", call. = FALSE)
+    }
+    # Values at exactly 0 or 1 are a continuous CDF saturating in floating
+    # point (pnorm() returns 1 beyond z of about 8.3), not a discrete outcome.
+    if (anyDuplicated(x[x > 0 & x < 1]) > 0L) {
+      stop("Tied transform values in `x` indicate a discrete outcome; pass the ",
+           "predictive draws with `type = \"draws\"` instead.", call. = FALSE)
+    }
+    return(invisible(NULL))
+  }
+  if (is.null(observed) || !is.numeric(observed) || anyNA(observed)) {
+    stop("`observed` must be numeric with no missing values.", call. = FALSE)
+  }
+  if (length(observed) != n) {
+    stop("`observed` has length ", length(observed), " but `covariates` has ",
+         n, " rows.", call. = FALSE)
+  }
+  if (identical(type, "binary")) {
+    if (any(x <= 0 | x >= 1)) {
+      stop("Predicted probabilities in `x` must lie strictly inside (0, 1).",
+           call. = FALSE)
+    }
+    if (!all(observed %in% c(0, 1))) {
+      stop("`observed` must be 0 or 1 for `type = \"binary\"`.", call. = FALSE)
+    }
+  }
+  invisible(NULL)
+}
+
+#' Check `n_boot` and `alpha`
+#'
+#' @param n_boot Number of bootstrap replicates.
+#' @param alpha Significance level.
+#' @returns `n_boot` as an integer.
+#' @noRd
+#' @keywords internal
+.cct_check_scalars <- function(n_boot, alpha) {
+  if (!is.numeric(n_boot) || length(n_boot) != 1L || n_boot < 1) {
+    stop("`n_boot` must be a positive integer.", call. = FALSE)
+  }
+  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
+    stop("`alpha` must be a number in (0, 1).", call. = FALSE)
+  }
+  as.integer(n_boot)
+}

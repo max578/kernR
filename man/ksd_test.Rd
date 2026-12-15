@@ -79,6 +79,12 @@ score of the distribution they claim to represent, KSD asks whether the
 draws actually follow that distribution. It is sensitive to mean,
 variance, and tail mis-specification.
 
+The test can miss wrong mixing proportions when the target has
+well-separated modes, because the score near one mode carries almost no
+information about the weight of the others (Wenliang & Kanagawa, 2020). For
+such a target, also compare the share of the sample near each mode with the
+target weights, or use \code{\link[=mmd_test]{mmd_test()}} against a reference sample.
+
 The default base kernel is the inverse multi-quadric (IMQ),
 \eqn{k(x, y) = (c^2 + \lVert x - y \rVert^2)^\beta} with
 \eqn{\beta \in (-1, 0)}. Gorham & Mackey (2017) show the IMQ Stein
@@ -132,6 +138,9 @@ Machine Learning}, PMLR 48, 2606-2615.
 Gorham, J., & Mackey, L. (2017). Measuring sample quality with kernels.
 \emph{Proceedings of the 34th International Conference on Machine Learning},
 PMLR 70, 1292-1301.
+
+Wenliang, L. K., & Kanagawa, H. (2020). Blindness of score-based methods to
+isolated components and mixing proportions. arXiv:2008.10087.
 }
 \seealso{
 \code{\link[=mmd_test]{mmd_test()}}, \code{\link[=mmd_ppc]{mmd_ppc()}}, \code{\link[=gaussian_score]{gaussian_score()}}
@@ -140,6 +149,7 @@ Other goodness-of-fit tests:
 \code{\link[=calibration_suite]{calibration_suite()}},
 \code{\link[=concordance_test]{concordance_test()}},
 \code{\link[=concordance_test_nystrom]{concordance_test_nystrom()}},
+\code{\link[=conditional_calibration_test]{conditional_calibration_test()}},
 \code{\link[=coverage_test]{coverage_test()}},
 \code{\link[=gaussian_score]{gaussian_score()}},
 \code{\link[=joint_coverage_test]{joint_coverage_test()}},

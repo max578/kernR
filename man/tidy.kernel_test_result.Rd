@@ -28,7 +28,9 @@ field.}
 \code{NA} for unweighted tests.}
 }
 Subclasses contribute extra columns where they carry extra fields: an
-\code{mmd_ppc} result adds \code{surprise_bits} and \code{reject}.
+\code{mmd_ppc} result adds \code{surprise_bits} and \code{reject}; a
+\code{\link[=conditional_calibration_test]{conditional_calibration_test()}} result adds \code{p.value_marginal} and
+\code{verdict}.
 }
 \description{
 Turns a kernR verdict object into a flat, \code{broom}-style summary
