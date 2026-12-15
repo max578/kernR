@@ -164,7 +164,7 @@ test_that("inputs that cannot be tested are refused", {
   u <- stats::runif(n)
   expect_error(conditional_calibration_test(u, NULL, covs), "needs `type` stated")
   expect_error(conditional_calibration_test(u, NULL, covs, type = "draws"),
-               "n x S matrix")
+               "n x M matrix")
   expect_error(conditional_calibration_test(matrix(u, n, 2L), NULL, covs,
                                             type = "pit"), "as a vector")
   expect_error(conditional_calibration_test(u, u, covs, type = "pit"),

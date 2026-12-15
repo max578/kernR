@@ -30,58 +30,105 @@
 #' uniform \eqn{V, V'}, both in closed form. The bandwidth of \eqn{k_U} is fixed
 #' at \eqn{1 - 2^{-1/2}}, the median distance between two uniform draws. The
 #' population value of \eqn{S} is the squared maximum mean discrepancy, under
-#' the product kernel, between the joint law of \eqn{(U, X)} and the product of
-#' the uniform law with the covariate law, so it is zero exactly when \eqn{U}
-#' is uniform given \eqn{X}. For a binary outcome \eqn{g} is replaced by
+#' the product kernel, between the joint distribution of \eqn{(U, X)} and the
+#' product of the uniform distribution with the distribution of \eqn{X}. With a
+#' characteristic `kernel_x`, such as the default, it is zero if and only if
+#' \eqn{U} is uniform given \eqn{X}. For a binary outcome \eqn{g} is replaced by
 #' \eqn{(y_i - \hat p_i)(y_j - \hat p_j)}.
 #'
-#' Given held-out data, \eqn{S} is a degenerate U-statistic under the null, and
-#' its null distribution is drawn by a Rademacher wild bootstrap. The result
-#' also reports the same statistic with \eqn{k_X \equiv 1} (`marginal`): a
-#' test of marginal calibration alone. A forecast can pass the marginal part
-#' and fail the conditional test, which is the case this function exists for.
+#' Under the null \eqn{S} is a degenerate U-statistic, and p-values come from a
+#' Rademacher wild bootstrap. The result also holds the same statistic with
+#' \eqn{k_X \equiv 1} (`marginal`), which tests calibration on average. A
+#' forecast can pass the marginal test and fail the conditional one.
 #'
-#' Three input routes:
+#' There are three kinds of input:
 #' \describe{
-#'   \item{`"draws"`}{An `n x S` matrix whose row `i` holds draws from
-#'     \eqn{\hat F(\cdot \mid x_i)}. The randomised probability integral
-#'     transform \eqn{U_i = (L_i + V_i (E_i + 1)) / (S + 1)}, with \eqn{L_i}
-#'     draws below \eqn{y_i}, \eqn{E_i} draws equal to it and
-#'     \eqn{V_i \sim} Uniform(0, 1), is exactly uniform under the null for any
-#'     \eqn{S}, ties included (Czado, Gneiting & Held, 2009). This is the route
-#'     for count and other discrete outcomes.}
+#'   \item{`"draws"`}{An `n x M` matrix whose row `i` holds \eqn{M} draws from
+#'     \eqn{\hat F(\cdot \mid x_i)}. The function computes the randomised
+#'     probability integral transform
+#'     \eqn{U_i = (L_i + W_i (E_i + 1)) / (M + 1)}, with \eqn{L_i} draws below
+#'     \eqn{y_i}, \eqn{E_i} draws equal to it and \eqn{W_i \sim} Uniform(0, 1).
+#'     It is exactly uniform under the null for any \eqn{M}, ties included
+#'     (Czado, Gneiting & Held, 2009). Use this input for counts and other
+#'     discrete outcomes.}
 #'   \item{`"pit"`}{A vector of transform values already computed. Ties inside
-#'     \eqn{(0, 1)} are refused: they indicate a discrete outcome, which
-#'     belongs in the draws route. Ties at exactly 0 or 1 are accepted, since a
-#'     continuous predictive CDF reaches those bounds in floating point.}
+#'     \eqn{(0, 1)} are an error. They point to a discrete outcome, which needs
+#'     `"draws"`, or to rounded values. Ties at exactly 0 or 1 are allowed,
+#'     because floating-point rounding can produce them.}
 #'   \item{`"binary"`}{A vector of predicted probabilities in \eqn{(0, 1)}, with
 #'     `observed` in \{0, 1\}.}
 #' }
 #'
 #' @section Assumptions:
-#' The forecast was fitted on data independent of the test set, and the
-#' observations are independent. For a forecast fitted on the data it is tested
-#' on, the null distribution above does not hold and the size is not
-#' controlled. Serially dependent data breaks the independent Rademacher
-#' multipliers. Memory grows as \eqn{n^2}: two `n x n` matrices are held, about
-#' 800 MB at \eqn{n = 10^4}.
+#' The null hypothesis is that the fitted forecast, with its parameter values
+#' held fixed, is calibrated at every covariate value (as in Giacomini & White,
+#' 2006). The observations must be independent of each other and of the data the
+#' forecast was fitted on. The bootstrap does not allow for serial dependence.
+#' Do not test a forecast on its own training rows. The test then rejects far
+#' less often than the nominal level: a correctly specified forecast was never
+#' rejected at the 5% level in 3000 simulated data sets.
+#'
+#' Memory use grows as \eqn{n^2} and is at least 2.4 GB at \eqn{n = 10^4}. For a
+#' larger test set, use a random subsample.
+#'
+#' @section Size of the training set:
+#' Fit the forecast on at least 30 times as many rows as you test it on. The
+#' test makes no correction for estimated parameters. With less training data it
+#' also detects their estimation error, and a rejection can mean either that the
+#' forecast is miscalibrated or that it was fitted on too few rows.
+#'
+#' The table gives the rejection rate at `alpha = 0.05` for correctly specified
+#' forecasts in simulation, fitted and tested on separate rows. Each row of the
+#' table pools 12 settings of 1000 data sets: two normal, one Poisson and one
+#' logistic design, each at 100, 500 and 2000 test rows. The forecasts had two
+#' to five fitted parameters.
+#'
+#' \tabular{rrr}{
+#'   Training rows per test row \tab Rejected (%) \tab Monte Carlo 95% interval \cr
+#'   1 \tab 17.1 \tab 16.4 to 17.8 \cr
+#'   3 \tab 8.8 \tab 8.3 to 9.3 \cr
+#'   10 \tab 6.2 \tab 5.8 to 6.6 \cr
+#'   30 \tab 5.5 \tab 5.1 to 5.9 \cr
+#'   100 \tab 5.3 \tab 4.9 to 5.7
+#' }
+#'
+#' At a ratio of 30 a small excess of about half a percentage point remains. The
+#' highest rate in any one setting was 6.6%, which is not unusual for the
+#' largest of 12 rates estimated from 1000 data sets each. At a ratio of 100 the
+#' highest was 6.2%. The rate changed with the ratio and showed no trend with
+#' the number of test rows. West (1996) shows that the ratio has the same role
+#' for sample means computed from out-of-sample forecasts. Flexible learners
+#' were not simulated and may need a larger ratio.
+#'
+#' @section Power:
+#' A small test set has little power. In simulation, a logistic forecast that
+#' omits a quadratic term was rejected in 11%, 59% and 100% of 500 data sets at
+#' 100, 500 and 2000 test rows, when fitted on 100 times as many rows as it was
+#' tested on. With a separate training set of the same size as the test set the
+#' rates were 26%, 64% and 100%, part of which is the over-rejection described
+#' above.
 #'
 #' @section Relation to other calibration tests:
-#' The statistic tests the same hypothesis as the global coverage test of Zhao
-#' et al. (2021), that the probability integral transform is uniform
-#' conditional on the covariates, which also underlies the local diagnostics of
-#' Dey et al. (2022). Those methods estimate the conditional distribution of
-#' the transform by regression and calibrate the test by Monte Carlo
-#' simulation. This statistic is a kernel U-statistic with a wild bootstrap.
-#' The construction parallels the kernel calibration error of Widmann et al.
-#' (2021), which compares joint laws in the same way and conditions on the
-#' predicted distribution. The two hypotheses coincide when distinct covariate
-#' values always yield distinct predictions. For a binary outcome the statistic
-#' is the kernel conditional moment statistic of Muandet et al. (2020) with the
-#' residual \eqn{y - \hat p(x)}. Muandet et al. calibrate it by a multinomial
-#' bootstrap, and this function by the Rademacher wild bootstrap.
+#' Econometric specification tests ask a closely related question, whether a
+#' parametric model for the conditional distribution is correct, and account for
+#' its estimated parameters (Andrews, 1997; Zheng, 2000; Delgado & Stute, 2008).
+#' The test of Delgado & Stute also works with the probability integral
+#' transform and the covariate. \eqn{S} is a kernel analogue of the Cramér-von
+#' Mises statistic of their empirical process, before its correction for
+#' estimated parameters. It accepts several covariates and needs only transform
+#' values or predictive draws.
 #'
-#' @param x The forecast. An `n x S` numeric matrix of predictive draws for
+#' Zhao et al. (2021) test the same hypothesis by estimating the conditional
+#' distribution of the transform by regression, an approach that Dey et al.
+#' (2022) extend to local diagnostics. The kernel calibration error of Widmann
+#' et al. (2021) compares joint distributions in the same way but conditions on
+#' the predicted distribution. The two hypotheses coincide when distinct
+#' covariate values always yield distinct predictions. For a binary outcome
+#' \eqn{S} is the kernel conditional moment statistic of Muandet et al. (2020)
+#' with the residual \eqn{y - \hat p(x)}. Their p-values come from a multinomial
+#' bootstrap and those here from a Rademacher wild bootstrap.
+#'
+#' @param x The forecast. An `n x M` numeric matrix of predictive draws for
 #'   `type = "draws"`, or a numeric vector of length `n` holding transform
 #'   values (`type = "pit"`) or predicted probabilities (`type = "binary"`).
 #' @param observed Numeric vector of the `n` realised outcomes, in \{0, 1\}
@@ -121,10 +168,13 @@
 #'     \item{kernel_x, kernel_u}{The resolved kernels. `kernel_u` is `NULL`
 #'       for `type = "binary"`.}
 #'     \item{method, ess, weights, kernel_y, call}{Fields shared with other
-#'       [kernel_test_result][print.kernel_test_result] objects.}
+#'       `kernel_test_result` objects, such as the result of [mmd_test()].}
 #'   }
 #'
 #' @references
+#' Andrews, D. W. K. (1997). A conditional Kolmogorov test. *Econometrica*,
+#' 65(5), 1097-1128. \doi{10.2307/2171880}
+#'
 #' Chwialkowski, K., Sejdinovic, D., & Gretton, A. (2014). A wild bootstrap for
 #' degenerate kernel tests. arXiv:1408.5404.
 #'
@@ -132,9 +182,16 @@
 #' count data. *Biometrics*, 65(4), 1254-1261.
 #' \doi{10.1111/j.1541-0420.2009.01191.x}
 #'
+#' Delgado, M. A., & Stute, W. (2008). Distribution-free specification tests of
+#' conditional models. *Journal of Econometrics*, 143(1), 37-55.
+#' \doi{10.1016/j.jeconom.2007.08.006}
+#'
 #' Dey, B., Zhao, D., Andrews, B. H., Newman, J. A., Izbicki, R., & Lee, A. B.
 #' (2022). Towards instance-wise calibration: Local amortized diagnostics and
 #' reshaping of conditional densities. arXiv:2205.14568.
+#'
+#' Giacomini, R., & White, H. (2006). Tests of conditional predictive ability.
+#' *Econometrica*, 74(6), 1545-1578. \doi{10.1111/j.1468-0262.2006.00718.x}
 #'
 #' Muandet, K., Jitkrittum, W., & Kübler, J. (2020). Kernel conditional moment
 #' test via maximum moment restriction. *Proceedings of the 36th Conference on
@@ -145,6 +202,9 @@
 #' defined: from utopia to empirical data. *Journal of Clinical Epidemiology*,
 #' 74, 167-176. \doi{10.1016/j.jclinepi.2015.12.005}
 #'
+#' West, K. D. (1996). Asymptotic inference about predictive ability.
+#' *Econometrica*, 64(5), 1067-1084. \doi{10.2307/2171956}
+#'
 #' Widmann, D., Lindsten, F., & Zachariah, D. (2021). Calibration tests beyond
 #' classification. *International Conference on Learning Representations*.
 #'
@@ -152,6 +212,10 @@
 #' conditional density models and Bayesian inference algorithms. *Proceedings
 #' of the 37th Conference on Uncertainty in Artificial Intelligence*, PMLR 161,
 #' 1830-1840.
+#'
+#' Zheng, J. X. (2000). A consistent test of conditional parametric
+#' distributions. *Econometric Theory*, 16(5), 667-691.
+#' \doi{10.1017/S026646660016503X}
 #'
 #' @examples
 #' set.seed(1)
@@ -305,11 +369,11 @@ print.conditional_calibration_test <- function(x, ...) {
 
 #' Randomised probability integral transform from predictive draws
 #'
-#' Returns `(L + V (E + 1)) / (S + 1)` per row, with `L` draws below and `E`
-#' draws equal to the observation and `V` uniform. Exactly uniform when the
+#' Returns `(L + W (E + 1)) / (M + 1)` per row, with `L` draws below and `E`
+#' draws equal to the observation and `W` uniform. Exactly uniform when the
 #' observation and the row's draws are exchangeable.
 #'
-#' @param draws Numeric `n x S` matrix of predictive draws.
+#' @param draws Numeric `n x M` matrix of predictive draws.
 #' @param observed Numeric vector of length `n`.
 #' @returns Numeric vector of length `n` in `[0, 1]`.
 #' @noRd
@@ -381,7 +445,7 @@ print.conditional_calibration_test <- function(x, ...) {
   }
   type <- match.arg(type, c("draws", "pit", "binary"))
   if (identical(type, "draws") && !is.matrix(x)) {
-    stop("`type = \"draws\"` needs `x` as an n x S matrix of predictive draws.",
+    stop("`type = \"draws\"` needs `x` as an n x M matrix of predictive draws.",
          call. = FALSE)
   }
   if (!identical(type, "draws") && is_mat) {
