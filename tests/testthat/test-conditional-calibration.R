@@ -141,6 +141,20 @@ test_that("print and tidy work", {
   expect_true(all(c("p.value", "p.value_marginal", "verdict") %in% names(td)))
 })
 
+test_that("transform values saturated at 0 or 1 are accepted, not read as ties", {
+  # pnorm() returns exactly 1 beyond z of about 8.3, so a continuous forecast
+  # with heavy misfit can put several values at the bounds.
+  set.seed(31)
+  n <- 40L
+  covs <- stats::rnorm(n)
+  u <- c(0, 0, 1, 1, stats::runif(n - 4L))
+  r <- conditional_calibration_test(u, NULL, covs, type = "pit",
+                                    n_boot = 99L, seed = 1L)
+  expect_true(is.finite(r$p_value))
+  expect_error(conditional_calibration_test(c(u[-5L], u[6L]), NULL, covs,
+                                            type = "pit"), "type = \"draws\"")
+})
+
 # Refusals --------------------------------------------------------------------
 
 test_that("inputs that cannot be tested are refused", {

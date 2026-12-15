@@ -105,9 +105,10 @@ draws below \eqn{y_i}, \eqn{E_i} draws equal to it and
 \eqn{V_i \sim} Uniform(0, 1), is exactly uniform under the null for any
 \eqn{S}, ties included (Czado, Gneiting & Held, 2009). This is the route
 for count and other discrete outcomes.}
-\item{\code{"pit"}}{A vector of transform values already computed. Ties are
-refused: they indicate a discrete outcome, which belongs in the draws
-route.}
+\item{\code{"pit"}}{A vector of transform values already computed. Ties inside
+\eqn{(0, 1)} are refused: they indicate a discrete outcome, which
+belongs in the draws route. Ties at exactly 0 or 1 are accepted, since a
+continuous predictive CDF reaches those bounds in floating point.}
 \item{\code{"binary"}}{A vector of predicted probabilities in \eqn{(0, 1)}, with
 \code{observed} in \{0, 1\}.}
 }
