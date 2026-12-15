@@ -77,7 +77,11 @@ tidy.kernel_test_result <- function(x, ...) {
   # A conditional_calibration_test result carries its marginal part and a
   # verdict that can abstain.
   if (inherits(x, "conditional_calibration_test")) {
-    out$p.value_marginal <- as.numeric(x$marginal$p_value)
+    out$p.value_marginal <- if (is.null(x$marginal)) {
+      NA_real_
+    } else {
+      as.numeric(x$marginal$p_value)
+    }
     out$verdict <- as.character(x$verdict)
   }
 

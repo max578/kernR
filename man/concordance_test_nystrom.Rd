@@ -113,7 +113,8 @@ Other goodness-of-fit tests:
 \code{\link[=joint_coverage_test]{joint_coverage_test()}},
 \code{\link[=ksd_test]{ksd_test()}},
 \code{\link[=ksd_test_nystrom]{ksd_test_nystrom()}},
-\code{\link[=numeric_score]{numeric_score()}}
+\code{\link[=numeric_score]{numeric_score()}},
+\code{\link[=rosenblatt_pit]{rosenblatt_pit()}}
 
 Other low-rank acceleration:
 \code{\link[=hsic_test_nystrom]{hsic_test_nystrom()}},
