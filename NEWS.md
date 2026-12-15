@@ -1,5 +1,34 @@
-# kernR (development version)
+# kernR 0.11.0
 
+## Breaking changes
+
+* `kernel_spec("matern", nu = )` now accepts only 0.5, 1.5, 2.5 or `Inf`.
+  Any other `nu` used to give the RBF kernel without saying so, and is now an
+  error.
+
+## New features
+
+* New `conditional_calibration_test()` tests whether a predictive model is
+  calibrated at every covariate value, not only on average. It takes
+  predictive draws (including draws of counts), probability integral transform
+  values, or predicted probabilities for a binary outcome. The result also
+  holds a test of calibration on average. With fewer than 100 observations the
+  verdict is `"undetermined"`. Tied transform values are an error, except at
+  exactly 0 or 1.
+* `tidy()` on a `conditional_calibration_test()` result adds
+  `p.value_marginal` and `verdict`.
+
+## Documentation
+
+* The `conditional_calibration_test()` help page gives simulated rejection
+  rates by training-set size. Fit the forecast on at least 30 times as many
+  rows as you test it on. With a separate training set of the same size as the
+  test set, correctly specified forecasts were rejected 17% of the time at the
+  5% level.
+* `vignette("kernR-calibration")` has a new section on testing a forecast at
+  every covariate value.
+* The `ksd_test()` help page notes that the test can miss wrong mixing
+  proportions between well-separated modes.
 * The package has a logo.
 * README carries status badges and lists related packages.
 * CI runs lintr (report-only) and test coverage.
