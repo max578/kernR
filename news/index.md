@@ -4,6 +4,8 @@
 
 - Attaching the package prints a message: this is a development release,
   all exports are experimental, and it is not on CRAN.
+- kernR now needs PESTO 0.11.0 or later, the first version under the MIT
+  licence.
 - The package has a logo.
 - README carries status badges and lists related packages.
 - CI runs lintr (report-only) and test coverage.

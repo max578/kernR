@@ -131,7 +131,7 @@ m_baseline
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
 #>   pesto version : 0.12.0.9000  apsim: NA
-#>   timestamp     : 2026-12-11T07:37:08+0000
+#>   timestamp     : 2026-12-16T22:13:59+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
