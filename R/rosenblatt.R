@@ -14,18 +14,19 @@
 #' uniform on the unit cube. [conditional_calibration_test()] tests that.
 #'
 #' @details
-#' Coordinate \eqn{j} of the result is
+#' With the default `order`, coordinate \eqn{j} of the result is
 #' \eqn{U_j = \hat F(y_j \mid y_1, \dots, y_{j-1})}. For the mixture
 #' \eqn{\sum_k \pi_k N(\mu_k, \Sigma_k)} with Cholesky factors
 #' \eqn{\Sigma_k = L_k L_k^\top} and \eqn{z_k = L_k^{-1}(y - \mu_k)},
 #' \deqn{U_j = \sum_k w_{kj}\, \Phi(z_{kj}), \qquad
-#'   w_{kj} \propto \pi_k \prod_{l < j} \phi(z_{kl}) / L_k[l, l].}
-#' The weights \eqn{w_{kj}} are the component probabilities given the
-#' coordinates already seen. They are computed on the log scale.
+#'   w_{kj} \propto \pi_k \prod_{l < j} \phi(z_{kl}) / L_{k,ll}.}
+#' The weights \eqn{w_{kj}} sum to 1 over \eqn{k} and are the component
+#' probabilities given the earlier coordinates.
 #'
-#' The transform depends on the order in which coordinates are conditioned on.
-#' Under a correct forecast every order gives independent uniform values. Under
-#' a wrong one, the power of a test on the result can change with the order.
+#' With another `order`, each coordinate is conditioned on those that come before
+#' it in `order`. A correct forecast gives independent uniform values in any
+#' order. For a wrong forecast, the power of a test on the result depends on the
+#' order.
 #' Choose `order` before looking at the outcomes.
 #'
 #' @param observed Numeric `n x d` matrix of realised outcomes, one per row. A

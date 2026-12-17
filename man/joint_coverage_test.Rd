@@ -137,7 +137,8 @@ calibration of high-dimensional ensemble forecasts using rank histograms.
 \emph{Journal of Computational and Graphical Statistics}, 25(1), 105-122.
 }
 \seealso{
-\code{\link[=coverage_test]{coverage_test()}}, \code{\link[=mmd_ppc]{mmd_ppc()}}, \code{\link[=concordance_test]{concordance_test()}}
+\code{\link[=rosenblatt_pit]{rosenblatt_pit()}} when the forecast is a Gaussian mixture with known
+parameters, \code{\link[=coverage_test]{coverage_test()}}, \code{\link[=mmd_ppc]{mmd_ppc()}}, \code{\link[=concordance_test]{concordance_test()}}
 
 Other goodness-of-fit tests:
 \code{\link[=calibration_suite]{calibration_suite()}},

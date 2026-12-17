@@ -8,7 +8,8 @@
 # at once; the uniform side is centred in closed form. For a binary outcome the
 # same template uses the residual y - p^(x). The null is a Rademacher wild
 # bootstrap (Chwialkowski, Sejdinovic & Gretton, 2014) through the engine that
-# ksd_test() uses.
+# ksd_test() uses. A matrix of multivariate transform values uses the product
+# kernel over its columns.
 
 #' Conditional calibration test for a predictive model
 #'
@@ -18,7 +19,8 @@
 #' \eqn{(0, 1)} and independent of \eqn{X}. A probability \eqn{\hat p(x)} for a
 #' binary outcome is conditionally calibrated when
 #' \eqn{E[Y - \hat p(X) \mid X] = 0}, which is strong calibration in Van Calster
-#' et al. (2016). One statistic tests the whole hypothesis.
+#' et al. (2016). One statistic tests the whole hypothesis. For a multivariate
+#' outcome, pass the matrix returned by [rosenblatt_pit()].
 #'
 #' @details
 #' For a continuous or count outcome the statistic is
@@ -39,7 +41,14 @@
 #' Under the null \eqn{S} is a degenerate U-statistic, and p-values come from a
 #' Rademacher wild bootstrap. The result also holds the same statistic with
 #' \eqn{k_X \equiv 1} (`marginal`), which tests calibration on average. A
-#' forecast can pass the marginal test and fail the conditional one.
+#' forecast can pass the marginal test and fail the conditional one. With
+#' `covariates = NULL` only the marginal test is run, and it is returned as
+#' `statistic` and `p_value`.
+#'
+#' For a matrix of transform values with \eqn{d} columns, \eqn{k_U} is the
+#' product of the Gaussian kernels over the columns, with the same bandwidth for
+#' each, centred against the uniform distribution on the unit cube. The marginal
+#' test then checks that the columns are uniform and independent of each other.
 #'
 #' There are three kinds of input:
 #' \describe{
@@ -51,7 +60,9 @@
 #'     It is exactly uniform under the null for any \eqn{M}, ties included
 #'     (Czado, Gneiting & Held, 2009). Use this input for counts and other
 #'     discrete outcomes.}
-#'   \item{`"pit"`}{A vector of transform values already computed. Ties inside
+#'   \item{`"pit"`}{Transform values already computed: a vector, or for a
+#'     multivariate outcome the `n x d` matrix from [rosenblatt_pit()]. A matrix
+#'     needs `type = "pit"` stated. Ties within a column inside
 #'     \eqn{(0, 1)} are an error. They point to a discrete outcome, which needs
 #'     `"draws"`, or to rounded values. Ties at exactly 0 or 1 are allowed,
 #'     because floating-point rounding can produce them.}
@@ -100,6 +111,14 @@
 #' for sample means computed from out-of-sample forecasts. Flexible learners
 #' were not simulated and may need a larger ratio.
 #'
+#' Fitted Gaussian mixtures tested through [rosenblatt_pit()] were simulated at
+#' 30 training rows per test row only. Correctly specified mixtures of two
+#' components in two dimensions (11 parameters) and three components in three
+#' dimensions (29 parameters) were rejected at the 5% level in 4.4% to 6.1% of
+#' 1000 data sets, at 100, 500 and 2000 test rows. The fits started from the true
+#' parameter values, so the rates do not cover a fit stuck in a poor local
+#' optimum.
+#'
 #' @section Power:
 #' A small test set has little power. In simulation, a logistic forecast that
 #' omits a quadratic term was rejected in 11%, 59% and 100% of 500 data sets at
@@ -129,14 +148,15 @@
 #' bootstrap and those here from a Rademacher wild bootstrap.
 #'
 #' @param x The forecast. An `n x M` numeric matrix of predictive draws for
-#'   `type = "draws"`, or a numeric vector of length `n` holding transform
-#'   values (`type = "pit"`) or predicted probabilities (`type = "binary"`).
+#'   `type = "draws"`, a numeric vector of length `n` or `n x d` matrix of
+#'   transform values for `type = "pit"`, or a numeric vector of predicted
+#'   probabilities for `type = "binary"`.
 #' @param observed Numeric vector of the `n` realised outcomes, in \{0, 1\}
 #'   for `type = "binary"`. Must be `NULL` for `type = "pit"`, where the
 #'   outcome is already inside the transform values.
 #' @param covariates Numeric matrix, data frame or vector with `n` rows: the
 #'   covariates the forecast conditions on. Each column is standardised, and a
-#'   constant column is an error.
+#'   constant column is an error. `NULL` tests calibration on average only.
 #' @param type Character. `"draws"`, `"pit"` or `"binary"`. A matrix `x` with
 #'   more than one column implies `"draws"`. A vector `x` needs `type` stated.
 #' @param kernel_x A [kernel_spec()] for the covariates. The default is a
@@ -152,21 +172,24 @@
 #'   "kernel_test_result")`, a list with:
 #'   \describe{
 #'     \item{statistic, p_value}{The conditional statistic \eqn{S} and its
-#'       wild-bootstrap p-value.}
+#'       wild-bootstrap p-value, or the marginal ones when `covariates` is
+#'       `NULL`.}
 #'     \item{null_distribution}{The `n_boot` bootstrap replicates.}
 #'     \item{marginal}{List of `statistic`, `p_value` and `null_distribution`
-#'       for the same statistic with \eqn{k_X \equiv 1}.}
+#'       for the same statistic with \eqn{k_X \equiv 1}. `NULL` when
+#'       `covariates` is `NULL`.}
 #'     \item{verdict}{`"miscalibrated"` when `p_value <= alpha`,
 #'       `"not_rejected"` otherwise, and `"undetermined"` below the sample size
 #'       at which the test's size was checked (100). An `"undetermined"` result
 #'       also carries the `kernR_abstention` class.}
 #'     \item{reject}{Logical, `p_value <= alpha`.}
-#'     \item{pit}{The transform values used, or for `type = "binary"` the
-#'       residuals \eqn{y - \hat p}.}
+#'     \item{pit}{The transform values used (a matrix for a multivariate
+#'       outcome), or for `type = "binary"` the residuals \eqn{y - \hat p}.}
 #'     \item{type, n, n_permutations, alpha}{Inputs and sizes.
 #'       `n_permutations` holds `n_boot`.}
-#'     \item{kernel_x, kernel_u}{The resolved kernels. `kernel_u` is `NULL`
-#'       for `type = "binary"`.}
+#'     \item{kernel_x, kernel_u}{The kernels used. `kernel_x` is `NULL`
+#'       when `covariates` is `NULL`, and `kernel_u` is `NULL` for
+#'       `type = "binary"`.}
 #'     \item{method, ess, weights, kernel_y, call}{Fields shared with other
 #'       `kernel_test_result` objects, such as the result of [mmd_test()].}
 #'   }
@@ -241,8 +264,9 @@
 #' conditional_calibration_test(p, yb, x1, type = "binary",
 #'                              n_boot = 200L, seed = 1L)
 #'
-#' @seealso [coverage_test()] and [joint_coverage_test()] for an ensemble shared
-#'   by all observations, and [calibration_suite()] for slope and intercept of
+#' @seealso [rosenblatt_pit()] for a multivariate outcome with a
+#'   Gaussian-mixture forecast, [coverage_test()] and [joint_coverage_test()] for
+#'   an ensemble shared by all observations, and [calibration_suite()] for slope and intercept of
 #'   a point prediction.
 #' @family goodness-of-fit tests
 #' @author Max Moldovan, \email{max.moldovan@@adelaide.edu.au}

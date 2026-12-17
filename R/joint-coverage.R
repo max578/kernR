@@ -100,7 +100,8 @@
 #' ens_indep <- matrix(stats::rnorm(4000L), ncol = 2L)
 #' joint_coverage_test(ens_indep, obs, seed = 1L)
 #'
-#' @seealso [coverage_test()], [mmd_ppc()], [concordance_test()]
+#' @seealso [rosenblatt_pit()] when the forecast is a Gaussian mixture with known
+#'   parameters, [coverage_test()], [mmd_ppc()], [concordance_test()]
 #' @family goodness-of-fit tests
 #' @author Max Moldovan, \email{max.moldovan@@adelaide.edu.au}
 #' @export
