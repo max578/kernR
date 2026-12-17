@@ -1,3 +1,9 @@
+# kernR (development version)
+
+* `vignette("kernR-nystrom")` no longer fails when a test finishes faster than
+  the system clock ticks. Such a test is now repeated and its time averaged, so
+  no timing is recorded as zero.
+
 # kernR 0.12.0
 
 ## New features

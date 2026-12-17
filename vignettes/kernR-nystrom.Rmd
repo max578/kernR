@@ -123,27 +123,41 @@ both approximations. The data are a synthetic pair with a genuine linear
 dependence, so all three tests should reject.
 
 ```{r benchmark}
+# Seconds per call. Some clocks tick only every 10 to 15 ms, so a fast call
+# is repeated until 0.25 s have passed and the total is divided.
+time_per_call <- function(run_once, min_total = 0.25) {
+  n_calls <- 0L
+  start <- proc.time()[["elapsed"]]
+  repeat {
+    result <- run_once()
+    n_calls <- n_calls + 1L
+    total <- proc.time()[["elapsed"]] - start
+    if (total >= min_total) break
+  }
+  list(result = result, elapsed = total / n_calls)
+}
+
 benchmark_hsic <- function(n, m, n_perm = 49L, seed = 1L) {
   set.seed(seed)
   x_bench <- rnorm(n)
   y_bench <- x_bench + rnorm(n, sd = 0.5)
-  t_exact <- system.time(
-    res_exact <- hsic_test(x_bench, y_bench, n_permutations = n_perm,
-                           seed = seed)
-  )[["elapsed"]]
-  t_nystrom <- system.time(
-    res_nystrom <- hsic_test_nystrom(x_bench, y_bench, m = m,
-                                     n_permutations = n_perm, seed = seed)
-  )[["elapsed"]]
-  t_rff <- system.time(
-    res_rff <- hsic_test_nystrom(x_bench, y_bench, method = "rff", m = m,
-                                 n_permutations = n_perm, seed = seed)
-  )[["elapsed"]]
+  exact <- time_per_call(function() {
+    hsic_test(x_bench, y_bench, n_permutations = n_perm, seed = seed)
+  })
+  nystrom <- time_per_call(function() {
+    hsic_test_nystrom(x_bench, y_bench, m = m,
+                      n_permutations = n_perm, seed = seed)
+  })
+  rff <- time_per_call(function() {
+    hsic_test_nystrom(x_bench, y_bench, method = "rff", m = m,
+                      n_permutations = n_perm, seed = seed)
+  })
   data.frame(
     n = n, m = m,
     method = c("exact", "nystrom", "rff"),
-    elapsed_s = c(t_exact, t_nystrom, t_rff),
-    p_value = c(res_exact$p_value, res_nystrom$p_value, res_rff$p_value),
+    elapsed_s = c(exact$elapsed, nystrom$elapsed, rff$elapsed),
+    p_value = c(exact$result$p_value, nystrom$result$p_value,
+                rff$result$p_value),
     stringsAsFactors = FALSE
   )
 }
