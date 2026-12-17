@@ -1,3 +1,10 @@
+# kernR (development version)
+
+* Attaching the package prints a message: this is a development release, all
+  exports are experimental, and it is not on CRAN.
+* kernR now needs PESTO 0.11.0 or later, the first version under the MIT
+  licence.
+
 # kernR 0.11.0
 
 ## Breaking changes
