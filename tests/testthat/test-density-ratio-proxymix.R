@@ -137,3 +137,80 @@ test_that("estimate_density_ratio errors helpfully when proxymix missing", {
     "requires the `proxymix` package"
   )
 })
+
+test_that("proxymix log ratio is exact where both densities underflow", {
+  testthat::skip_if_not_installed("proxymix", minimum_version = "0.3.0")
+  set.seed(3L)
+  z <- matrix(stats::rnorm(300L))
+  x <- 0.6 * z + stats::rnorm(300L, 0, 0.8)
+  fit <- suppressWarnings(suppressMessages(
+    fit_density_ratio(x, z, method = "proxymix", seed = 1L)
+  ))
+  nx <- matrix(c(0, 60, 60))
+  nz <- matrix(c(0, 60, -60))
+  joint <- cbind(nx, nz)
+  # Oracle that does not go through proxymix::dgmm(): Gaussian log
+  # densities from a Cholesky factor, log-sum-exp over components.
+  log_dgmm <- function(x, g) {
+    lp <- matrix(0, nrow(x), length(g@weights))
+    for (k in seq_along(g@weights)) {
+      r <- chol(g@covariances[[k]])
+      d <- backsolve(r, t(x) - g@means[[k]], transpose = TRUE)
+      lp[, k] <- log(g@weights[k]) - sum(log(diag(r))) -
+        ncol(x) / 2 * log(2 * pi) - colSums(d^2) / 2
+    }
+    m <- apply(lp, 1L, max)
+    m + log(rowSums(exp(lp - m)))
+  }
+  expected <- log_dgmm(joint, fit$fit_joint) - log_dgmm(joint, fit$fit_marg)
+  # Both far points lie where each density is below 1e-300.
+  expect_true(all(proxymix::dgmm(joint[2:3, ], fit$fit_joint) < 1e-300))
+  expect_warning(
+    lr <- predict_density_ratio(fit, nx, nz, type = "log_ratio"),
+    class = "kernR_density_ratio_outside_fit"
+  )
+  expect_equal(lr, expected, tolerance = 1e-8)
+
+  # A log ratio near 1134 overflows exp(); weights must still be finite.
+  w <- tryCatch(
+    predict_density_ratio(fit, nx, nz, type = "weight"),
+    kernR_density_ratio_outside_fit = function(cnd) {
+      expect_identical(cnd$rows, 2:3)
+      suppressWarnings(predict_density_ratio(fit, nx, nz, type = "weight"))
+    }
+  )
+  expect_true(all(is.finite(w)))
+  expect_equal(sum(w), 3)
+})
+
+test_that("no outside-fit warning on the training rows", {
+  testthat::skip_if_not_installed("proxymix", minimum_version = "0.3.0")
+  set.seed(3L)
+  z <- matrix(stats::rnorm(300L))
+  x <- 0.6 * z + stats::rnorm(300L, 0, 0.8)
+  fit <- suppressWarnings(suppressMessages(
+    fit_density_ratio(x, z, method = "proxymix", seed = 1L)
+  ))
+  expect_no_warning(predict_density_ratio(fit, x, z, type = "weight"),
+                    class = "kernR_density_ratio_outside_fit")
+})
+
+test_that("proxymix ratios and weights in range match the old floored code", {
+  testthat::skip_if_not_installed("proxymix", minimum_version = "0.3.0")
+  set.seed(5L)
+  n <- 200L
+  z <- matrix(stats::rnorm(n * 2L), n, 2L)
+  x <- z[, 1L] + stats::rnorm(n, sd = 0.5)
+  fit <- suppressWarnings(suppressMessages(
+    fit_density_ratio(x, z, method = "proxymix", seed = 5L)
+  ))
+  # The computation up to kernR 0.12.0, kept here as the reference.
+  joint <- cbind(x, z)
+  old_lr <- log(pmax(proxymix::dgmm(joint, fit$fit_joint), 1e-300)) -
+    log(pmax(proxymix::dgmm(joint, fit$fit_marg), 1e-300))
+  old_w <- pmax(exp(old_lr), 1e-8)
+  old_w <- old_w / sum(old_w) * n
+  expect_equal(predict_density_ratio(fit, x, z), old_lr, tolerance = 1e-12)
+  expect_equal(predict_density_ratio(fit, x, z, type = "weight"), old_w,
+               tolerance = 1e-12)
+})

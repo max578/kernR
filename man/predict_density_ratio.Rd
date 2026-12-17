@@ -21,9 +21,10 @@ predict_density_ratio(
 \item{type}{Character. Return type:
 \code{"log_ratio"} -- natural-log density ratio (default; preferred for
 downstream calculation);
-\code{"ratio"} -- raw density ratio (\code{exp(log_ratio)});
+\code{"ratio"} -- raw density ratio (\code{exp(log_ratio)}; \code{Inf} where the
+log ratio exceeds about 709);
 \code{"weight"} -- IES-compatible normalised weights (positive,
-sum-to-\code{n_new}).}
+sum-to-\code{n_new}), normalised on the log scale so they stay finite.}
 }
 \value{
 Numeric vector of length \code{nrow(new_x)}.
@@ -33,6 +34,15 @@ Applies a \code{density_ratio_fit} object (from \code{\link[=fit_density_ratio]{
 to new \verb{(x, z)} rows. All four backends compute ratios in log-space
 internally for numerical stability; \code{type} controls the returned
 representation.
+}
+\details{
+For a \code{"proxymix"} fit the log ratio is the difference of the
+two mixture log densities, exact even far outside the training data.
+A new point where either fitted density is more than \code{n_train^2}
+times lower than at every training row raises a warning of class
+\code{kernR_density_ratio_outside_fit}, whose \code{rows} field lists those
+points: their ratios come from the mixtures' tails and can take most
+of the weight.
 }
 \examples{
 set.seed(1L)

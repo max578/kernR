@@ -188,12 +188,20 @@ fit_density_ratio <- function(x, z,
   )
   fit_quality <- .proxymix_fit_quality(fit_joint@converged,
                                        fit_marg@converged)
+  # A new point is outside the fitted region when a fitted density there is
+  # more than n^2 times lower than at every training row (about 1% of
+  # clean runs flagged; a margin of n flagged 14-19%).
+  log_density_floor <- c(
+    joint = min(proxymix::dgmm(joint, fit_joint, log = TRUE)),
+    marg  = min(proxymix::dgmm(marg,  fit_marg,  log = TRUE))
+  ) - 2 * log(n)
   diagnostics$fit_quality <- fit_quality
   structure(
     list(
       method       = "proxymix",
       fit_joint    = fit_joint,
       fit_marg     = fit_marg,
+      log_density_floor = log_density_floor,
       n_train      = n,
       n_components = as.integer(n_components),
       ncol_x       = ncol(x),
@@ -219,9 +227,18 @@ fit_density_ratio <- function(x, z,
 #' @param type Character. Return type:
 #'   `"log_ratio"` -- natural-log density ratio (default; preferred for
 #'   downstream calculation);
-#'   `"ratio"` -- raw density ratio (`exp(log_ratio)`);
+#'   `"ratio"` -- raw density ratio (`exp(log_ratio)`; `Inf` where the
+#'   log ratio exceeds about 709);
 #'   `"weight"` -- IES-compatible normalised weights (positive,
-#'   sum-to-`n_new`).
+#'   sum-to-`n_new`), normalised on the log scale so they stay finite.
+#'
+#' @details For a `"proxymix"` fit the log ratio is the difference of the
+#'   two mixture log densities, exact even far outside the training data.
+#'   A new point where either fitted density is more than `n_train^2`
+#'   times lower than at every training row raises a warning of class
+#'   `kernR_density_ratio_outside_fit`, whose `rows` field lists those
+#'   points: their ratios come from the mixtures' tails and can take most
+#'   of the weight.
 #'
 #' @return Numeric vector of length `nrow(new_x)`.
 #' @seealso [fit_density_ratio()].
@@ -261,11 +278,17 @@ predict_density_ratio <- function(object, new_x, new_z,
 
   if (object$method == "proxymix") {
     joint_new <- cbind(new_x, new_z)
-    p_joint <- proxymix::dgmm(joint_new, object$fit_joint)
-    p_marg  <- proxymix::dgmm(joint_new, object$fit_marg)
-    # Floor in log-space to avoid -Inf on extreme tails.
-    log_ratio <- log(pmax(p_joint, 1e-300)) -
-                 log(pmax(p_marg,  1e-300))
+    # Log densities from proxymix (log-sum-exp over components), so
+    # points where both densities underflow still get their ratio.
+    ld_joint <- proxymix::dgmm(joint_new, object$fit_joint, log = TRUE)
+    ld_marg  <- proxymix::dgmm(joint_new, object$fit_marg,  log = TRUE)
+    log_ratio <- ld_joint - ld_marg
+    floor <- object$log_density_floor  # NULL in fits from kernR 0.12.0 and earlier
+    if (!is.null(floor)) {
+      outside <- which(ld_joint < floor[["joint"]] | ld_marg < floor[["marg"]])
+      if (length(outside) > 0L) .warn_outside_fit(outside, n_new,
+                                                 object$n_train)
+    }
   } else {
     features_new <- cbind(new_x, new_z)
     colnames(features_new) <- object$feature_names
@@ -289,11 +312,31 @@ predict_density_ratio <- function(object, new_x, new_z,
     log_ratio = log_ratio,
     ratio     = exp(log_ratio),
     weight    = {
-      ratios <- exp(log_ratio)
-      ratios <- pmax(ratios, 1e-8)
+      # Normalise in log space: exp() of a large log ratio overflows.
+      log_ratio <- pmax(log_ratio, log(1e-8))
+      ratios <- exp(log_ratio - max(log_ratio))
       ratios / sum(ratios) * n_new
     }
   )
+}
+
+# Warning for new points outside the region the proxymix mixtures were
+# fitted on. Classed so a caller can catch it by name.
+.warn_outside_fit <- function(rows, n_new, n_train) {
+  shown <- paste(utils::head(rows, 10L), collapse = ", ")
+  if (length(rows) > 10L) shown <- paste0(shown, ", ...")
+  msg <- sprintf(paste0(
+    "%d of %d points lie outside the region the proxymix mixtures were ",
+    "fitted on (rows %s): a fitted density there is more than %s times ",
+    "lower than at every training row. Their ratios come from the ",
+    "mixtures' tails and can take most of the weight. Check these rows for ",
+    "data errors or unit mismatches, standardise `x` and `z` before ",
+    "fitting (for example with scale()), refit on training data that ",
+    "covers them, or leave them out."),
+    length(rows), n_new, shown,
+    format(n_train^2, big.mark = ",", scientific = FALSE))
+  warning(warningCondition(msg, rows = rows,
+                           class = "kernR_density_ratio_outside_fit"))
 }
 
 #' @export
