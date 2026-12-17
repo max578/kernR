@@ -42,7 +42,9 @@
 #'
 #' Under calibration the multivariate rank is uniform on `{1, ..., n_draws + 1}`
 #' for either pre-rank, so the chi-squared uniformity test, the dispersion
-#' ratio, and the coverage table are all referenced against the uniform. With
+#' ratio, and the coverage table are all referenced against the uniform. All
+#' observations are ranked against the same draws, so the test divides its
+#' statistic by `1 + n_obs / n_draws`, as in [coverage_test()]. With
 #' few held-out observations the uniformity test has low power; read the
 #' dispersion and mean-rank summaries alongside it. A joint test needs at least
 #' two output dimensions; for a single output use [coverage_test()].
@@ -65,7 +67,7 @@
 #'     \item{mean_rank}{Mean normalised rank (`0.5` under calibration; the
 #'       primary direction signal for `prerank = "band_depth"`).}
 #'     \item{calibration}{List with the rank-histogram chi-squared `statistic`,
-#'       `p_value`, and `n_bins`.}
+#'       `p_value`, `n_bins`, and the `scale` and `df` of its reference law.}
 #'     \item{verdict}{Character: the joint-calibration classification.}
 #'     \item{reject}{Logical: `calibration$p_value <= alpha`.}
 #'     \item{ranks}{Integer multivariate ranks, one per observation.}
@@ -98,7 +100,8 @@
 #' ens_indep <- matrix(stats::rnorm(4000L), ncol = 2L)
 #' joint_coverage_test(ens_indep, obs, seed = 1L)
 #'
-#' @seealso [coverage_test()], [mmd_ppc()], [concordance_test()]
+#' @seealso [rosenblatt_pit()] when the forecast is a Gaussian mixture with known
+#'   parameters, [coverage_test()], [mmd_ppc()], [concordance_test()]
 #' @family goodness-of-fit tests
 #' @author Max Moldovan, \email{max.moldovan@@adelaide.edu.au}
 #' @export
@@ -148,7 +151,8 @@ joint_coverage_test.default <- function(x, observed,
   # Dispersion, mean rank, and rank-histogram uniformity -----------------
   dispersion_ratio <- stats::var(u) / (1 / 12)
   mean_rank <- mean(u)
-  calib <- .pit_uniformity(u, n_bins)
+  calib <- .rank_uniformity(u, n_bins,
+                            grid = (seq_len(m_aug) - 0.5) / m_aug)
   verdict <- .joint_coverage_verdict(prerank, calib$p_value, alpha,
                                      dispersion_ratio, mean_rank)
 

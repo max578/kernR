@@ -66,7 +66,8 @@ Other goodness-of-fit tests:
 \code{\link[=gaussian_score]{gaussian_score()}},
 \code{\link[=joint_coverage_test]{joint_coverage_test()}},
 \code{\link[=ksd_test]{ksd_test()}},
-\code{\link[=ksd_test_nystrom]{ksd_test_nystrom()}}
+\code{\link[=ksd_test_nystrom]{ksd_test_nystrom()}},
+\code{\link[=rosenblatt_pit]{rosenblatt_pit()}}
 }
 \author{
 Max Moldovan, \email{max.moldovan@adelaide.edu.au}

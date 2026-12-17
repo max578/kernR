@@ -119,7 +119,8 @@ Other goodness-of-fit tests:
 \code{\link[=gaussian_score]{gaussian_score()}},
 \code{\link[=joint_coverage_test]{joint_coverage_test()}},
 \code{\link[=ksd_test]{ksd_test()}},
-\code{\link[=numeric_score]{numeric_score()}}
+\code{\link[=numeric_score]{numeric_score()}},
+\code{\link[=rosenblatt_pit]{rosenblatt_pit()}}
 
 Other low-rank acceleration:
 \code{\link[=concordance_test_nystrom]{concordance_test_nystrom()}},

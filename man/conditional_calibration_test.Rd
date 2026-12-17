@@ -17,8 +17,9 @@ conditional_calibration_test(
 }
 \arguments{
 \item{x}{The forecast. An \verb{n x M} numeric matrix of predictive draws for
-\code{type = "draws"}, or a numeric vector of length \code{n} holding transform
-values (\code{type = "pit"}) or predicted probabilities (\code{type = "binary"}).}
+\code{type = "draws"}, a numeric vector of length \code{n} or \verb{n x d} matrix of
+transform values for \code{type = "pit"}, or a numeric vector of predicted
+probabilities for \code{type = "binary"}.}
 
 \item{observed}{Numeric vector of the \code{n} realised outcomes, in \{0, 1\}
 for \code{type = "binary"}. Must be \code{NULL} for \code{type = "pit"}, where the
@@ -26,7 +27,7 @@ outcome is already inside the transform values.}
 
 \item{covariates}{Numeric matrix, data frame or vector with \code{n} rows: the
 covariates the forecast conditions on. Each column is standardised, and a
-constant column is an error.}
+constant column is an error. \code{NULL} tests calibration on average only.}
 
 \item{type}{Character. \code{"draws"}, \code{"pit"} or \code{"binary"}. A matrix \code{x} with
 more than one column implies \code{"draws"}. A vector \code{x} needs \code{type} stated.}
@@ -47,21 +48,24 @@ the bootstrap multipliers.}
 An object of class \code{c("conditional_calibration_test", "kernel_test_result")}, a list with:
 \describe{
 \item{statistic, p_value}{The conditional statistic \eqn{S} and its
-wild-bootstrap p-value.}
+wild-bootstrap p-value, or the marginal ones when \code{covariates} is
+\code{NULL}.}
 \item{null_distribution}{The \code{n_boot} bootstrap replicates.}
 \item{marginal}{List of \code{statistic}, \code{p_value} and \code{null_distribution}
-for the same statistic with \eqn{k_X \equiv 1}.}
+for the same statistic with \eqn{k_X \equiv 1}. \code{NULL} when
+\code{covariates} is \code{NULL}.}
 \item{verdict}{\code{"miscalibrated"} when \code{p_value <= alpha},
 \code{"not_rejected"} otherwise, and \code{"undetermined"} below the sample size
 at which the test's size was checked (100). An \code{"undetermined"} result
 also carries the \code{kernR_abstention} class.}
 \item{reject}{Logical, \code{p_value <= alpha}.}
-\item{pit}{The transform values used, or for \code{type = "binary"} the
-residuals \eqn{y - \hat p}.}
+\item{pit}{The transform values used (a matrix for a multivariate
+outcome), or for \code{type = "binary"} the residuals \eqn{y - \hat p}.}
 \item{type, n, n_permutations, alpha}{Inputs and sizes.
 \code{n_permutations} holds \code{n_boot}.}
-\item{kernel_x, kernel_u}{The resolved kernels. \code{kernel_u} is \code{NULL}
-for \code{type = "binary"}.}
+\item{kernel_x, kernel_u}{The kernels used. \code{kernel_x} is \code{NULL}
+when \code{covariates} is \code{NULL}, and \code{kernel_u} is \code{NULL} for
+\code{type = "binary"}.}
 \item{method, ess, weights, kernel_y, call}{Fields shared with other
 \code{kernel_test_result} objects, such as the result of \code{\link[=mmd_test]{mmd_test()}}.}
 }
@@ -73,7 +77,8 @@ conditionally calibrated when \eqn{U = \hat F(Y \mid X)} is uniform on
 \eqn{(0, 1)} and independent of \eqn{X}. A probability \eqn{\hat p(x)} for a
 binary outcome is conditionally calibrated when
 \eqn{E[Y - \hat p(X) \mid X] = 0}, which is strong calibration in Van Calster
-et al. (2016). One statistic tests the whole hypothesis.
+et al. (2016). One statistic tests the whole hypothesis. For a multivariate
+outcome, pass the matrix returned by \code{\link[=rosenblatt_pit]{rosenblatt_pit()}}.
 }
 \details{
 For a continuous or count outcome the statistic is
@@ -94,7 +99,14 @@ characteristic \code{kernel_x}, such as the default, it is zero if and only if
 Under the null \eqn{S} is a degenerate U-statistic, and p-values come from a
 Rademacher wild bootstrap. The result also holds the same statistic with
 \eqn{k_X \equiv 1} (\code{marginal}), which tests calibration on average. A
-forecast can pass the marginal test and fail the conditional one.
+forecast can pass the marginal test and fail the conditional one. With
+\code{covariates = NULL} only the marginal test is run, and it is returned as
+\code{statistic} and \code{p_value}.
+
+For a matrix of transform values with \eqn{d} columns, \eqn{k_U} is the
+product of the Gaussian kernels over the columns, with the same bandwidth for
+each, centred against the uniform distribution on the unit cube. The marginal
+test then checks that the columns are uniform and independent of each other.
 
 There are three kinds of input:
 \describe{
@@ -106,7 +118,9 @@ probability integral transform
 It is exactly uniform under the null for any \eqn{M}, ties included
 (Czado, Gneiting & Held, 2009). Use this input for counts and other
 discrete outcomes.}
-\item{\code{"pit"}}{A vector of transform values already computed. Ties inside
+\item{\code{"pit"}}{Transform values already computed: a vector, or for a
+multivariate outcome the \verb{n x d} matrix from \code{\link[=rosenblatt_pit]{rosenblatt_pit()}}. A matrix
+needs \code{type = "pit"} stated. Ties within a column inside
 \eqn{(0, 1)} are an error. They point to a discrete outcome, which needs
 \code{"draws"}, or to rounded values. Ties at exactly 0 or 1 are allowed,
 because floating-point rounding can produce them.}
@@ -157,6 +171,14 @@ highest was 6.2\%. The rate changed with the ratio and showed no trend with
 the number of test rows. West (1996) shows that the ratio has the same role
 for sample means computed from out-of-sample forecasts. Flexible learners
 were not simulated and may need a larger ratio.
+
+Fitted Gaussian mixtures tested through \code{\link[=rosenblatt_pit]{rosenblatt_pit()}} were simulated at
+30 training rows per test row only. Correctly specified mixtures of two
+components in two dimensions (11 parameters) and three components in three
+dimensions (29 parameters) were rejected at the 5\% level in 4.4\% to 6.1\% of
+1000 data sets, at 100, 500 and 2000 test rows. The fits started from the true
+parameter values, so the rates do not cover a fit stuck in a poor local
+optimum.
 }
 
 \section{Power}{
@@ -167,6 +189,12 @@ omits a quadratic term was rejected in 11\%, 59\% and 100\% of 500 data sets at
 tested on. With a separate training set of the same size as the test set the
 rates were 26\%, 64\% and 100\%, part of which is the over-rejection described
 above.
+
+For a two-dimensional Gaussian mixture tested through \code{\link[=rosenblatt_pit]{rosenblatt_pit()}}, with
+known parameters, a forecast with the signs of the correlations reversed was
+rejected in 99\% of 500 data sets at 100 test rows. A forecast with covariances
+0.64 times the true ones was rejected in 25\%, 98\% and 100\% at 100, 500 and 2000
+test rows.
 }
 
 \section{Relation to other calibration tests}{
@@ -263,8 +291,9 @@ distributions. \emph{Econometric Theory}, 16(5), 667-691.
 \doi{10.1017/S026646660016503X}
 }
 \seealso{
-\code{\link[=coverage_test]{coverage_test()}} and \code{\link[=joint_coverage_test]{joint_coverage_test()}} for an ensemble shared
-by all observations, and \code{\link[=calibration_suite]{calibration_suite()}} for slope and intercept of
+\code{\link[=rosenblatt_pit]{rosenblatt_pit()}} for a multivariate outcome with a
+Gaussian-mixture forecast, \code{\link[=coverage_test]{coverage_test()}} and \code{\link[=joint_coverage_test]{joint_coverage_test()}} for
+an ensemble shared by all observations, and \code{\link[=calibration_suite]{calibration_suite()}} for slope and intercept of
 a point prediction.
 
 Other goodness-of-fit tests:
@@ -276,7 +305,8 @@ Other goodness-of-fit tests:
 \code{\link[=joint_coverage_test]{joint_coverage_test()}},
 \code{\link[=ksd_test]{ksd_test()}},
 \code{\link[=ksd_test_nystrom]{ksd_test_nystrom()}},
-\code{\link[=numeric_score]{numeric_score()}}
+\code{\link[=numeric_score]{numeric_score()}},
+\code{\link[=rosenblatt_pit]{rosenblatt_pit()}}
 }
 \author{
 Max Moldovan, \email{max.moldovan@adelaide.edu.au}

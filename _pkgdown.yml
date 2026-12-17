@@ -31,6 +31,7 @@ reference:
   - coverage_test
   - joint_coverage_test
   - conditional_calibration_test
+  - rosenblatt_pit
   - calibration_suite
   - gaussian_score
   - numeric_score

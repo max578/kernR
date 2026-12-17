@@ -127,3 +127,37 @@ test_that("coverage_test() rejects malformed input", {
   expect_error(coverage_test(good, obs, n_bins = 1L), ">= 2")
   expect_error(coverage_test(good, obs, alpha = 0), "in \\(0, 1\\)")
 })
+
+test_that("a perfect forecast is rejected near the nominal rate", {
+  # 100 draws and 200 observations: both tests rejected over 70% of these
+  # when the reference law took the ranks as independent.
+  draw <- function(n) {
+    shared <- stats::rnorm(n)
+    sqrt(0.9) * shared + sqrt(0.1) * matrix(stats::rnorm(2L * n), n)
+  }
+  p <- vapply(seq_len(100L), function(i) {
+    set.seed(9000L + i)
+    ens <- draw(100L)
+    obs <- draw(200L)
+    c(coverage_test(ens, observed = obs)$calibration$p_value,
+      joint_coverage_test(ens, observed = obs)$calibration$p_value)
+  }, numeric(2L))
+  expect_lt(mean(p[1L, ] <= 0.05), 0.15)
+  expect_lt(mean(p[2L, ] <= 0.05), 0.15)
+})
+
+test_that("one output has the closed-form scale and degrees of freedom", {
+  set.seed(91)
+  fit <- coverage_test(matrix(stats::rnorm(200L)),
+                       observed = matrix(stats::rnorm(50L)))
+  expect_equal(fit$calibration$scale, 1 + 50 / 200)
+  expect_equal(fit$calibration$df, 9)
+})
+
+test_that("more bins than possible ranks reduces the bins", {
+  set.seed(92)
+  fit <- coverage_test(matrix(stats::rnorm(20L), 10L),
+                       observed = matrix(stats::rnorm(20L), 10L), n_bins = 20L)
+  expect_identical(fit$calibration$n_bins, 11L)
+  expect_true(is.finite(fit$calibration$p_value))
+})

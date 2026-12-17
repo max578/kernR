@@ -1,9 +1,34 @@
-# kernR (development version)
+# kernR 0.12.0
+
+## New features
+
+* New `rosenblatt_pit()` gives the multivariate probability integral transform
+  of observed vectors under a Gaussian-mixture forecast. The forecast can be
+  shared by all observations or differ by observation.
+* `conditional_calibration_test()` accepts a matrix of transform values for a
+  multivariate outcome (`type = "pit"`). With `covariates = NULL` it tests
+  calibration on average only.
+
+## Bug fixes
+
+* `coverage_test()` and `joint_coverage_test()` no longer reject a calibrated
+  ensemble too often. Both treated the ranks of the observations as
+  independent, but all are computed against the same draws. With 200 draws and 500
+  observations a perfect forecast was rejected about 85% of the time at the 5%
+  level, and now about 5%. P-values are larger than before, most of all when
+  observations are many relative to draws, and some earlier rejections will
+  not repeat. The coverage table, dispersion ratio, mean PIT and mean rank are
+  unchanged. The `calibration` element of the result now also holds `scale` and
+  `df`, the scale and degrees of freedom of the reference chi-squared law.
+
+## Other changes
 
 * Attaching the package prints a message: this is a development release, all
   exports are experimental, and it is not on CRAN.
 * kernR now needs PESTO 0.11.0 or later, the first version under the MIT
   licence.
+* `vignette("kernR-calibration")` has a new section on testing a forecast of
+  two outcomes at once.
 
 # kernR 0.11.0
 
