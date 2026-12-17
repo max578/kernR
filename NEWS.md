@@ -3,6 +3,9 @@
 * `vignette("kernR-nystrom")` no longer fails when a test finishes faster than
   the system clock ticks. Such a test is now repeated and its time averaged, so
   no timing is recorded as zero.
+* The benchmark in `vignette("kernR-nystrom")` now holds the rank at 60 for
+  every sample size. It raised the rank with the sample size before, which hid
+  the slower growth of the low-rank tests that the text describes.
 
 # kernR 0.12.0
 

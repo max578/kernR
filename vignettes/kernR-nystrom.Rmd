@@ -119,7 +119,7 @@ knitr::kable(
 ### What it costs and what it saves
 
 The same independence test at four sample sizes, run exactly and through
-both approximations. The data are a synthetic pair with a genuine linear
+both approximations at a fixed rank of 60. The data are a synthetic pair with a genuine linear
 dependence, so all three tests should reject.
 
 ```{r benchmark}
@@ -163,10 +163,10 @@ benchmark_hsic <- function(n, m, n_perm = 49L, seed = 1L) {
 }
 
 bench <- rbind(
-  benchmark_hsic(n = 250L, m = 40L),
+  benchmark_hsic(n = 250L, m = 60L),
   benchmark_hsic(n = 500L, m = 60L),
-  benchmark_hsic(n = 1000L, m = 80L),
-  benchmark_hsic(n = 2000L, m = 100L)
+  benchmark_hsic(n = 1000L, m = 60L),
+  benchmark_hsic(n = 2000L, m = 60L)
 )
 ```
 
@@ -194,7 +194,7 @@ knitr::kable(
 
 ### The figure: where the two curves separate
 
-```{r fig-scaling, eval = has_ggplot2, fig.cap = "Elapsed seconds against sample size for the exact HSIC test and the two low-rank approximations, on logarithmic axes. The exact curve rises with the square of the sample size; the approximate curves rise close to linearly, so the gap widens with every doubling."}
+```{r fig-scaling, eval = has_ggplot2, fig.cap = "Elapsed seconds against sample size for the exact HSIC test and the two low-rank approximations, on logarithmic axes. The exact curve rises with the square of the sample size and the approximate curves rise more slowly, so the gap widens with every doubling."}
 ggplot2::ggplot(
   bench, ggplot2::aes(x = n, y = elapsed_s, colour = method)
 ) +
@@ -247,10 +247,11 @@ times. The figure shows the mechanism rather than the numbers. Fitting a
 straight line to each curve on logarithmic axes gives a slope of
 `r round(slope_exact, 2)` for the exact test against
 `r round(slope_nystrom, 2)` for Nystrom and `r round(slope_rff, 2)` for
-Random Fourier Features: the exact test tracks the square law its Gram
-matrix implies, and the two approximations grow substantially more
-slowly, so the gap is not a constant factor but one that widens with
-every doubling.
+Random Fourier Features. The exact test tracks the square law its Gram
+matrix implies. The two approximations grow more slowly, so the gap
+widens with every doubling. Their slope is above 1 mainly because the default
+bandwidth, the median distance between points, is computed from all pairs
+of up to 2,500 points.
 
 The verdicts agree.
 `r sum(bench$method == "exact")` sample sizes, three methods each, and
