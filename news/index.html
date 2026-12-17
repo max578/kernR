@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,12 @@
       <small>Source: <a href="https://github.com/max578/kernR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="kernr-development-version">kernR (development version)<a class="anchor" aria-label="anchor" href="#kernr-development-version"></a></h2>
+<ul><li>
+<code><a href="../articles/kernR-nystrom.html">vignette("kernR-nystrom")</a></code> no longer fails when a test finishes faster than the system clock ticks. Such a test is now repeated and its time averaged, so no timing is recorded as zero.</li>
+<li>The benchmark in <code><a href="../articles/kernR-nystrom.html">vignette("kernR-nystrom")</a></code> now holds the rank at 60 for every sample size. It raised the rank with the sample size before, which hid the slower growth of the low-rank tests that the text describes.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.12.0" id="kernr-0120">kernR 0.12.0<a class="anchor" aria-label="anchor" href="#kernr-0120"></a></h2>
 <div class="section level3">

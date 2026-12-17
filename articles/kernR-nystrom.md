@@ -103,58 +103,72 @@ Reconstruction of the exact 80 by 80 Gram matrix by each factorisation.
 ### What it costs and what it saves
 
 The same independence test at four sample sizes, run exactly and through
-both approximations. The data are a synthetic pair with a genuine linear
-dependence, so all three tests should reject.
+both approximations at a fixed rank of 60. The data are a synthetic pair
+with a genuine linear dependence, so all three tests should reject.
 
 ``` r
+
+# Seconds per call. Some clocks tick only every 10 to 15 ms, so a fast call
+# is repeated until 0.25 s have passed and the total is divided.
+time_per_call <- function(run_once, min_total = 0.25) {
+  n_calls <- 0L
+  start <- proc.time()[["elapsed"]]
+  repeat {
+    result <- run_once()
+    n_calls <- n_calls + 1L
+    total <- proc.time()[["elapsed"]] - start
+    if (total >= min_total) break
+  }
+  list(result = result, elapsed = total / n_calls)
+}
 
 benchmark_hsic <- function(n, m, n_perm = 49L, seed = 1L) {
   set.seed(seed)
   x_bench <- rnorm(n)
   y_bench <- x_bench + rnorm(n, sd = 0.5)
-  t_exact <- system.time(
-    res_exact <- hsic_test(x_bench, y_bench, n_permutations = n_perm,
-                           seed = seed)
-  )[["elapsed"]]
-  t_nystrom <- system.time(
-    res_nystrom <- hsic_test_nystrom(x_bench, y_bench, m = m,
-                                     n_permutations = n_perm, seed = seed)
-  )[["elapsed"]]
-  t_rff <- system.time(
-    res_rff <- hsic_test_nystrom(x_bench, y_bench, method = "rff", m = m,
-                                 n_permutations = n_perm, seed = seed)
-  )[["elapsed"]]
+  exact <- time_per_call(function() {
+    hsic_test(x_bench, y_bench, n_permutations = n_perm, seed = seed)
+  })
+  nystrom <- time_per_call(function() {
+    hsic_test_nystrom(x_bench, y_bench, m = m,
+                      n_permutations = n_perm, seed = seed)
+  })
+  rff <- time_per_call(function() {
+    hsic_test_nystrom(x_bench, y_bench, method = "rff", m = m,
+                      n_permutations = n_perm, seed = seed)
+  })
   data.frame(
     n = n, m = m,
     method = c("exact", "nystrom", "rff"),
-    elapsed_s = c(t_exact, t_nystrom, t_rff),
-    p_value = c(res_exact$p_value, res_nystrom$p_value, res_rff$p_value),
+    elapsed_s = c(exact$elapsed, nystrom$elapsed, rff$elapsed),
+    p_value = c(exact$result$p_value, nystrom$result$p_value,
+                rff$result$p_value),
     stringsAsFactors = FALSE
   )
 }
 
 bench <- rbind(
-  benchmark_hsic(n = 250L, m = 40L),
+  benchmark_hsic(n = 250L, m = 60L),
   benchmark_hsic(n = 500L, m = 60L),
-  benchmark_hsic(n = 1000L, m = 80L),
-  benchmark_hsic(n = 2000L, m = 100L)
+  benchmark_hsic(n = 1000L, m = 60L),
+  benchmark_hsic(n = 2000L, m = 60L)
 )
 ```
 
 |    n | Rank m | Method  | Elapsed (s) | p-value |
 |-----:|-------:|:--------|------------:|--------:|
-|  250 |     40 | exact   |       0.010 |    0.02 |
-|  250 |     40 | nystrom |       0.005 |    0.02 |
-|  250 |     40 | rff     |       0.003 |    0.02 |
-|  500 |     60 | exact   |       0.039 |    0.02 |
-|  500 |     60 | nystrom |       0.013 |    0.02 |
-|  500 |     60 | rff     |       0.015 |    0.02 |
-| 1000 |     80 | exact   |       0.378 |    0.02 |
-| 1000 |     80 | nystrom |       0.071 |    0.02 |
-| 1000 |     80 | rff     |       0.068 |    0.02 |
-| 2000 |    100 | exact   |       1.925 |    0.02 |
-| 2000 |    100 | nystrom |       0.221 |    0.02 |
-| 2000 |    100 | rff     |       0.203 |    0.02 |
+|  250 |     60 | exact   |       0.015 |    0.02 |
+|  250 |     60 | nystrom |       0.011 |    0.02 |
+|  250 |     60 | rff     |       0.010 |    0.02 |
+|  500 |     60 | exact   |       0.063 |    0.02 |
+|  500 |     60 | nystrom |       0.019 |    0.02 |
+|  500 |     60 | rff     |       0.020 |    0.02 |
+| 1000 |     60 | exact   |       0.542 |    0.02 |
+| 1000 |     60 | nystrom |       0.070 |    0.02 |
+| 1000 |     60 | rff     |       0.081 |    0.02 |
+| 2000 |     60 | exact   |       2.979 |    0.02 |
+| 2000 |     60 | nystrom |       0.240 |    0.02 |
+| 2000 |     60 | rff     |       0.248 |    0.02 |
 
 Elapsed time and verdict for the exact test and the two approximations,
 at 4 sample sizes, 49 permutations each. {.table}
@@ -181,14 +195,14 @@ ggplot2::ggplot(
 
 ![Elapsed seconds against sample size for the exact HSIC test and the
 two low-rank approximations, on logarithmic axes. The exact curve rises
-with the square of the sample size; the approximate curves rise close to
-linearly, so the gap widens with every
+with the square of the sample size and the approximate curves rise more
+slowly, so the gap widens with every
 doubling.](kernR-nystrom_files/figure-html/fig-scaling-1.png)
 
 Elapsed seconds against sample size for the exact HSIC test and the two
 low-rank approximations, on logarithmic axes. The exact curve rises with
-the square of the sample size; the approximate curves rise close to
-linearly, so the gap widens with every doubling.
+the square of the sample size and the approximate curves rise more
+slowly, so the gap widens with every doubling.
 
 ## Read
 
@@ -200,15 +214,17 @@ sample size, Random Fourier Features as the feature count grows, and
 neither is exact.
 
 The timing grid is the argument. At 250 observations the exact test
-takes 0.01 seconds and the difference hardly matters. At 2000
-observations it takes 1.92 seconds against 0.22 for Nystrom and 0.2 for
-Random Fourier Features, a speed-up of about 9 times. The figure shows
+takes 0.015 seconds and the difference hardly matters. At 2000
+observations it takes 2.98 seconds against 0.24 for Nystrom and 0.25 for
+Random Fourier Features, a speed-up of about 12 times. The figure shows
 the mechanism rather than the numbers. Fitting a straight line to each
-curve on logarithmic axes gives a slope of 2.6 for the exact test
-against 1.88 for Nystrom and 2.04 for Random Fourier Features: the exact
-test tracks the square law its Gram matrix implies, and the two
-approximations grow substantially more slowly, so the gap is not a
-constant factor but one that widens with every doubling.
+curve on logarithmic axes gives a slope of 2.59 for the exact test
+against 1.54 for Nystrom and 1.59 for Random Fourier Features. The exact
+test tracks the square law its Gram matrix implies. The two
+approximations grow more slowly, so the gap widens with every doubling.
+Their slope is above 1 mainly because the default bandwidth, the median
+distance between points, is computed from all pairs of up to 2,500
+points.
 
 The verdicts agree. 4 sample sizes, three methods each, and every
 p-value is 0.02, which is the smallest value 49 permutations can
@@ -323,7 +339,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.12.0
+#> [1] kernR_0.12.0.9000
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
