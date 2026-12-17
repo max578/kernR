@@ -46,5 +46,5 @@ Other kernel primitives:
 ``` r
 x <- matrix(rnorm(200), 100, 2)
 select_bandwidth(x, "median")
-#> [1] 1.749091
+#> [1] 1.562072
 ```

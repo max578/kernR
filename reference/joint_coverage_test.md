@@ -111,8 +111,8 @@ An object of class `"joint_coverage_test"` with components:
 
 - calibration:
 
-  List with the rank-histogram chi-squared `statistic`, `p_value`, and
-  `n_bins`.
+  List with the rank-histogram chi-squared `statistic`, `p_value`,
+  `n_bins`, and the `scale` and `df` of its reference law.
 
 - verdict:
 
@@ -160,10 +160,13 @@ The pre-rank function determines what miscalibration is visible:
 Under calibration the multivariate rank is uniform on
 `{1, ..., n_draws + 1}` for either pre-rank, so the chi-squared
 uniformity test, the dispersion ratio, and the coverage table are all
-referenced against the uniform. With few held-out observations the
-uniformity test has low power; read the dispersion and mean-rank
-summaries alongside it. A joint test needs at least two output
-dimensions; for a single output use
+referenced against the uniform. All observations are ranked against the
+same draws, so the test divides its statistic by `1 + n_obs / n_draws`,
+as in
+[`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md).
+With few held-out observations the uniformity test has low power; read
+the dispersion and mean-rank summaries alongside it. A joint test needs
+at least two output dimensions; for a single output use
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md).
 
 ## References
@@ -180,6 +183,8 @@ histograms. *Journal of Computational and Graphical Statistics*, 25(1),
 
 ## See also
 
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+when the forecast is a Gaussian mixture with known parameters,
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md),
 [`mmd_ppc()`](https://max578.github.io/kernR/reference/mmd_ppc.md),
 [`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md)
@@ -188,11 +193,13 @@ Other goodness-of-fit tests:
 [`calibration_suite()`](https://max578.github.io/kernR/reference/calibration_suite.md),
 [`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md),
 [`concordance_test_nystrom()`](https://max578.github.io/kernR/reference/concordance_test_nystrom.md),
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md),
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md),
 [`gaussian_score()`](https://max578.github.io/kernR/reference/gaussian_score.md),
 [`ksd_test()`](https://max578.github.io/kernR/reference/ksd_test.md),
 [`ksd_test_nystrom()`](https://max578.github.io/kernR/reference/ksd_test_nystrom.md),
-[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md)
+[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md),
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
 
 ## Author
 
@@ -216,7 +223,7 @@ joint_coverage_test(ens_ok, obs, seed = 1L)
 #> Coverage:    50%->53%   80%->80%   90%->88%  (nominal -> empirical rank band)
 #> Mean rank:   0.581 (0.5 = calibrated; <0.5 obs outlying, >0.5 obs central)
 #> Dispersion:  ratio = 0.883 (Var(rank)/(1/12))
-#> Calibration: chi2 =    8, p = 0.5341 (rank histogram, 10 bins)
+#> Calibration: chi2 = 7.97, p = 0.5611 (rank histogram, 10 bins)
 #> Verdict:     calibrated (multivariate ranks consistent with uniform)
 #> 
 
@@ -232,7 +239,7 @@ joint_coverage_test(ens_indep, obs, seed = 1L)
 #> Coverage:    50%->37%   80%->62%   90%->77%  (nominal -> empirical rank band)
 #> Mean rank:   0.622 (0.5 = calibrated; <0.5 obs outlying, >0.5 obs central)
 #> Dispersion:  ratio = 1.225 (Var(rank)/(1/12))
-#> Calibration: chi2 =   25, p = 0.0030 (rank histogram, 10 bins)
+#> Calibration: chi2 =   25, p = 0.0039 (rank histogram, 10 bins)
 #> Verdict:     REJECT -- jointly over-dispersed (observations too central)
 #> 
 ```

@@ -37,6 +37,7 @@
 <url><loc>https://max578.github.io/kernR/reference/compute_dr_dett_stat.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/concordance_test.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/concordance_test_nystrom.html</loc></url>
+<url><loc>https://max578.github.io/kernR/reference/conditional_calibration_test.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/coverage_test.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/cross_fit_propensity.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/cv_ridge_lambda.html</loc></url>
@@ -104,6 +105,7 @@
 <url><loc>https://max578.github.io/kernR/reference/relative_entropy_ensemble.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/resolve_bandwidth.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/rff_features.html</loc></url>
+<url><loc>https://max578.github.io/kernR/reference/rosenblatt_pit.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/rulsif_solve_cpp.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/select_bandwidth.html</loc></url>
 <url><loc>https://max578.github.io/kernR/reference/stein_kernel_imq_cpp.html</loc></url>

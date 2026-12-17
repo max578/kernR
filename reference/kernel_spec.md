@@ -31,8 +31,9 @@ kernel_spec(
 
 - nu:
 
-  Numeric. Smoothness parameter for the Matern kernel. Common choices:
-  0.5 (Laplace), 1.5, 2.5, Inf (RBF). Default is 2.5.
+  Numeric. Smoothness parameter for the Matern kernel: one of 0.5
+  (exponential), 1.5, 2.5, or `Inf`, which gives the RBF kernel. Any
+  other value is an error. Default is 2.5.
 
 - degree:
 

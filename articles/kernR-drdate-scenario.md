@@ -131,7 +131,7 @@ m_baseline
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
 #>   pesto version : 0.12.0.9000  apsim: NA
-#>   timestamp     : 2026-12-16T22:13:59+0000
+#>   timestamp     : 2026-12-17T04:23:47+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
@@ -362,7 +362,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] PESTO_0.12.0.9000 kernR_0.10.0.9000
+#> [1] PESTO_0.12.0.9000 kernR_0.12.0     
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         

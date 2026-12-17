@@ -142,11 +142,13 @@ Other goodness-of-fit tests:
 [`calibration_suite()`](https://max578.github.io/kernR/reference/calibration_suite.md),
 [`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md),
 [`concordance_test_nystrom()`](https://max578.github.io/kernR/reference/concordance_test_nystrom.md),
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md),
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md),
 [`gaussian_score()`](https://max578.github.io/kernR/reference/gaussian_score.md),
 [`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md),
 [`ksd_test()`](https://max578.github.io/kernR/reference/ksd_test.md),
-[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md)
+[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md),
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
 
 Other low-rank acceleration:
 [`concordance_test_nystrom()`](https://max578.github.io/kernR/reference/concordance_test_nystrom.md),

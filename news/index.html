@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,13 +39,50 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="kernr-development-version">kernR (development version)<a class="anchor" aria-label="anchor" href="#kernr-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.12.0" id="kernr-0120">kernR 0.12.0<a class="anchor" aria-label="anchor" href="#kernr-0120"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-12-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-12-0"></a></h3>
+<ul><li>New <code><a href="../reference/rosenblatt_pit.html">rosenblatt_pit()</a></code> gives the multivariate probability integral transform of observed vectors under a Gaussian-mixture forecast. The forecast can be shared by all observations or differ by observation.</li>
+<li>
+<code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> accepts a matrix of transform values for a multivariate outcome (<code>type = "pit"</code>). With <code>covariates = NULL</code> it tests calibration on average only.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-12-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-12-0"></a></h3>
+<ul><li>
+<code><a href="../reference/coverage_test.html">coverage_test()</a></code> and <code><a href="../reference/joint_coverage_test.html">joint_coverage_test()</a></code> no longer reject a calibrated ensemble too often. Both treated the ranks of the observations as independent, but all are computed against the same draws. With 200 draws and 500 observations a perfect forecast was rejected about 85% of the time at the 5% level, and now about 5%. P-values are larger than before, most of all when observations are many relative to draws, and some earlier rejections will not repeat. The coverage table, dispersion ratio, mean PIT and mean rank are unchanged. The <code>calibration</code> element of the result now also holds <code>scale</code> and <code>df</code>, the scale and degrees of freedom of the reference chi-squared law.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-12-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-12-0"></a></h3>
 <ul><li>Attaching the package prints a message: this is a development release, all exports are experimental, and it is not on CRAN.</li>
 <li>kernR now needs PESTO 0.11.0 or later, the first version under the MIT licence.</li>
+<li>
+<code><a href="../articles/kernR-calibration.html">vignette("kernR-calibration")</a></code> has a new section on testing a forecast of two outcomes at once.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.11.0" id="kernr-0110">kernR 0.11.0<a class="anchor" aria-label="anchor" href="#kernr-0110"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-11-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-11-0"></a></h3>
+<ul><li>
+<code>kernel_spec("matern", nu = )</code> now accepts only 0.5, 1.5, 2.5 or <code>Inf</code>. Any other <code>nu</code> used to give the RBF kernel without saying so, and is now an error.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-11-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-11-0"></a></h3>
+<ul><li>New <code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> tests whether a predictive model is calibrated at every covariate value, not only on average. It takes predictive draws (including draws of counts), probability integral transform values, or predicted probabilities for a binary outcome. The result also holds a test of calibration on average. With fewer than 100 observations the verdict is <code>"undetermined"</code>. Tied transform values are an error, except at exactly 0 or 1.</li>
+<li>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> on a <code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> result adds <code>p.value_marginal</code> and <code>verdict</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-11-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-11-0"></a></h3>
+<ul><li>The <code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> help page gives simulated rejection rates by training-set size. Fit the forecast on at least 30 times as many rows as you test it on. With a separate training set of the same size as the test set, correctly specified forecasts were rejected 17% of the time at the 5% level.</li>
+<li>
+<code><a href="../articles/kernR-calibration.html">vignette("kernR-calibration")</a></code> has a new section on testing a forecast at every covariate value.</li>
+<li>The <code><a href="../reference/ksd_test.html">ksd_test()</a></code> help page notes that the test can miss wrong mixing proportions between well-separated modes.</li>
 <li>The package has a logo.</li>
 <li>README carries status badges and lists related packages.</li>
 <li>CI runs lintr (report-only) and test coverage.</li>
 </ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.10.0" id="kernr-0100">kernR 0.10.0<a class="anchor" aria-label="anchor" href="#kernr-0100"></a></h2>
 <ul><li>

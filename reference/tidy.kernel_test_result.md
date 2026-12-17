@@ -60,7 +60,9 @@ A one-row `data.frame` with columns:
   unweighted tests.
 
 Subclasses contribute extra columns where they carry extra fields: an
-`mmd_ppc` result adds `surprise_bits` and `reject`.
+`mmd_ppc` result adds `surprise_bits` and `reject`; a
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+result adds `p.value_marginal` and `verdict`.
 
 ## Details
 

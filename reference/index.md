@@ -49,6 +49,11 @@ acceleration.
 - [`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md)
   : Joint (Multivariate) Calibration Diagnostic for a Predictive
   Ensemble
+- [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+  : Conditional calibration test for a predictive model
+- [`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+  : Multivariate probability integral transform for a Gaussian-mixture
+  forecast
 - [`calibration_suite()`](https://max578.github.io/kernR/reference/calibration_suite.md)
   : Calibration suite for a continuous prediction
 - [`gaussian_score()`](https://max578.github.io/kernR/reference/gaussian_score.md)

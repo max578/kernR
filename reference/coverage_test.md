@@ -94,8 +94,10 @@ An object of class `"coverage_test"` with components:
 
 - calibration:
 
-  List with the rank-histogram chi-squared `statistic`, `p_value`, and
-  `n_bins`.
+  List with the rank-histogram chi-squared `statistic`, `p_value`,
+  `n_bins`, and the `scale` and `df` of its reference law:
+  `statistic / scale` is referred to a chi-squared law on `df` degrees
+  of freedom. `n_bins` is reduced to `n_draws + 1` when it is larger.
 
 - verdict:
 
@@ -137,6 +139,15 @@ the right tool. With few held-out observations the uniformity test has
 low power; read the coverage and dispersion summaries (which are
 informative at any sample size) alongside it.
 
+All observations are ranked against the same draws, so the rank
+histogram varies more than that of independent uniform values, by a
+factor of `1 + n_obs / n_draws` for one output. Correlated outputs add
+to that. The uniformity test allows for both by a scaled chi-squared
+law, with the dependence between outputs estimated from the ensemble. In
+simulation a perfect forecast was rejected in 3.2% to 6.4% of 1000 data
+sets at the 5% level, with 200 or 2000 draws, 30 to 500 observations and
+1 to 5 outputs. The observations must be independent of each other.
+
 ## References
 
 Gneiting, T., Balabdaoui, F., & Raftery, A. E. (2007). Probabilistic
@@ -156,11 +167,13 @@ Other goodness-of-fit tests:
 [`calibration_suite()`](https://max578.github.io/kernR/reference/calibration_suite.md),
 [`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md),
 [`concordance_test_nystrom()`](https://max578.github.io/kernR/reference/concordance_test_nystrom.md),
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md),
 [`gaussian_score()`](https://max578.github.io/kernR/reference/gaussian_score.md),
 [`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md),
 [`ksd_test()`](https://max578.github.io/kernR/reference/ksd_test.md),
 [`ksd_test_nystrom()`](https://max578.github.io/kernR/reference/ksd_test_nystrom.md),
-[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md)
+[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md),
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
 
 ## Author
 
@@ -182,7 +195,7 @@ coverage_test(ens_ok, obs)
 #> Coverage:   50%->62%   80%->85%   90%->94%  (nominal -> empirical)
 #> Dispersion: ratio = 0.806 (Var(PIT)/(1/12); >1 under-, <1 over-dispersed)
 #> Mean PIT:   0.539 (0.5 = unbiased)
-#> Calibration: chi2 = 11.3, p = 0.2536 (rank histogram, 10 bins)
+#> Calibration: chi2 = 11.4, p = 0.2992 (rank histogram, 10 bins)
 #> Verdict:    calibrated (PIT consistent with uniform)
 #> 
 
@@ -196,7 +209,7 @@ coverage_test(ens_tight, obs)
 #> Coverage:   50%->20%   80%->43%   90%->59%  (nominal -> empirical)
 #> Dispersion: ratio = 1.851 (Var(PIT)/(1/12); >1 under-, <1 over-dispersed)
 #> Mean PIT:   0.535 (0.5 = unbiased)
-#> Calibration: chi2 =  111, p = 0.0000 (rank histogram, 10 bins)
+#> Calibration: chi2 =  110, p = 0.0000 (rank histogram, 10 bins)
 #> Verdict:    REJECT -- under-dispersed (over-confident)
 #> 
 ```

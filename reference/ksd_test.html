@@ -17,7 +17,7 @@ unknown normalising constant."><meta property="og:image" content="https://max578
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -162,6 +162,11 @@ calibration framing is direct – given posterior or ensemble draws and the
 score of the distribution they claim to represent, KSD asks whether the
 draws actually follow that distribution. It is sensitive to mean,
 variance, and tail mis-specification.</p>
+<p>The test can miss wrong mixing proportions when the target has
+well-separated modes, because the score near one mode carries almost no
+information about the weight of the others (Wenliang &amp; Kanagawa, 2020). For
+such a target, also compare the share of the sample near each mode with the
+target weights, or use <code><a href="mmd_test.html">mmd_test()</a></code> against a reference sample.</p>
 <p>The default base kernel is the inverse multi-quadric (IMQ),
 \(k(x, y) = (c^2 + \lVert x - y \rVert^2)^\beta\) with
 \(\beta \in (-1, 0)\). Gorham &amp; Mackey (2017) show the IMQ Stein
@@ -192,6 +197,8 @@ Machine Learning</em>, PMLR 48, 2606-2615.</p>
 <p>Gorham, J., &amp; Mackey, L. (2017). Measuring sample quality with kernels.
 <em>Proceedings of the 34th International Conference on Machine Learning</em>,
 PMLR 70, 1292-1301.</p>
+<p>Wenliang, L. K., &amp; Kanagawa, H. (2020). Blindness of score-based methods to
+isolated components and mixing proportions. arXiv:2008.10087.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -200,11 +207,13 @@ PMLR 70, 1292-1301.</p>
 <code><a href="calibration_suite.html">calibration_suite()</a></code>,
 <code><a href="concordance_test.html">concordance_test()</a></code>,
 <code><a href="concordance_test_nystrom.html">concordance_test_nystrom()</a></code>,
+<code><a href="conditional_calibration_test.html">conditional_calibration_test()</a></code>,
 <code><a href="coverage_test.html">coverage_test()</a></code>,
 <code><a href="gaussian_score.html">gaussian_score()</a></code>,
 <code><a href="joint_coverage_test.html">joint_coverage_test()</a></code>,
 <code><a href="ksd_test_nystrom.html">ksd_test_nystrom()</a></code>,
-<code><a href="numeric_score.html">numeric_score()</a></code></p></div>
+<code><a href="numeric_score.html">numeric_score()</a></code>,
+<code><a href="rosenblatt_pit.html">rosenblatt_pit()</a></code></p></div>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>

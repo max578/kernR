@@ -121,6 +121,14 @@ ensemble draws and the score of the distribution they claim to
 represent, KSD asks whether the draws actually follow that distribution.
 It is sensitive to mean, variance, and tail mis-specification.
 
+The test can miss wrong mixing proportions when the target has
+well-separated modes, because the score near one mode carries almost no
+information about the weight of the others (Wenliang & Kanagawa, 2020).
+For such a target, also compare the share of the sample near each mode
+with the target weights, or use
+[`mmd_test()`](https://max578.github.io/kernR/reference/mmd_test.md)
+against a reference sample.
+
 The default base kernel is the inverse multi-quadric (IMQ), \\k(x, y) =
 (c^2 + \lVert x - y \rVert^2)^\beta\\ with \\\beta \in (-1, 0)\\. Gorham
 & Mackey (2017) show the IMQ Stein discrepancy detects non-convergence
@@ -160,6 +168,9 @@ Gorham, J., & Mackey, L. (2017). Measuring sample quality with kernels.
 *Proceedings of the 34th International Conference on Machine Learning*,
 PMLR 70, 1292-1301.
 
+Wenliang, L. K., & Kanagawa, H. (2020). Blindness of score-based methods
+to isolated components and mixing proportions. arXiv:2008.10087.
+
 ## See also
 
 [`mmd_test()`](https://max578.github.io/kernR/reference/mmd_test.md),
@@ -170,11 +181,13 @@ Other goodness-of-fit tests:
 [`calibration_suite()`](https://max578.github.io/kernR/reference/calibration_suite.md),
 [`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md),
 [`concordance_test_nystrom()`](https://max578.github.io/kernR/reference/concordance_test_nystrom.md),
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md),
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md),
 [`gaussian_score()`](https://max578.github.io/kernR/reference/gaussian_score.md),
 [`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md),
 [`ksd_test_nystrom()`](https://max578.github.io/kernR/reference/ksd_test_nystrom.md),
-[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md)
+[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md),
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
 
 ## Author
 

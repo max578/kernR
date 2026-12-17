@@ -19,7 +19,7 @@ as calibrated, under-dispersed (over-confident), over-dispersed, or biased."><me
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -141,7 +141,9 @@ indicator).</p></dd>
 
 <dt>calibration</dt>
 <dd><p>List with the rank-histogram chi-squared <code>statistic</code>,
-<code>p_value</code>, and <code>n_bins</code>.</p></dd>
+<code>p_value</code>, <code>n_bins</code>, and the <code>scale</code> and <code>df</code> of its reference law:
+<code>statistic / scale</code> is referred to a chi-squared law on <code>df</code> degrees
+of freedom. <code>n_bins</code> is reduced to <code>n_draws + 1</code> when it is larger.</p></dd>
 
 <dt>verdict</dt>
 <dd><p>Character: the calibration classification.</p></dd>
@@ -174,6 +176,14 @@ measures.</p>
 which the two-sample <code><a href="mmd_ppc.html">mmd_ppc()</a></code> is the right tool. With few held-out
 observations the uniformity test has low power; read the coverage and
 dispersion summaries (which are informative at any sample size) alongside it.</p>
+<p>All observations are ranked against the same draws, so the rank histogram
+varies more than that of independent uniform values, by a factor of
+<code>1 + n_obs / n_draws</code> for one output. Correlated outputs add to that. The
+uniformity test allows for both by a scaled chi-squared law, with the
+dependence between outputs estimated from the ensemble. In simulation a
+perfect forecast was rejected in 3.2% to 6.4% of 1000 data sets at the 5%
+level, with 200 or 2000 draws, 30 to 500 observations and 1 to 5 outputs.
+The observations must be independent of each other.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -190,11 +200,13 @@ ensemble forecasts. <em>Monthly Weather Review</em>, 129(3), 550-560.</p>
 <code><a href="calibration_suite.html">calibration_suite()</a></code>,
 <code><a href="concordance_test.html">concordance_test()</a></code>,
 <code><a href="concordance_test_nystrom.html">concordance_test_nystrom()</a></code>,
+<code><a href="conditional_calibration_test.html">conditional_calibration_test()</a></code>,
 <code><a href="gaussian_score.html">gaussian_score()</a></code>,
 <code><a href="joint_coverage_test.html">joint_coverage_test()</a></code>,
 <code><a href="ksd_test.html">ksd_test()</a></code>,
 <code><a href="ksd_test_nystrom.html">ksd_test_nystrom()</a></code>,
-<code><a href="numeric_score.html">numeric_score()</a></code></p></div>
+<code><a href="numeric_score.html">numeric_score()</a></code>,
+<code><a href="rosenblatt_pit.html">rosenblatt_pit()</a></code></p></div>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
@@ -216,7 +228,7 @@ ensemble forecasts. <em>Monthly Weather Review</em>, 129(3), 550-560.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coverage:   50%-&gt;62%   80%-&gt;85%   90%-&gt;94%  (nominal -&gt; empirical)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Dispersion: ratio = 0.806 (Var(PIT)/(1/12); &gt;1 under-, &lt;1 over-dispersed)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean PIT:   0.539 (0.5 = unbiased)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Calibration: chi2 = 11.3, p = 0.2536 (rank histogram, 10 bins)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Calibration: chi2 = 11.4, p = 0.2992 (rank histogram, 10 bins)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Verdict:    calibrated (PIT consistent with uniform)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
@@ -230,7 +242,7 @@ ensemble forecasts. <em>Monthly Weather Review</em>, 129(3), 550-560.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coverage:   50%-&gt;20%   80%-&gt;43%   90%-&gt;59%  (nominal -&gt; empirical)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Dispersion: ratio = 1.851 (Var(PIT)/(1/12); &gt;1 under-, &lt;1 over-dispersed)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean PIT:   0.535 (0.5 = unbiased)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Calibration: chi2 =  111, p = 0.0000 (rank histogram, 10 bins)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Calibration: chi2 =  110, p = 0.0000 (rank histogram, 10 bins)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Verdict:    REJECT -- under-dispersed (over-confident)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>

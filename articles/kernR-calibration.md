@@ -13,10 +13,10 @@ the same model and each returned a posterior sample. I want two things
 before I use any of them. Do these draws actually follow the
 distribution they claim to represent, when all I can evaluate is an
 unnormalised log density? And do the three engines agree with each
-other, in a way that tells me which one departed if they do not?* This
-vignette answers both, on synthetic samples where the answer is known:
-one goodness-of-fit test against a target density, and one joint test
-across several samples.
+other, in a way that tells me which one departed if they do not?* A
+third question comes up when the draws are forecasts: *is the forecast
+right for every kind of case, or only on average?* This vignette answers
+all three on synthetic samples where the answer is known.
 
 ## What
 
@@ -45,7 +45,18 @@ rather than a sweep of pairwise comparisons, and alongside it the full
 `pairwise` matrix of discrepancies, so a rejection can be read down to
 the source responsible.
 
-The two are complementary and neither substitutes for the other.
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+answers the forecast question. It takes one set of predictive draws per
+observation, the observed outcomes and the covariates, and tests whether
+the forecast is calibrated at every covariate value. The result also has
+a `marginal` part, which ignores the covariates and tests calibration on
+average. For an outcome with several components and a Gaussian-mixture
+forecast,
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+turns each observed vector into transform values that the same function
+tests.
+
+The first two are complementary and neither substitutes for the other.
 Calibration compares one sample against a *density*; concordance
 compares samples against *each other*. Agreement among independent
 sources is corroborating evidence and is hard to fake; calibration
@@ -245,6 +256,190 @@ does not reject; in the right panel engine_c has moved as a body while
 the other two have not, which is the geometry the pairwise discrepancy
 matrix summarises to a number.
 
+### A forecast that is right at every covariate value
+
+Synthetic counts whose mean depends on one covariate. The forecast is a
+Poisson regression fitted on 6,000 rows and tested on 200 new ones. Each
+row of `draws_reg` holds 100 draws from the forecast for that row.
+
+``` r
+
+set.seed(3L)
+make_counts <- function(n) {
+  x <- rnorm(n)
+  data.frame(x = x, y = rpois(n, exp(0.3 + 0.5 * x)))
+}
+train <- make_counts(6000L)
+test <- make_counts(200L)
+
+fit <- glm(y ~ x, family = poisson, data = train)
+mu <- predict(fit, newdata = test, type = "response")
+draws_reg <- matrix(rpois(200L * 100L, mu), nrow = 200L)
+fit_reg <- conditional_calibration_test(
+  draws_reg, test$y, test$x, n_boot = 199L, seed = 1L
+)
+fit_reg
+#> 
+#>   Conditional calibration test (draws)
+#> 
+#> Statistic:  -0.001616, p = 0.9750 (wild bootstrap, 199 replicates)
+#> Marginal:   -0.001799, p = 0.8700 (same statistic, covariates ignored)
+#> N:          200
+#> Kernel X:   rbf (bw = 0.9615, standardised covariates)
+#> Verdict:    not_rejected
+```
+
+### A forecast that is right only on average
+
+The second forecast ignores `x`: each row gets 100 draws from the
+training outcomes. Its marginal distribution is right, but its
+distribution at any given `x` is wrong.
+
+``` r
+
+draws_avg <- matrix(
+  sample(train$y, 200L * 100L, replace = TRUE), nrow = 200L
+)
+fit_avg <- conditional_calibration_test(
+  draws_avg, test$y, test$x, n_boot = 199L, seed = 1L
+)
+fit_avg
+#> 
+#>   Conditional calibration test (draws)
+#> 
+#> Statistic:  0.009765, p = 0.0050 (wild bootstrap, 199 replicates)
+#> Marginal:   -0.001379, p = 0.7000 (same statistic, covariates ignored)
+#> N:          200
+#> Kernel X:   rbf (bw = 0.9615, standardised covariates)
+#> Verdict:    miscalibrated
+```
+
+``` r
+
+pit_df <- rbind(
+  data.frame(x = test$x, pit = fit_reg$pit, forecast = "Poisson regression"),
+  data.frame(x = test$x, pit = fit_avg$pit, forecast = "ignores x")
+)
+pit_df$forecast <- factor(
+  pit_df$forecast, levels = c("Poisson regression", "ignores x")
+)
+ggplot2::ggplot(pit_df, ggplot2::aes(x = x, y = pit)) +
+  ggplot2::geom_point(alpha = 0.6, size = 1.4, colour = "#31688E") +
+  ggplot2::facet_wrap(~forecast) +
+  ggplot2::labs(
+    x = "covariate x", y = "probability integral transform",
+    title = "The same 200 outcomes under two forecasts"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+![Probability integral transform of each test outcome against x. A
+calibrated forecast gives values spread evenly between 0 and 1 at every
+x (left). The forecast that ignores x gives low values at small x and
+high values at large x, although the values taken together are spread
+evenly (right).](kernR-calibration_files/figure-html/fig-pit-1.png)
+
+Probability integral transform of each test outcome against x. A
+calibrated forecast gives values spread evenly between 0 and 1 at every
+x (left). The forecast that ignores x gives low values at small x and
+high values at large x, although the values taken together are spread
+evenly (right).
+
+### A forecast of two outcomes at once
+
+Here each synthetic observation is a pair, and the forecast is a mixture
+of two bivariate normal distributions.
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+takes the mixture as a list of weights, means and covariances. It
+returns the transform of the first coordinate, then the transform of the
+second given the first. If the forecast is right, the two columns are
+uniform and independent of each other. The outcomes are already inside
+the transform values, so `observed = NULL`, and there are no covariates,
+so `covariates = NULL`.
+
+``` r
+
+set.seed(4L)
+cor_mat <- function(r) matrix(c(1, r, r, 1), 2L)
+law <- list(
+  weights = c(0.6, 0.4),
+  means = rbind(c(-1.5, -1), c(1.5, 1)),
+  covs = array(c(cor_mat(0.6), cor_mat(-0.3)), c(2L, 2L, 2L))
+)
+group <- sample(1:2, 300L, replace = TRUE, prob = law$weights)
+pairs <- matrix(0, 300L, 2L)
+for (k in 1:2) {
+  rows <- which(group == k)
+  noise <- matrix(rnorm(2L * length(rows)), ncol = 2L)
+  pairs[rows, ] <- sweep(noise %*% chol(law$covs[, , k]), 2L,
+                         law$means[k, ], "+")
+}
+
+fit_mix <- conditional_calibration_test(
+  rosenblatt_pit(pairs, law), observed = NULL, covariates = NULL,
+  type = "pit", n_boot = 199L, seed = 1L
+)
+fit_mix
+#> 
+#>   Marginal calibration test (pit)
+#> 
+#> Statistic:  -0.001457, p = 0.9300 (wild bootstrap, 199 replicates)
+#> N:          300
+#> Dimension:  2
+#> Verdict:    not_rejected
+```
+
+The second forecast has the sign of each correlation reversed. Its
+forecast for either coordinate alone is still exactly right.
+
+``` r
+
+law_flipped <- law
+law_flipped$covs <- array(c(cor_mat(-0.6), cor_mat(0.3)), c(2L, 2L, 2L))
+
+fit_flipped <- conditional_calibration_test(
+  rosenblatt_pit(pairs, law_flipped), observed = NULL, covariates = NULL,
+  type = "pit", n_boot = 199L, seed = 1L
+)
+fit_flipped
+#> 
+#>   Marginal calibration test (pit)
+#> 
+#> Statistic:  0.02061, p = 0.0050 (wild bootstrap, 199 replicates)
+#> N:          300
+#> Dimension:  2
+#> Verdict:    miscalibrated
+```
+
+The forecast for one coordinate alone is a mixture of two normal
+distributions. Testing the coordinates separately, each against its own
+forecast, does not find the error:
+
+``` r
+
+p_separate <- vapply(1:2, function(j) {
+  one <- list(
+    weights = law_flipped$weights,
+    means = law_flipped$means[, j, drop = FALSE],
+    covs = law_flipped$covs[j, j, , drop = FALSE]
+  )
+  conditional_calibration_test(
+    rosenblatt_pit(pairs[, j], one), observed = NULL, covariates = NULL,
+    type = "pit", n_boot = 199L, seed = 1L
+  )$p_value
+}, numeric(1))
+p_separate
+#> [1] 0.795 0.440
+```
+
+Use
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+when the forecast is a Gaussian mixture whose parameters you have. Use
+[`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md)
+when you have only draws, with one ensemble shared by all observations.
+
+### All nine verdicts
+
 | Check | Test | Statistic | p-value | Reject at 0.05 |
 |:---|:---|---:|---:|:---|
 | draws follow the target | ksd_test() | -0.00225 | 0.630 | FALSE |
@@ -252,8 +447,12 @@ matrix summarises to a number.
 | target as an unnormalised log density | ksd_test(numeric_score) | -0.00225 | 0.630 | FALSE |
 | three sources agree | concordance_test() | 0.00132 | 0.365 | FALSE |
 | engine_c shifted by 1 | concordance_test() | 0.38710 | 0.005 | TRUE |
+| Poisson regression forecast | conditional_calibration_test() | -0.00162 | 0.975 | FALSE |
+| forecast that ignores x | conditional_calibration_test() | 0.00976 | 0.005 | TRUE |
+| mixture forecast of pairs | conditional_calibration_test() | -0.00146 | 0.930 | FALSE |
+| correlation signs reversed | conditional_calibration_test() | 0.02061 | 0.005 | TRUE |
 
-The five verdicts in this vignette. {.table}
+The nine verdicts in this vignette. {.table}
 
 ## Read
 
@@ -277,33 +476,69 @@ does not reject and the three may be treated as mutually consistent.
 Shifting the third drops the p-value to 0.005. The pairwise matrix
 localises it: the two discrepancies involving `engine_c` are 0.179 and
 0.207, while the `engine_a` to `engine_b` discrepancy stays at 0.0016.
-The figure shows the same fact as geometry: one cloud has moved as a
-body and the other two have not.
+The figure of the three samples shows the same fact as geometry: one
+cloud has moved as a body and the other two have not.
+
+The Poisson regression forecast gives a conditional p-value of 0.975 and
+is not rejected. The forecast that ignores `x` gives 0.005 and is
+rejected, while its marginal p-value is 0.7. A check that looks only at
+the overall distribution of the transform values would have passed it.
+
+The mixture forecast of pairs has a p-value of 0.93 and is not rejected.
+With the correlation signs reversed the p-value is 0.005. Tested one
+coordinate at a time, that forecast gives 0.795 and 0.44 and is not
+rejected.
 
 ## Limits
 
 Every sample here is synthetic and drawn independently, which is the
-condition both tests assume; posterior draws from a Markov chain are
-autocorrelated, and neither the wild bootstrap nor the joint permutation
-corrects for that, so a chain should be thinned to something close to
-independent before either test is applied. The kernel Stein discrepancy
-tests a sample against a *stated* target: it can tell you the draws do
-not follow the density you supplied, and it cannot tell you the density
-you supplied is the right one. A concordance verdict is symmetric in the
-sources, so three engines that share a defect will agree and pass;
-agreement is evidence only to the extent that the sources are genuinely
-independent, and nothing in this vignette establishes that they are.
-Both p-values are bounded below by `1 / (B + 1)` for the bootstrap or
-permutation budget `B` used.
+condition all three tests assume; posterior draws from a Markov chain
+are autocorrelated, and neither the wild bootstrap nor the joint
+permutation corrects for that, so a chain should be thinned to something
+close to independent before
+[`ksd_test()`](https://max578.github.io/kernR/reference/ksd_test.md) or
+[`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md)
+is applied. The kernel Stein discrepancy tests a sample against a
+*stated* target: it can tell you the draws do not follow the density you
+supplied, and it cannot tell you the density you supplied is the right
+one. A concordance verdict is symmetric in the sources, so three engines
+that share a defect will agree and pass; agreement is evidence only to
+the extent that the sources are genuinely independent, and nothing in
+this vignette establishes that they are. Every p-value here is bounded
+below by `1 / (B + 1)` for the bootstrap or permutation budget `B` used.
+
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+needs a forecast fitted on separate data, and on enough of it. Estimated
+parameters differ from the true values even when the model is correct,
+and with a small training set the test rejects because of that. The
+table gives simulated rejection rates at the 5% level for correctly
+specified forecasts with two to five parameters.
+
+| Training rows per test row | 1    | 3   | 10  | 30  | 100 |
+|----------------------------|------|-----|-----|-----|-----|
+| Rejected (%)               | 17.1 | 8.8 | 6.2 | 5.5 | 5.3 |
+
+Fit the forecast on at least 30 times as many rows as you test it on, as
+in the example above. If you cannot, a rejection may mean only that the
+training set was small. A small test set has little power. A logistic
+forecast that wrongly omits a quadratic term, fitted on 100 times as
+many rows as it was tested on, was rejected in 11% of simulated data
+sets with 100 test rows, 59% with 500 and all of them with 2,000. The
+help page gives the simulation settings.
+
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+depends on the order of the coordinates. A correct forecast passes in
+any order, but the power against a wrong one can change with it. Choose
+the order before looking at the outcomes.
 
 ## What to read next
 
 *Is the calibrated model right about more than the mean?* takes the same
 distributional idea to the posterior-predictive question, comparing a
 calibrated ensemble against held-out observations. *Getting started with
-kernR* introduces the kernel and two-sample machinery both tests here
-are built on. *Scaling HSIC to large ensembles* covers the low-rank
-approximations that the Nystrom variants of both tests,
+kernR* introduces the kernel and two-sample machinery the tests here are
+built on. *Scaling HSIC to large ensembles* covers the low-rank
+approximations that the two Nystrom variants,
 [`ksd_test_nystrom()`](https://max578.github.io/kernR/reference/ksd_test_nystrom.md)
 and
 [`concordance_test_nystrom()`](https://max578.github.io/kernR/reference/concordance_test_nystrom.md),
@@ -311,9 +546,10 @@ are built from.
 
 ## Reproduce
 
-Seed `1` for the goodness-of-fit samples and `2` for the three sources;
-`seed = 1L` passed to every test so the wild-bootstrap and permutation
-draws are fixed. Package versions follow.
+Seed `1` for the goodness-of-fit samples, `2` for the three sources, `3`
+for the counts and `4` for the pairs; `seed = 1L` passed to every test
+so the wild-bootstrap and permutation draws are fixed. Package versions
+follow.
 
 ``` r
 
@@ -339,7 +575,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.10.0.9000
+#> [1] kernR_0.12.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         

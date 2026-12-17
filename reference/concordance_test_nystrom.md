@@ -125,12 +125,14 @@ machines. *NeurIPS*, 20.
 Other goodness-of-fit tests:
 [`calibration_suite()`](https://max578.github.io/kernR/reference/calibration_suite.md),
 [`concordance_test()`](https://max578.github.io/kernR/reference/concordance_test.md),
+[`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md),
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md),
 [`gaussian_score()`](https://max578.github.io/kernR/reference/gaussian_score.md),
 [`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md),
 [`ksd_test()`](https://max578.github.io/kernR/reference/ksd_test.md),
 [`ksd_test_nystrom()`](https://max578.github.io/kernR/reference/ksd_test_nystrom.md),
-[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md)
+[`numeric_score()`](https://max578.github.io/kernR/reference/numeric_score.md),
+[`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
 
 Other low-rank acceleration:
 [`hsic_test_nystrom()`](https://max578.github.io/kernR/reference/hsic_test_nystrom.md),

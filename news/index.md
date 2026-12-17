@@ -1,11 +1,81 @@
 # Changelog
 
-## kernR (development version)
+## kernR 0.12.0
+
+### New features
+
+- New
+  [`rosenblatt_pit()`](https://max578.github.io/kernR/reference/rosenblatt_pit.md)
+  gives the multivariate probability integral transform of observed
+  vectors under a Gaussian-mixture forecast. The forecast can be shared
+  by all observations or differ by observation.
+- [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+  accepts a matrix of transform values for a multivariate outcome
+  (`type = "pit"`). With `covariates = NULL` it tests calibration on
+  average only.
+
+### Bug fixes
+
+- [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md)
+  and
+  [`joint_coverage_test()`](https://max578.github.io/kernR/reference/joint_coverage_test.md)
+  no longer reject a calibrated ensemble too often. Both treated the
+  ranks of the observations as independent, but all are computed against
+  the same draws. With 200 draws and 500 observations a perfect forecast
+  was rejected about 85% of the time at the 5% level, and now about 5%.
+  P-values are larger than before, most of all when observations are
+  many relative to draws, and some earlier rejections will not repeat.
+  The coverage table, dispersion ratio, mean PIT and mean rank are
+  unchanged. The `calibration` element of the result now also holds
+  `scale` and `df`, the scale and degrees of freedom of the reference
+  chi-squared law.
+
+### Other changes
 
 - Attaching the package prints a message: this is a development release,
   all exports are experimental, and it is not on CRAN.
 - kernR now needs PESTO 0.11.0 or later, the first version under the MIT
   licence.
+- [`vignette("kernR-calibration")`](https://max578.github.io/kernR/articles/kernR-calibration.md)
+  has a new section on testing a forecast of two outcomes at once.
+
+## kernR 0.11.0
+
+### Breaking changes
+
+- `kernel_spec("matern", nu = )` now accepts only 0.5, 1.5, 2.5 or
+  `Inf`. Any other `nu` used to give the RBF kernel without saying so,
+  and is now an error.
+
+### New features
+
+- New
+  [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+  tests whether a predictive model is calibrated at every covariate
+  value, not only on average. It takes predictive draws (including draws
+  of counts), probability integral transform values, or predicted
+  probabilities for a binary outcome. The result also holds a test of
+  calibration on average. With fewer than 100 observations the verdict
+  is `"undetermined"`. Tied transform values are an error, except at
+  exactly 0 or 1.
+- [`tidy()`](https://generics.r-lib.org/reference/tidy.html) on a
+  [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+  result adds `p.value_marginal` and `verdict`.
+
+### Documentation
+
+- The
+  [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+  help page gives simulated rejection rates by training-set size. Fit
+  the forecast on at least 30 times as many rows as you test it on. With
+  a separate training set of the same size as the test set, correctly
+  specified forecasts were rejected 17% of the time at the 5% level.
+- [`vignette("kernR-calibration")`](https://max578.github.io/kernR/articles/kernR-calibration.md)
+  has a new section on testing a forecast at every covariate value.
+- The
+  [`ksd_test()`](https://max578.github.io/kernR/reference/ksd_test.md)
+  help page notes that the test can miss wrong mixing proportions
+  between well-separated modes.
 - The package has a logo.
 - README carries status badges and lists related packages.
 - CI runs lintr (report-only) and test coverage.

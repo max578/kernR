@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,9 +66,9 @@
     
     
 <!-- Render time: ~2 s under rmarkdown::render(); macOS aarch64, R 4.5.2, one
-     core. Three wild-bootstrap goodness-of-fit tests at 199 draws and two
-     joint-permutation concordance tests at 199 draws, all on samples of a
-     few hundred points. -->
+     core. Three wild-bootstrap goodness-of-fit tests, two
+     joint-permutation concordance tests and six calibration tests of
+     forecasts, all at 199 draws on samples of a few hundred points. -->
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/max578/kernR" class="external-link">kernR</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -80,10 +80,11 @@ pointed at the same model and each returned a posterior sample. I want
 two things before I use any of them. Do these draws actually follow the
 distribution they claim to represent, when all I can evaluate is an
 unnormalised log density? And do the three engines agree with each
-other, in a way that tells me which one departed if they do not?</em>
-This vignette answers both, on synthetic samples where the answer is
-known: one goodness-of-fit test against a target density, and one joint
-test across several samples.</p>
+other, in a way that tells me which one departed if they do not?</em> A
+third question comes up when the draws are forecasts: <em>is the
+forecast right for every kind of case, or only on average?</em> This
+vignette answers all three on synthetic samples where the answer is
+known.</p>
 </div>
 <div class="section level2">
 <h2 id="what">What<a class="anchor" aria-label="anchor" href="#what"></a>
@@ -108,10 +109,18 @@ calibrated by one joint permutation across all sources, so it is one
 test with one verdict rather than a sweep of pairwise comparisons, and
 alongside it the full <code>pairwise</code> matrix of discrepancies, so
 a rejection can be read down to the source responsible.</p>
-<p>The two are complementary and neither substitutes for the other.
-Calibration compares one sample against a <em>density</em>; concordance
-compares samples against <em>each other</em>. Agreement among
-independent sources is corroborating evidence and is hard to fake;
+<p><code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> answers the forecast
+question. It takes one set of predictive draws per observation, the
+observed outcomes and the covariates, and tests whether the forecast is
+calibrated at every covariate value. The result also has a
+<code>marginal</code> part, which ignores the covariates and tests
+calibration on average. For an outcome with several components and a
+Gaussian-mixture forecast, <code><a href="../reference/rosenblatt_pit.html">rosenblatt_pit()</a></code> turns each
+observed vector into transform values that the same function tests.</p>
+<p>The first two are complementary and neither substitutes for the
+other. Calibration compares one sample against a <em>density</em>;
+concordance compares samples against <em>each other</em>. Agreement
+among independent sources is corroborating evidence and is hard to fake;
 calibration against the target is the absolute check that the agreed
 answer is also the right one.</p>
 </div>
@@ -313,14 +322,179 @@ the other two have not, which is the geometry the pairwise discrepancy
 matrix summarises to a number.
 </p>
 </div>
+</div>
+<div class="section level3">
+<h3 id="a-forecast-that-is-right-at-every-covariate-value">A forecast that is right at every covariate value<a class="anchor" aria-label="anchor" href="#a-forecast-that-is-right-at-every-covariate-value"></a>
+</h3>
+<p>Synthetic counts whose mean depends on one covariate. The forecast is
+a Poisson regression fitted on 6,000 rows and tested on 200 new ones.
+Each row of <code>draws_reg</code> holds 100 draws from the forecast for
+that row.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3L</span><span class="op">)</span></span>
+<span><span class="va">make_counts</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="va">n</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.3</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu">make_counts</span><span class="op">(</span><span class="fl">6000L</span><span class="op">)</span></span>
+<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">make_counts</span><span class="op">(</span><span class="fl">200L</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, family <span class="op">=</span> <span class="va">poisson</span>, data <span class="op">=</span> <span class="va">train</span><span class="op">)</span></span>
+<span><span class="va">mu</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">test</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span>
+<span><span class="va">draws_reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">200L</span> <span class="op">*</span> <span class="fl">100L</span>, <span class="va">mu</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">200L</span><span class="op">)</span></span>
+<span><span class="va">fit_reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/conditional_calibration_test.html">conditional_calibration_test</a></span><span class="op">(</span></span>
+<span>  <span class="va">draws_reg</span>, <span class="va">test</span><span class="op">$</span><span class="va">y</span>, <span class="va">test</span><span class="op">$</span><span class="va">x</span>, n_boot <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_reg</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Conditional calibration test (draws)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Statistic:  -0.001616, p = 0.9750 (wild bootstrap, 199 replicates)</span></span>
+<span><span class="co">#&gt; Marginal:   -0.001799, p = 0.8700 (same statistic, covariates ignored)</span></span>
+<span><span class="co">#&gt; N:          200</span></span>
+<span><span class="co">#&gt; Kernel X:   rbf (bw = 0.9615, standardised covariates)</span></span>
+<span><span class="co">#&gt; Verdict:    not_rejected</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="a-forecast-that-is-right-only-on-average">A forecast that is right only on average<a class="anchor" aria-label="anchor" href="#a-forecast-that-is-right-only-on-average"></a>
+</h3>
+<p>The second forecast ignores <code>x</code>: each row gets 100 draws
+from the training outcomes. Its marginal distribution is right, but its
+distribution at any given <code>x</code> is wrong.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">draws_avg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="fl">200L</span> <span class="op">*</span> <span class="fl">100L</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">200L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_avg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/conditional_calibration_test.html">conditional_calibration_test</a></span><span class="op">(</span></span>
+<span>  <span class="va">draws_avg</span>, <span class="va">test</span><span class="op">$</span><span class="va">y</span>, <span class="va">test</span><span class="op">$</span><span class="va">x</span>, n_boot <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_avg</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Conditional calibration test (draws)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Statistic:  0.009765, p = 0.0050 (wild bootstrap, 199 replicates)</span></span>
+<span><span class="co">#&gt; Marginal:   -0.001379, p = 0.7000 (same statistic, covariates ignored)</span></span>
+<span><span class="co">#&gt; N:          200</span></span>
+<span><span class="co">#&gt; Kernel X:   rbf (bw = 0.9615, standardised covariates)</span></span>
+<span><span class="co">#&gt; Verdict:    miscalibrated</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pit_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">x</span>, pit <span class="op">=</span> <span class="va">fit_reg</span><span class="op">$</span><span class="va">pit</span>, forecast <span class="op">=</span> <span class="st">"Poisson regression"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">x</span>, pit <span class="op">=</span> <span class="va">fit_avg</span><span class="op">$</span><span class="va">pit</span>, forecast <span class="op">=</span> <span class="st">"ignores x"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">pit_df</span><span class="op">$</span><span class="va">forecast</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span></span>
+<span>  <span class="va">pit_df</span><span class="op">$</span><span class="va">forecast</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Poisson regression"</span>, <span class="st">"ignores x"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">pit_df</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">pit</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.6</span>, size <span class="op">=</span> <span class="fl">1.4</span>, colour <span class="op">=</span> <span class="st">"#31688E"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">forecast</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="st">"covariate x"</span>, y <span class="op">=</span> <span class="st">"probability integral transform"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"The same 200 outcomes under two forecasts"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="kernR-calibration_files/figure-html/fig-pit-1.png" class="r-plt" alt="Probability integral transform of each test outcome against x. A calibrated forecast gives values spread evenly between 0 and 1 at every x (left). The forecast that ignores x gives low values at small x and high values at large x, although the values taken together are spread evenly (right)." width="1050"><p class="caption">
+Probability integral transform of each test outcome against x. A
+calibrated forecast gives values spread evenly between 0 and 1 at every
+x (left). The forecast that ignores x gives low values at small x and
+high values at large x, although the values taken together are spread
+evenly (right).
+</p>
+</div>
+</div>
+<div class="section level3">
+<h3 id="a-forecast-of-two-outcomes-at-once">A forecast of two outcomes at once<a class="anchor" aria-label="anchor" href="#a-forecast-of-two-outcomes-at-once"></a>
+</h3>
+<p>Here each synthetic observation is a pair, and the forecast is a
+mixture of two bivariate normal distributions.
+<code><a href="../reference/rosenblatt_pit.html">rosenblatt_pit()</a></code> takes the mixture as a list of weights,
+means and covariances. It returns the transform of the first coordinate,
+then the transform of the second given the first. If the forecast is
+right, the two columns are uniform and independent of each other. The
+outcomes are already inside the transform values, so
+<code>observed = NULL</code>, and there are no covariates, so
+<code>covariates = NULL</code>.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4L</span><span class="op">)</span></span>
+<span><span class="va">cor_mat</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">r</span>, <span class="va">r</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="va">law</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">0.4</span><span class="op">)</span>,</span>
+<span>  means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  covs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">cor_mat</span><span class="op">(</span><span class="fl">0.6</span><span class="op">)</span>, <span class="fu">cor_mat</span><span class="op">(</span><span class="op">-</span><span class="fl">0.3</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">2L</span>, <span class="fl">2L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">300L</span>, replace <span class="op">=</span> <span class="cn">TRUE</span>, prob <span class="op">=</span> <span class="va">law</span><span class="op">$</span><span class="va">weights</span><span class="op">)</span></span>
+<span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">300L</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">k</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="va">k</span><span class="op">)</span></span>
+<span>  <span class="va">noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">2L</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span>  <span class="va">pairs</span><span class="op">[</span><span class="va">rows</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">noise</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol</a></span><span class="op">(</span><span class="va">law</span><span class="op">$</span><span class="va">covs</span><span class="op">[</span>, , <span class="va">k</span><span class="op">]</span><span class="op">)</span>, <span class="fl">2L</span>,</span>
+<span>                         <span class="va">law</span><span class="op">$</span><span class="va">means</span><span class="op">[</span><span class="va">k</span>, <span class="op">]</span>, <span class="st">"+"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">fit_mix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/conditional_calibration_test.html">conditional_calibration_test</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/rosenblatt_pit.html">rosenblatt_pit</a></span><span class="op">(</span><span class="va">pairs</span>, <span class="va">law</span><span class="op">)</span>, observed <span class="op">=</span> <span class="cn">NULL</span>, covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"pit"</span>, n_boot <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_mix</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Marginal calibration test (pit)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Statistic:  -0.001457, p = 0.9300 (wild bootstrap, 199 replicates)</span></span>
+<span><span class="co">#&gt; N:          300</span></span>
+<span><span class="co">#&gt; Dimension:  2</span></span>
+<span><span class="co">#&gt; Verdict:    not_rejected</span></span></code></pre></div>
+<p>The second forecast has the sign of each correlation reversed. Its
+forecast for either coordinate alone is still exactly right.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">law_flipped</span> <span class="op">&lt;-</span> <span class="va">law</span></span>
+<span><span class="va">law_flipped</span><span class="op">$</span><span class="va">covs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">cor_mat</span><span class="op">(</span><span class="op">-</span><span class="fl">0.6</span><span class="op">)</span>, <span class="fu">cor_mat</span><span class="op">(</span><span class="fl">0.3</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">2L</span>, <span class="fl">2L</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_flipped</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/conditional_calibration_test.html">conditional_calibration_test</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/rosenblatt_pit.html">rosenblatt_pit</a></span><span class="op">(</span><span class="va">pairs</span>, <span class="va">law_flipped</span><span class="op">)</span>, observed <span class="op">=</span> <span class="cn">NULL</span>, covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"pit"</span>, n_boot <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_flipped</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Marginal calibration test (pit)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Statistic:  0.02061, p = 0.0050 (wild bootstrap, 199 replicates)</span></span>
+<span><span class="co">#&gt; N:          300</span></span>
+<span><span class="co">#&gt; Dimension:  2</span></span>
+<span><span class="co">#&gt; Verdict:    miscalibrated</span></span></code></pre></div>
+<p>The forecast for one coordinate alone is a mixture of two normal
+distributions. Testing the coordinates separately, each against its own
+forecast, does not find the error:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_separate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">j</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">one</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    weights <span class="op">=</span> <span class="va">law_flipped</span><span class="op">$</span><span class="va">weights</span>,</span>
+<span>    means <span class="op">=</span> <span class="va">law_flipped</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="va">j</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
+<span>    covs <span class="op">=</span> <span class="va">law_flipped</span><span class="op">$</span><span class="va">covs</span><span class="op">[</span><span class="va">j</span>, <span class="va">j</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/conditional_calibration_test.html">conditional_calibration_test</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/rosenblatt_pit.html">rosenblatt_pit</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">[</span>, <span class="va">j</span><span class="op">]</span>, <span class="va">one</span><span class="op">)</span>, observed <span class="op">=</span> <span class="cn">NULL</span>, covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"pit"</span>, n_boot <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  <span class="op">)</span><span class="op">$</span><span class="va">p_value</span></span>
+<span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">p_separate</span></span>
+<span><span class="co">#&gt; [1] 0.795 0.440</span></span></code></pre></div>
+<p>Use <code><a href="../reference/rosenblatt_pit.html">rosenblatt_pit()</a></code> when the forecast is a Gaussian
+mixture whose parameters you have. Use
+<code><a href="../reference/joint_coverage_test.html">joint_coverage_test()</a></code> when you have only draws, with one
+ensemble shared by all observations.</p>
+</div>
+<div class="section level3">
+<h3 id="all-nine-verdicts">All nine verdicts<a class="anchor" aria-label="anchor" href="#all-nine-verdicts"></a>
+</h3>
 <table class="table">
-<caption>The five verdicts in this vignette.</caption>
+<caption>The nine verdicts in this vignette.</caption>
 <colgroup>
-<col width="40%">
-<col width="25%">
-<col width="10%">
-<col width="8%">
-<col width="15%">
+<col width="37%">
+<col width="30%">
+<col width="9%">
+<col width="7%">
+<col width="14%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Check</th>
@@ -365,6 +539,34 @@ matrix summarises to a number.
 <td align="right">0.005</td>
 <td align="left">TRUE</td>
 </tr>
+<tr class="even">
+<td align="left">Poisson regression forecast</td>
+<td align="left">conditional_calibration_test()</td>
+<td align="right">-0.00162</td>
+<td align="right">0.975</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="odd">
+<td align="left">forecast that ignores x</td>
+<td align="left">conditional_calibration_test()</td>
+<td align="right">0.00976</td>
+<td align="right">0.005</td>
+<td align="left">TRUE</td>
+</tr>
+<tr class="even">
+<td align="left">mixture forecast of pairs</td>
+<td align="left">conditional_calibration_test()</td>
+<td align="right">-0.00146</td>
+<td align="right">0.930</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="odd">
+<td align="left">correlation signs reversed</td>
+<td align="left">conditional_calibration_test()</td>
+<td align="right">0.02061</td>
+<td align="right">0.005</td>
+<td align="left">TRUE</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -392,26 +594,71 @@ consistent. Shifting the third drops the p-value to 0.005. The pairwise
 matrix localises it: the two discrepancies involving
 <code>engine_c</code> are 0.179 and 0.207, while the
 <code>engine_a</code> to <code>engine_b</code> discrepancy stays at
-0.0016. The figure shows the same fact as geometry: one cloud has moved
-as a body and the other two have not.</p>
+0.0016. The figure of the three samples shows the same fact as geometry:
+one cloud has moved as a body and the other two have not.</p>
+<p>The Poisson regression forecast gives a conditional p-value of 0.975
+and is not rejected. The forecast that ignores <code>x</code> gives
+0.005 and is rejected, while its marginal p-value is 0.7. A check that
+looks only at the overall distribution of the transform values would
+have passed it.</p>
+<p>The mixture forecast of pairs has a p-value of 0.93 and is not
+rejected. With the correlation signs reversed the p-value is 0.005.
+Tested one coordinate at a time, that forecast gives 0.795 and 0.44 and
+is not rejected.</p>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <p>Every sample here is synthetic and drawn independently, which is the
-condition both tests assume; posterior draws from a Markov chain are
-autocorrelated, and neither the wild bootstrap nor the joint permutation
-corrects for that, so a chain should be thinned to something close to
-independent before either test is applied. The kernel Stein discrepancy
+condition all three tests assume; posterior draws from a Markov chain
+are autocorrelated, and neither the wild bootstrap nor the joint
+permutation corrects for that, so a chain should be thinned to something
+close to independent before <code><a href="../reference/ksd_test.html">ksd_test()</a></code> or
+<code><a href="../reference/concordance_test.html">concordance_test()</a></code> is applied. The kernel Stein discrepancy
 tests a sample against a <em>stated</em> target: it can tell you the
 draws do not follow the density you supplied, and it cannot tell you the
 density you supplied is the right one. A concordance verdict is
 symmetric in the sources, so three engines that share a defect will
 agree and pass; agreement is evidence only to the extent that the
 sources are genuinely independent, and nothing in this vignette
-establishes that they are. Both p-values are bounded below by
+establishes that they are. Every p-value here is bounded below by
 <code>1 / (B + 1)</code> for the bootstrap or permutation budget
 <code>B</code> used.</p>
+<p><code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> needs a forecast fitted
+on separate data, and on enough of it. Estimated parameters differ from
+the true values even when the model is correct, and with a small
+training set the test rejects because of that. The table gives simulated
+rejection rates at the 5% level for correctly specified forecasts with
+two to five parameters.</p>
+<table class="table">
+<thead><tr class="header">
+<th>Training rows per test row</th>
+<th>1</th>
+<th>3</th>
+<th>10</th>
+<th>30</th>
+<th>100</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td>Rejected (%)</td>
+<td>17.1</td>
+<td>8.8</td>
+<td>6.2</td>
+<td>5.5</td>
+<td>5.3</td>
+</tr></tbody>
+</table>
+<p>Fit the forecast on at least 30 times as many rows as you test it on,
+as in the example above. If you cannot, a rejection may mean only that
+the training set was small. A small test set has little power. A
+logistic forecast that wrongly omits a quadratic term, fitted on 100
+times as many rows as it was tested on, was rejected in 11% of simulated
+data sets with 100 test rows, 59% with 500 and all of them with 2,000.
+The help page gives the simulation settings.</p>
+<p><code><a href="../reference/rosenblatt_pit.html">rosenblatt_pit()</a></code> depends on the order of the
+coordinates. A correct forecast passes in any order, but the power
+against a wrong one can change with it. Choose the order before looking
+at the outcomes.</p>
 </div>
 <div class="section level2">
 <h2 id="what-to-read-next">What to read next<a class="anchor" aria-label="anchor" href="#what-to-read-next"></a>
@@ -420,19 +667,20 @@ establishes that they are. Both p-values are bounded below by
 takes the same distributional idea to the posterior-predictive question,
 comparing a calibrated ensemble against held-out observations.
 <em>Getting started with kernR</em> introduces the kernel and two-sample
-machinery both tests here are built on. <em>Scaling HSIC to large
-ensembles</em> covers the low-rank approximations that the Nystrom
-variants of both tests, <code><a href="../reference/ksd_test_nystrom.html">ksd_test_nystrom()</a></code> and
+machinery the tests here are built on. <em>Scaling HSIC to large
+ensembles</em> covers the low-rank approximations that the two Nystrom
+variants, <code><a href="../reference/ksd_test_nystrom.html">ksd_test_nystrom()</a></code> and
 <code><a href="../reference/concordance_test_nystrom.html">concordance_test_nystrom()</a></code>, are built from.</p>
 </div>
 <div class="section level2">
 <h2 id="reproduce">Reproduce<a class="anchor" aria-label="anchor" href="#reproduce"></a>
 </h2>
-<p>Seed <code>1</code> for the goodness-of-fit samples and
-<code>2</code> for the three sources; <code>seed = 1L</code> passed to
-every test so the wild-bootstrap and permutation draws are fixed.
-Package versions follow.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>Seed <code>1</code> for the goodness-of-fit samples, <code>2</code>
+for the three sources, <code>3</code> for the counts and <code>4</code>
+for the pairs; <code>seed = 1L</code> passed to every test so the
+wild-bootstrap and permutation draws are fixed. Package versions
+follow.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -455,7 +703,7 @@ Package versions follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.10.0.9000</span></span>
+<span><span class="co">#&gt; [1] kernR_0.12.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>
