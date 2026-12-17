@@ -11,8 +11,10 @@
   not repeat. The coverage table, dispersion ratio, mean PIT and mean rank are
   unchanged. `calibration` gains `scale` and `df`.
 
-## Dependencies
+## Other changes
 
+* Attaching the package prints a message: this is a development release, all
+  exports are experimental, and it is not on CRAN.
 * kernR now needs PESTO 0.11.0 or later, the first version under the MIT
   licence.
 
