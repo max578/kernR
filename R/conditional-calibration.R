@@ -127,6 +127,12 @@
 #' rates were 26%, 64% and 100%, part of which is the over-rejection described
 #' above.
 #'
+#' For a two-dimensional Gaussian mixture tested through [rosenblatt_pit()], with
+#' known parameters, a forecast with the signs of the correlations reversed was
+#' rejected in 99% of 500 data sets at 100 test rows. A forecast with covariances
+#' 0.64 times the true ones was rejected in 25%, 98% and 100% at 100, 500 and 2000
+#' test rows.
+#'
 #' @section Relation to other calibration tests:
 #' Econometric specification tests ask a closely related question, whether a
 #' parametric model for the conditional distribution is correct, and account for

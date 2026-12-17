@@ -189,6 +189,12 @@ omits a quadratic term was rejected in 11\%, 59\% and 100\% of 500 data sets at
 tested on. With a separate training set of the same size as the test set the
 rates were 26\%, 64\% and 100\%, part of which is the over-rejection described
 above.
+
+For a two-dimensional Gaussian mixture tested through \code{\link[=rosenblatt_pit]{rosenblatt_pit()}}, with
+known parameters, a forecast with the signs of the correlations reversed was
+rejected in 99\% of 500 data sets at 100 test rows. A forecast with covariances
+0.64 times the true ones was rejected in 25\%, 98\% and 100\% at 100, 500 and 2000
+test rows.
 }
 
 \section{Relation to other calibration tests}{
