@@ -15,7 +15,7 @@ using namespace arma;
 // [[Rcpp::export]]
 double hsic_stat_cpp(const arma::mat& Kx, const arma::mat& Ky) {
   int n = Kx.n_rows;
-  double n2 = (double)(n * n);
+  double n2 = (double)n * n;
 
   // Centre kernel matrices: Kc = H K H where H = I - 1/n
   arma::vec ones_n = arma::ones<arma::vec>(n);
