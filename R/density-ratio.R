@@ -5,6 +5,9 @@
 #' model is decoupled from evaluation: [predict_density_ratio()] applies
 #' it to held-out rows, so train/test splits are honoured cleanly.
 #'
+#' The weight is `w(x, z) = p(x) / p(x | z) = p(x) p(z) / p(x, z)`, the
+#' product-of-marginals density over the joint density.
+#'
 #' Four backends are supported (the `method` argument):
 #'
 #' * `"logistic"` (default), `"ranger"`, `"xgboost"` -- classifier-based
@@ -12,7 +15,10 @@
 #'   distinguish joint samples `(x, z)` from product-of-marginals
 #'   samples `(x_perm, z)`; the density ratio is recovered from the
 #'   calibrated class probabilities. Log-ratios are stored internally
-#'   for numerical stability.
+#'   for numerical stability. The `"logistic"` backend standardises
+#'   `x` and `z` on the training data and regresses on every column,
+#'   square and pairwise product, so its log ratio is a full quadratic
+#'   in `(x, z)`: exact when `(x, z)` is jointly Gaussian.
 #' * `"proxymix"` -- Gaussian-mixture density-ratio. Fits one GMM to the
 #'   joint sample cloud `(x, z)` and one to a permuted
 #'   product-of-marginals cloud via `proxymix::fit_proxymix(regime =
@@ -88,9 +94,19 @@ fit_density_ratio <- function(x, z,
   colnames(features) <- c(paste0("x", seq_len(ncol(x))),
                           paste0("z", seq_len(ncol(z))))
 
+  # Training-data scaling for the logistic backend's quadratic features
+  scaling <- NULL
+  if (method == "logistic") {
+    joint <- cbind(x, z)
+    scale_sd <- apply(joint, 2L, stats::sd)
+    scale_sd[scale_sd == 0] <- 1
+    scaling <- list(center = colMeans(joint), scale = scale_sd)
+  }
+
   model <- switch(method,
     logistic = {
-      df <- data.frame(y = labels, features)
+      df <- data.frame(y = labels,
+                       .quadratic_features(features, scaling))
       stats::glm(y ~ ., data = df, family = stats::binomial())
     },
     ranger = {
@@ -125,6 +141,7 @@ fit_density_ratio <- function(x, z,
       ncol_x        = ncol(x),
       ncol_z        = ncol(z),
       feature_names = colnames(features),
+      scaling       = scaling,
       diagnostics   = list(method = method, n_train = n,
                            n_noise = as.integer(n_noise)),
       seed          = seed
@@ -132,6 +149,18 @@ fit_density_ratio <- function(x, z,
     class = c(paste0("density_ratio_fit_", method),
               "density_ratio_fit")
   )
+}
+
+#' Standardise columns, then append every square and pairwise product.
+#' @noRd
+#' @keywords internal
+.quadratic_features <- function(features, scaling) {
+  u <- sweep(sweep(features, 2L, scaling$center), 2L, scaling$scale, "/")
+  pairs <- which(upper.tri(diag(ncol(u)), diag = TRUE), arr.ind = TRUE)
+  products <- u[, pairs[, 1L], drop = FALSE] * u[, pairs[, 2L], drop = FALSE]
+  colnames(products) <- paste0(colnames(u)[pairs[, 1L]], "_",
+                               colnames(u)[pairs[, 2L]])
+  cbind(u, products)
 }
 
 # Fit-quality pass-through flag (C4). Reduces the per-GMM convergence
@@ -217,9 +246,11 @@ fit_density_ratio <- function(x, z,
 #' Predict from a Fitted Density-Ratio Model
 #'
 #' Applies a `density_ratio_fit` object (from [fit_density_ratio()])
-#' to new `(x, z)` rows. All four backends compute ratios in log-space
-#' internally for numerical stability; `type` controls the returned
-#' representation.
+#' to new `(x, z)` rows and returns the back-door weight
+#' `w(x, z) = p(x) p(z) / p(x, z)`: above 1 where a treatment value is
+#' rarer given `z` than overall. All four backends compute ratios in
+#' log-space internally for numerical stability; `type` controls the
+#' returned representation.
 #'
 #' @param object A `density_ratio_fit`.
 #' @param new_x Numeric vector or matrix. Treatment values to evaluate.
@@ -232,7 +263,11 @@ fit_density_ratio <- function(x, z,
 #'   `"weight"` -- IES-compatible normalised weights (positive,
 #'   sum-to-`n_new`), normalised on the log scale so they stay finite.
 #'
-#' @details For a `"proxymix"` fit the log ratio is the difference of the
+#' @details Up to kernR 0.13.0 every backend returned the reciprocal,
+#'   `p(x, z) / (p(x) p(z))`; `"log_ratio"` has changed sign and
+#'   `"ratio"` is the reciprocal of its old value.
+#'
+#'   For a `"proxymix"` fit the log ratio is the difference of the
 #'   two mixture log densities, exact even far outside the training data.
 #'   A new point where either fitted density is more than `n_train^2`
 #'   times lower than at every training row raises a warning of class
@@ -282,8 +317,8 @@ predict_density_ratio <- function(object, new_x, new_z,
     # points where both densities underflow still get their ratio.
     ld_joint <- proxymix::dgmm(joint_new, object$fit_joint, log = TRUE)
     ld_marg  <- proxymix::dgmm(joint_new, object$fit_marg,  log = TRUE)
-    log_ratio <- ld_joint - ld_marg
-    floor <- object$log_density_floor  # NULL in fits from kernR 0.12.0 and earlier
+    log_ratio <- ld_marg - ld_joint
+    floor <-object$log_density_floor  # NULL in fits from kernR 0.12.0 and earlier
     if (!is.null(floor)) {
       outside <- which(ld_joint < floor[["joint"]] | ld_marg < floor[["marg"]])
       if (length(outside) > 0L) .warn_outside_fit(outside, n_new,
@@ -292,20 +327,27 @@ predict_density_ratio <- function(object, new_x, new_z,
   } else {
     features_new <- cbind(new_x, new_z)
     colnames(features_new) <- object$feature_names
+    if (object$method == "logistic" && is.null(object$scaling)) {
+      stop("This logistic fit is from kernR 0.13.0 or earlier, whose ",
+           "model cannot represent the weight; refit it with ",
+           "fit_density_ratio().", call. = FALSE)
+    }
     probs <- switch(object$method,
-      logistic = stats::predict(object$model,
-                                newdata = data.frame(features_new),
-                                type = "response"),
+      logistic = stats::predict(
+        object$model,
+        newdata = data.frame(.quadratic_features(features_new,
+                                                 object$scaling)),
+        type = "response"
+      ),
       ranger   = stats::predict(object$model,
                                 data = data.frame(features_new))$
                    predictions[, "1"],
       xgboost  = stats::predict(object$model, features_new)
     )
     probs <- pmax(pmin(as.numeric(probs), 1 - 1e-6), 1e-6)
-    # log[p / (1 - p)] + log(n_noise) is the calibrated log-ratio
-    # under noise-contrastive estimation.
-    log_ratio <- log(probs) - log(1 - probs) +
-                 log(object$n_noise)
+    # log[p / (1 - p)] + log(n_noise) estimates log p(x, z) - log p(x)p(z)
+    # under noise-contrastive estimation; the weight is its negative.
+    log_ratio <- -(log(probs) - log(1 - probs) + log(object$n_noise))
   }
 
   switch(type,

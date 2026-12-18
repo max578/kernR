@@ -47,6 +47,9 @@ model is decoupled from evaluation: \code{\link[=predict_density_ratio]{predict_
 it to held-out rows, so train/test splits are honoured cleanly.
 }
 \details{
+The weight is \verb{w(x, z) = p(x) / p(x | z) = p(x) p(z) / p(x, z)}, the
+product-of-marginals density over the joint density.
+
 Four backends are supported (the \code{method} argument):
 \itemize{
 \item \code{"logistic"} (default), \code{"ranger"}, \code{"xgboost"} -- classifier-based
@@ -54,7 +57,10 @@ noise-contrastive estimation. The classifier is trained to
 distinguish joint samples \verb{(x, z)} from product-of-marginals
 samples \verb{(x_perm, z)}; the density ratio is recovered from the
 calibrated class probabilities. Log-ratios are stored internally
-for numerical stability.
+for numerical stability. The \code{"logistic"} backend standardises
+\code{x} and \code{z} on the training data and regresses on every column,
+square and pairwise product, so its log ratio is a full quadratic
+in \verb{(x, z)}: exact when \verb{(x, z)} is jointly Gaussian.
 \item \code{"proxymix"} -- Gaussian-mixture density-ratio. Fits one GMM to the
 joint sample cloud \verb{(x, z)} and one to a permuted
 product-of-marginals cloud via \code{proxymix::fit_proxymix(regime = "sample")}; ratios are evaluated in log-space from

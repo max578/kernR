@@ -162,7 +162,8 @@ test_that("proxymix log ratio is exact where both densities underflow", {
     m <- apply(lp, 1L, max)
     m + log(rowSums(exp(lp - m)))
   }
-  expected <- log_dgmm(joint, fit$fit_joint) - log_dgmm(joint, fit$fit_marg)
+  # Back-door weight: marginal over joint (the reciprocal up to 0.13.0).
+  expected <- log_dgmm(joint, fit$fit_marg) - log_dgmm(joint, fit$fit_joint)
   # Both far points lie where each density is below 1e-300.
   expect_true(all(proxymix::dgmm(joint[2:3, ], fit$fit_joint) < 1e-300))
   expect_warning(
@@ -204,10 +205,12 @@ test_that("proxymix ratios and weights in range match the old floored code", {
   fit <- suppressWarnings(suppressMessages(
     fit_density_ratio(x, z, method = "proxymix", seed = 5L)
   ))
-  # The computation up to kernR 0.12.0, kept here as the reference.
+  # The floored computation up to kernR 0.12.0, kept here as the
+  # reference, in the back-door direction (marginal over joint) that
+  # kernR 0.14.0 fixed.
   joint <- cbind(x, z)
-  old_lr <- log(pmax(proxymix::dgmm(joint, fit$fit_joint), 1e-300)) -
-    log(pmax(proxymix::dgmm(joint, fit$fit_marg), 1e-300))
+  old_lr <- log(pmax(proxymix::dgmm(joint, fit$fit_marg), 1e-300)) -
+    log(pmax(proxymix::dgmm(joint, fit$fit_joint), 1e-300))
   old_w <- pmax(exp(old_lr), 1e-8)
   old_w <- old_w / sum(old_w) * n
   expect_equal(predict_density_ratio(fit, x, z), old_lr, tolerance = 1e-12)
