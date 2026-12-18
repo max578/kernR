@@ -41,6 +41,18 @@ test_that("bd-HSIC validates inputs", {
   )
 })
 
+test_that("bd-HSIC refuses the withdrawn rulsif backend by name", {
+  z <- matrix(rnorm(40), 20, 2)
+  expect_error(
+    bd_hsic_test(z[, 1], z[, 2], z, density_ratio = "rulsif"),
+    class = "kernR_rulsif_withdrawn"
+  )
+  expect_error(
+    bd_hsic_test(z[, 1], z[, 2], z, density_ratio = "rulsif"),
+    "logistic"
+  )
+})
+
 test_that("bd-HSIC accepts small-N field trials (A2: 20-obs floor dropped)", {
   # A small multi-paddock trial: below the retired hard floor of 20, above the
   # genuine mathematical minimum of 6. The test must run and return a valid

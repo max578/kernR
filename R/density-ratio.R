@@ -475,48 +475,98 @@ print.density_ratio_fit_legacy <- function(x, ...) {
 }
 
 
-#' Estimate Density Ratios via RuLSIF
+#' Estimate Density Ratios via uLSIF
 #'
-#' Relative unconstrained Least-Squares Importance Fitting.
-#' Kernel-based closed-form density ratio estimation.
+#' Unconstrained least-squares importance fitting (Kanamori, Hido &
+#' Sugiyama, 2009, JMLR 10, 1391-1445): the ratio p_num / p_den is a
+#' non-negative combination of RBF kernels centred at `min(100, n_num)`
+#' numerator samples drawn at random. The kernel width and the ridge
+#' `lambda` are chosen by the closed-form leave-one-out score of the
+#' paper's Figure 2, which holds out the i-th numerator and the i-th
+#' denominator sample together; the candidate grids are kernR's.
+#'
+#' No exported function calls it since kernR 0.14.0: on a Gaussian
+#' confounding design its back-door weights had the right ranks but a
+#' log-scale slope of about 1.4 against the true weights, so
+#' `bd_hsic_test()` no longer offers it.
 #'
 #' @param x_num Numeric matrix. Numerator samples.
-#' @param x_den Numeric matrix. Denominator samples.
-#' @param kernel Kernel specification. Default is RBF with median heuristic.
-#' @param lambda Regularisation parameter. Default is 0.1.
-#' @param alpha Relative parameter (0 = LSIF, 0.5 = symmetric). Default is 0.
+#' @param x_den Numeric matrix. Denominator samples, where the ratio is
+#'   evaluated.
+#' @param bandwidth_multipliers Numeric vector. Candidate kernel widths
+#'   as multiples of the median-heuristic bandwidth of the pooled sample.
+#' @param lambdas Numeric vector. Candidate ridge parameters.
 #'
-#' @return Named list with `weights` and `ess`.
+#' @return Named list with `weights` (the ratio at the rows of `x_den`,
+#'   normalised to sum to `nrow(x_den)`), `ess`, `method`, and the chosen
+#'   `bandwidth` and `lambda`.
 #'
 #' @keywords internal
 estimate_rulsif <- function(x_num, x_den,
-                            kernel = kernel_spec(),
-                            lambda = 0.1,
-                            alpha = 0) {
+                            bandwidth_multipliers = c(0.125, 0.25, 0.5,
+                                                      1, 2),
+                            lambdas = 10^(-3:1)) {
   x_num <- as.matrix(x_num)
   x_den <- as.matrix(x_den)
-
   n_num <- nrow(x_num)
   n_den <- nrow(x_den)
+  centres <- x_num[sample.int(n_num, min(100L, n_num)), , drop = FALSE]
+  median_bw <- resolve_bandwidth(kernel_spec(),
+                                 rbind(x_num, x_den))$bandwidth
 
-  kernel <- resolve_bandwidth(kernel, rbind(x_num, x_den))
+  # Leave-one-out score over the grid (Kanamori et al. 2009, Fig. 2) ----
+  best <- list(score = Inf)
+  for (multiplier in bandwidth_multipliers) {
+    kernel <- kernel_spec(bandwidth = multiplier * median_bw)
+    K_num_c <- kernel_matrix(x_num, centres, kernel = kernel)
+    K_den_c <- kernel_matrix(x_den, centres, kernel = kernel)
+    for (lambda in lambdas) {
+      score <- .ulsif_loocv(K_num_c, K_den_c, lambda)
+      if (score < best$score) {
+        best <- list(score = score, bandwidth = multiplier * median_bw,
+                     lambda = lambda)
+      }
+    }
+  }
 
-  K_num_num <- kernel_matrix(x_num, kernel = kernel)
-  K_den_num <- kernel_matrix(x_den, x_num, kernel = kernel)
-
-  H <- (1 - alpha) / n_den * crossprod(K_den_num) +
-    alpha / n_num * K_num_num +
-    lambda * diag(n_num)
-  h <- colMeans(K_num_num)
-
-  theta <- solve(H, h)
+  # Fit at the chosen width and ridge --------------------------------------
+  kernel <- kernel_spec(bandwidth = best$bandwidth)
+  K_num_c <- kernel_matrix(x_num, centres, kernel = kernel)
+  K_den_c <- kernel_matrix(x_den, centres, kernel = kernel)
+  theta <- solve(crossprod(K_den_c) / n_den +
+                   best$lambda * diag(nrow(centres)),
+                 colMeans(K_num_c))
   theta <- pmax(theta, 0)
 
-  weights <- as.numeric(K_den_num %*% theta)
+  weights <- as.numeric(K_den_c %*% theta)
   weights <- pmax(weights, 1e-8)
   weights <- weights / sum(weights) * n_den
 
   ess <- effective_sample_size(weights)
 
-  list(weights = weights, ess = ess, method = "rulsif")
+  list(weights = weights, ess = ess, method = "rulsif",
+       bandwidth = best$bandwidth, lambda = best$lambda)
+}
+
+#' Closed-form uLSIF leave-one-out score (Kanamori et al. 2009, Fig. 2)
+#' from the numerator-by-centre and denominator-by-centre kernel matrices.
+#' @noRd
+#' @keywords internal
+.ulsif_loocv <- function(K_num_c, K_den_c, lambda) {
+  n_num <- nrow(K_num_c)
+  n_den <- nrow(K_den_c)
+  n_min <- min(n_num, n_den)
+  H <- crossprod(K_den_c) / n_den
+  h <- colMeans(K_num_c)
+  X_den <- t(K_den_c[seq_len(n_min), , drop = FALSE])
+  X_num <- t(K_num_c[seq_len(n_min), , drop = FALSE])
+  B_inv <- solve(H + lambda * (n_den - 1) / n_den * diag(ncol(K_den_c)))
+  B_inv_den <- B_inv %*% X_den
+  denom <- n_den - colSums(X_den * B_inv_den)
+  B0 <- outer(as.numeric(B_inv %*% h), rep(1, n_min)) +
+    sweep(B_inv_den, 2L, as.numeric(crossprod(h, B_inv_den)) / denom, "*")
+  B1 <- B_inv %*% X_num +
+    sweep(B_inv_den, 2L, colSums(X_num * B_inv_den) / denom, "*")
+  B2 <- pmax((n_den - 1) / (n_den * (n_num - 1)) * (n_num * B0 - B1), 0)
+  sum(colSums(X_den * B2)^2) / (2 * n_min) - sum(colSums(X_num * B2)) / n_min
 }

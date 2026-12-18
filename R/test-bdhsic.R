@@ -13,8 +13,9 @@
 #' @param kernel_y Kernel specification for outcome space. Default is
 #'   RBF with median heuristic.
 #' @param density_ratio Character. Method for density ratio estimation:
-#'   `"logistic"` (default), `"ranger"`, `"xgboost"`, `"proxymix"`, or
-#'   `"rulsif"`. The `"proxymix"` backend fits Gaussian-mixture proxies
+#'   `"logistic"` (default), `"ranger"`, `"xgboost"` or `"proxymix"`.
+#'   `"rulsif"` was withdrawn in 0.14.0 and now stops with an error of
+#'   class `kernR_rulsif_withdrawn`. The `"proxymix"` backend fits Gaussian-mixture proxies
 #'   to the joint and product-of-marginals sample clouds via
 #'   classical EM (Hoek & Elliott, 2024), giving a parametric
 #'   alternative to NCE-based classifiers; useful for multimodal
@@ -58,9 +59,7 @@
 #' predicted on the held-out test split** via [fit_density_ratio()] +
 #' [predict_density_ratio()]. The documented `split_ratio` is honoured
 #' end-to-end for all four classifier / proxymix backends. The 0.0.0.9013
-#' sample-split leak warning is therefore retired. RuLSIF, the
-#' kernel-based closed-form backend, still uses [estimate_rulsif()] on
-#' the train/test split natively.
+#' sample-split leak warning is therefore retired.
 #'
 #' The fitted density-ratio model is preserved on
 #' `result$density_ratio_fit` for callers that want backend
@@ -140,7 +139,7 @@ bd_hsic_test <- function(x, y, z,
                          kernel_x = kernel_spec(),
                          kernel_y = kernel_spec(),
                          density_ratio = c("logistic", "ranger", "xgboost",
-                                           "proxymix", "rulsif"),
+                                           "proxymix"),
                          n_permutations = 500L,
                          n_clusters = "auto",
                          split_ratio = 0.5,
@@ -151,6 +150,15 @@ bd_hsic_test <- function(x, y, z,
                          permutation = c("auto", "within_cluster", "naive"),
                          min_ess_fraction = 0.1) {
   cl <- match.call()
+  if (identical(density_ratio, "rulsif")) {
+    stop(errorCondition(paste0(
+      "bd_hsic_test(): density_ratio = \"rulsif\" was withdrawn in ",
+      "kernR 0.14.0. Up to 0.13.0 it ignored the confounders z, and ",
+      "estimated on (x, z) its weights were too small at the top of ",
+      "their range and too large at the bottom in simulation. Use ",
+      "\"logistic\", \"ranger\", \"xgboost\" or \"proxymix\"."
+    ), class = "kernR_rulsif_withdrawn"))
+  }
   density_ratio <- match.arg(density_ratio)
   permutation <- match.arg(permutation)
   n_permutations <- as.integer(n_permutations)
@@ -202,43 +210,34 @@ bd_hsic_test <- function(x, y, z,
   # split. Closes the P0 #2 sample-split leak surfaced by the
   # 2026-05-16 critical review.
   dr_quality_warning <- FALSE
-  if (density_ratio == "rulsif") {
-    dr <- estimate_rulsif(x[idx_train, , drop = FALSE],
-      x[idx_test, , drop = FALSE],
-      kernel = kernel_x
+  dr_fit <- fit_density_ratio(
+    x = x[idx_train, , drop = FALSE],
+    z = z[idx_train, , drop = FALSE],
+    method = density_ratio
+  )
+  # proxymix fit-quality gate (C4). The proxymix backend surfaces a
+  # `fit_quality` pass-through flag from its per-GMM convergence
+  # diagnostics. When a mixture proxy did not converge, the density-ratio
+  # weights -- and any verdict built on them -- are unreliable. Mirror the
+  # ESS-floor gate: warn loudly and flag on the result rather than report
+  # a finite-but-untrustworthy p-value silently.
+  if (density_ratio == "proxymix" &&
+      !is.null(dr_fit$fit_quality) && !isTRUE(dr_fit$fit_quality$ok)) {
+    warning(
+      "bd_hsic_test(): ", dr_fit$fit_quality$reason,
+      ". The density-ratio weights are unreliable; the resulting ",
+      "p-value is not a trustworthy verdict. Increase n, raise ",
+      "proxymix_components, or switch the density_ratio backend.",
+      call. = FALSE
     )
-    weights <- dr$weights
-    dr_fit  <- NULL
-  } else {
-    dr_fit <- fit_density_ratio(
-      x = x[idx_train, , drop = FALSE],
-      z = z[idx_train, , drop = FALSE],
-      method = density_ratio
-    )
-    # proxymix fit-quality gate (C4). The proxymix backend surfaces a
-    # `fit_quality` pass-through flag from its per-GMM convergence
-    # diagnostics. When a mixture proxy did not converge, the density-ratio
-    # weights -- and any verdict built on them -- are unreliable. Mirror the
-    # ESS-floor gate: warn loudly and flag on the result rather than report
-    # a finite-but-untrustworthy p-value silently.
-    if (density_ratio == "proxymix" &&
-        !is.null(dr_fit$fit_quality) && !isTRUE(dr_fit$fit_quality$ok)) {
-      warning(
-        "bd_hsic_test(): ", dr_fit$fit_quality$reason,
-        ". The density-ratio weights are unreliable; the resulting ",
-        "p-value is not a trustworthy verdict. Increase n, raise ",
-        "proxymix_components, or switch the density_ratio backend.",
-        call. = FALSE
-      )
-      dr_quality_warning <- TRUE
-    }
-    weights <- predict_density_ratio(
-      dr_fit,
-      new_x = x[idx_test, , drop = FALSE],
-      new_z = z[idx_test, , drop = FALSE],
-      type  = "weight"
-    )
+    dr_quality_warning <- TRUE
   }
+  weights <- predict_density_ratio(
+    dr_fit,
+    new_x = x[idx_test, , drop = FALSE],
+    new_z = z[idx_test, , drop = FALSE],
+    type  = "weight"
+  )
 
   ess <- effective_sample_size(weights)
 

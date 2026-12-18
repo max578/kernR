@@ -2,26 +2,44 @@
 % Please edit documentation in R/density-ratio.R
 \name{estimate_rulsif}
 \alias{estimate_rulsif}
-\title{Estimate Density Ratios via RuLSIF}
+\title{Estimate Density Ratios via uLSIF}
 \usage{
-estimate_rulsif(x_num, x_den, kernel = kernel_spec(), lambda = 0.1, alpha = 0)
+estimate_rulsif(
+  x_num,
+  x_den,
+  bandwidth_multipliers = c(0.125, 0.25, 0.5, 1, 2),
+  lambdas = 10^(-3:1)
+)
 }
 \arguments{
 \item{x_num}{Numeric matrix. Numerator samples.}
 
-\item{x_den}{Numeric matrix. Denominator samples.}
+\item{x_den}{Numeric matrix. Denominator samples, where the ratio is
+evaluated.}
 
-\item{kernel}{Kernel specification. Default is RBF with median heuristic.}
+\item{bandwidth_multipliers}{Numeric vector. Candidate kernel widths
+as multiples of the median-heuristic bandwidth of the pooled sample.}
 
-\item{lambda}{Regularisation parameter. Default is 0.1.}
-
-\item{alpha}{Relative parameter (0 = LSIF, 0.5 = symmetric). Default is 0.}
+\item{lambdas}{Numeric vector. Candidate ridge parameters.}
 }
 \value{
-Named list with \code{weights} and \code{ess}.
+Named list with \code{weights} (the ratio at the rows of \code{x_den},
+normalised to sum to \code{nrow(x_den)}), \code{ess}, \code{method}, and the chosen
+\code{bandwidth} and \code{lambda}.
 }
 \description{
-Relative unconstrained Least-Squares Importance Fitting.
-Kernel-based closed-form density ratio estimation.
+Unconstrained least-squares importance fitting (Kanamori, Hido &
+Sugiyama, 2009, JMLR 10, 1391-1445): the ratio p_num / p_den is a
+non-negative combination of RBF kernels centred at \code{min(100, n_num)}
+numerator samples drawn at random. The kernel width and the ridge
+\code{lambda} are chosen by the closed-form leave-one-out score of the
+paper's Figure 2, which holds out the i-th numerator and the i-th
+denominator sample together; the candidate grids are kernR's.
+}
+\details{
+No exported function calls it since kernR 0.14.0: on a Gaussian
+confounding design its back-door weights had the right ranks but a
+log-scale slope of about 1.4 against the true weights, so
+\code{bd_hsic_test()} no longer offers it.
 }
 \keyword{internal}

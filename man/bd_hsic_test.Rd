@@ -10,7 +10,7 @@ bd_hsic_test(
   z,
   kernel_x = kernel_spec(),
   kernel_y = kernel_spec(),
-  density_ratio = c("logistic", "ranger", "xgboost", "proxymix", "rulsif"),
+  density_ratio = c("logistic", "ranger", "xgboost", "proxymix"),
   n_permutations = 500L,
   n_clusters = "auto",
   split_ratio = 0.5,
@@ -36,8 +36,9 @@ RBF with median heuristic.}
 RBF with median heuristic.}
 
 \item{density_ratio}{Character. Method for density ratio estimation:
-\code{"logistic"} (default), \code{"ranger"}, \code{"xgboost"}, \code{"proxymix"}, or
-\code{"rulsif"}. The \code{"proxymix"} backend fits Gaussian-mixture proxies
+\code{"logistic"} (default), \code{"ranger"}, \code{"xgboost"} or \code{"proxymix"}.
+\code{"rulsif"} was withdrawn in 0.14.0 and now stops with an error of
+class \code{kernR_rulsif_withdrawn}. The \code{"proxymix"} backend fits Gaussian-mixture proxies
 to the joint and product-of-marginals sample clouds via
 classical EM (Hoek & Elliott, 2024), giving a parametric
 alternative to NCE-based classifiers; useful for multimodal
@@ -145,9 +146,7 @@ The density-ratio estimator is now \strong{fit on the train split and
 predicted on the held-out test split} via \code{\link[=fit_density_ratio]{fit_density_ratio()}} +
 \code{\link[=predict_density_ratio]{predict_density_ratio()}}. The documented \code{split_ratio} is honoured
 end-to-end for all four classifier / proxymix backends. The 0.0.0.9013
-sample-split leak warning is therefore retired. RuLSIF, the
-kernel-based closed-form backend, still uses \code{\link[=estimate_rulsif]{estimate_rulsif()}} on
-the train/test split natively.
+sample-split leak warning is therefore retired.
 
 The fitted density-ratio model is preserved on
 \code{result$density_ratio_fit} for callers that want backend
