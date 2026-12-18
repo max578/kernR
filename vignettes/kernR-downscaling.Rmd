@@ -502,8 +502,9 @@ solve.
 - Muandet, K., Fukumizu, K., Sriperumbudur, B., & Scholkopf, B. (2017).
   Kernel mean embedding of distributions: a review and beyond.
   *Foundations and Trends in Machine Learning*, 10(1-2), 1-141.
-- Park, J., Muandet, K., Fukumizu, K., & Sejdinovic, D. (2013). Kernel
-  embeddings of conditional distributions. *IEEE Signal Processing
+- Song, L., Fukumizu, K., & Gretton, A. (2013). Kernel embeddings of
+  conditional distributions: A unified kernel framework for
+  nonparametric inference in graphical models. *IEEE Signal Processing
   Magazine*, 30(4), 98-111.
 - Szabo, Z., Sriperumbudur, B. K., Poczos, B., & Gretton, A. (2016).
   Learning theory for distribution regression. *Journal of Machine

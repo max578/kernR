@@ -67,16 +67,14 @@ floor (IS path only).
 \description{
 Inverts a known aggregation operator \code{Y = T(X) + eps} to recover the
 fine-scale latent \code{X} from coarse / aggregate observations \code{Y}, using
-a Gaussian-mixture prior on the latent. Implements the
-aggregate-likelihood / kernel-downsizing framework (Sejdinovic et
-al.) as a kernR-side method consuming an optional
-\code{\link[proxymix:fit_proxymix]{proxymix::fit_proxymix()}} latent prior.
+a Gaussian-mixture prior on the latent. The prior can be a fitted
+\code{\link[proxymix:fit_proxymix]{proxymix::fit_proxymix()}} model.
 }
 \details{
 This is the \strong{third} downscaling method in kernR, structurally
 different from the existing pair:
 \itemize{
-\item \code{\link[=kernel_downscale]{kernel_downscale()}} (CME, Park-Muandet-Fukumizu-Sejdinovic 2013) --
+\item \code{\link[=kernel_downscale]{kernel_downscale()}} (CME, Song-Fukumizu-Gretton 2013) --
 paired (coarse, fine) training data; supervised regression.
 \item \code{\link[=dist_regression]{dist_regression()}} (Szabo-Sriperumbudur-Poczos-Gretton 2016) --
 distribution-to-distribution mapping from a bag-of-points design.

@@ -58,7 +58,7 @@ conditional mean embedding (CME) regression in an RKHS. Given paired
 coarse-fine training data \verb{(coarse, fine)}, fits the operator
 \eqn{E[Y \mid X = x]} in closed form via kernel ridge regression
 and returns predictions at \code{new_coarse}. This is the
-Park-Muandet-Fukumizu-Sejdinovic conditional-mean-embedding scheme,
+conditional-mean-embedding scheme of Song, Fukumizu & Gretton (2013),
 specialised to the regression form needed for spatial / temporal
 downscaling.
 }
@@ -98,9 +98,10 @@ head(fit$prediction)
 
 }
 \references{
-Park, J., Muandet, K., Fukumizu, K., & Sejdinovic, D. (2013).
-\emph{Kernel embeddings of conditional distributions.} IEEE Signal
-Processing Magazine.
+Song, L., Fukumizu, K., & Gretton, A. (2013). \emph{Kernel embeddings of
+conditional distributions: A unified kernel framework for
+nonparametric inference in graphical models.} IEEE Signal Processing
+Magazine, 30(4), 98-111. \doi{10.1109/MSP.2013.2252713}
 
 Muandet, K., Fukumizu, K., Sriperumbudur, B., & Scholkopf, B.
 (2017). \emph{Kernel mean embedding of distributions: A review and
