@@ -27,7 +27,9 @@
 #'   \item{slope}{Coefficient of `observed ~ predicted`. Ideal 1. Below 1 means
 #'     predictions are too spread out -- the classic over-fitting signature, and
 #'     the quantity that collapses first when a model moves to a new site.}
-#'   \item{intercept}{Intercept of `observed ~ offset(predicted)`. Ideal 0.}
+#'   \item{intercept}{Intercept of `observed ~ offset(predicted)`. Ideal 0.
+#'     With the slope fixed at 1 this is `mean(observed - predicted)`, so for
+#'     a continuous outcome it equals `citl`.}
 #'   \item{citl}{Calibration-in-the-large, `mean(observed) - mean(predicted)`.
 #'     Ideal 0. The pure level shift, free of any slope effect.}
 #'   \item{ici}{Integrated calibration index: the mean absolute distance between
@@ -248,9 +250,8 @@ print.calibration_suite <- function(x, ...) {
   }
   citl <- mean(observed) - mean(predicted)
 
-  # ICI: |smooth(observed | predicted) - predicted|, averaged. loess needs
-  # enough distinct support to be meaningful; below that the index is NA and
-  # the verdict falls through to "undetermined" on the interval instead.
+  # ICI: |smooth(observed | predicted) - predicted|, averaged. NA with fewer
+  # than 10 distinct predictions. The verdict does not use it.
   ici <- NA_real_
   curve <- NULL
   if (!degenerate && length(unique(predicted)) >= 10L) {

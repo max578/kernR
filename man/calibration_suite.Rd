@@ -52,7 +52,9 @@ Four statistics, each with a bootstrap percentile interval:
 \item{slope}{Coefficient of \code{observed ~ predicted}. Ideal 1. Below 1 means
 predictions are too spread out -- the classic over-fitting signature, and
 the quantity that collapses first when a model moves to a new site.}
-\item{intercept}{Intercept of \code{observed ~ offset(predicted)}. Ideal 0.}
+\item{intercept}{Intercept of \code{observed ~ offset(predicted)}. Ideal 0.
+With the slope fixed at 1 this is \code{mean(observed - predicted)}, so for
+a continuous outcome it equals \code{citl}.}
 \item{citl}{Calibration-in-the-large, \code{mean(observed) - mean(predicted)}.
 Ideal 0. The pure level shift, free of any slope effect.}
 \item{ici}{Integrated calibration index: the mean absolute distance between
