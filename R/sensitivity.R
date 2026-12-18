@@ -9,7 +9,9 @@
 #' \deqn{S^{HSIC}_j = \frac{HSIC(X_j, Y)}{\sqrt{HSIC(X_j, X_j) \cdot HSIC(Y, Y)}}}{
 #'       S_j^HSIC = HSIC(X_j, Y) / sqrt(HSIC(X_j, X_j) * HSIC(Y, Y))}
 #' is the direct contribution of `X_j` to `Y` -- analogous to (but not
-#' equal to) the Sobol first-order index.
+#' equal to) the Sobol first-order index. Da Veiga (2015, eq. 19) defines
+#' the index as the square root of this ratio, so `index` is the square
+#' of his index. The ranking of inputs is the same.
 #'
 #' **Total-order index** (when `total_order = TRUE`):
 #' \deqn{T^{HSIC}_j = 1 - \frac{HSIC(X_{\sim j}, Y)}{\sqrt{HSIC(X_{\sim j}, X_{\sim j}) \cdot HSIC(Y, Y)}}}{

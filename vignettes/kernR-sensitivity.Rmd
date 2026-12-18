@@ -59,7 +59,9 @@ S_j^{\mathrm{HSIC}}
 
 bounded like a Sobol index, comparable across parameters, and sensitive
 to any change in the conditional distribution of the output, including
-the mean-preserving ones.
+the mean-preserving ones. Da Veiga (2015, eq. 19) defines the index as
+the square root of this ratio. kernR reports the ratio itself, which
+ranks the inputs in the same order.
 
 `hsic_sensitivity()` computes it for every parameter against every
 output, with a permutation p-value per pair and a Benjamini-Hochberg
