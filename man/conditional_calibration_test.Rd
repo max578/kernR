@@ -53,7 +53,7 @@ PIT of observation \code{i} (\code{type = "pit"}) or of its predicted probabilit
 correction.}
 
 \item{vcov}{Numeric \verb{p x p} covariance matrix of the fitted parameters,
-such as \code{stats::vcov(fit)} for a model fitted on rows other than the
+for example \code{stats::vcov(fit)} for a model fitted on rows other than the
 test rows. Pass both \code{gradient} and \code{vcov} to correct the null for the
 estimation of the forecast's parameters, or neither. A zero matrix leaves
 the null as it is. Covers \code{type = "pit"} with one column and
@@ -149,8 +149,9 @@ because floating-point rounding can produce them.}
 
 The null hypothesis is that the fitted forecast, with its parameter values
 held fixed, is calibrated at every covariate value (as in Giacomini & White,
-2006). The observations must be independent of each other and of the data the
-forecast was fitted on. The bootstrap does not allow for serial dependence.
+2006). With \code{gradient} and \code{vcov} it is instead that the model is calibrated
+at its true parameter values (West, 1996). The observations must be
+independent of each other and of the data the forecast was fitted on. The bootstrap does not allow for serial dependence.
 Do not test a forecast on its own training rows. The test then rejects far
 less often than the nominal level: a correctly specified forecast was never
 rejected at the 5\% level in 3000 simulated data sets.
@@ -161,8 +162,9 @@ larger test set, use a random subsample.
 
 \section{Size of the training set}{
 
-Fit the forecast on at least 30 times as many rows as you test it on. The
-test makes no correction for estimated parameters. With less training data it
+Without \code{gradient} and \code{vcov}, fit the forecast on at least 30 times as many
+rows as you test it on. The test then makes no correction for estimated
+parameters. With less training data it
 also detects their estimation error, and a rejection can mean either that the
 forecast is miscalibrated or that it was fitted on too few rows.
 
@@ -196,6 +198,30 @@ dimensions (29 parameters) were rejected at the 5\% level in 4.4\% to 6.1\% of
 1000 data sets, at 100, 500 and 2000 test rows. The fits started from the true
 parameter values, so the rates do not cover a fit stuck in a poor local
 optimum.
+}
+
+\section{Correcting for estimated parameters}{
+
+When the forecast comes from a parametric model fitted on other rows, pass
+\code{gradient} and \code{vcov} to allow for the error in the fitted parameters. Each
+bootstrap replicate then adds a draw of that error to the null, to first
+order in the parameters. Nothing is refitted, and a replicate costs about as
+much as without the correction.
+
+The training and test rows must be independent, the fitted parameters
+approximately normal with covariance \code{vcov}, and the forecast smooth in its
+parameters. In simulation with the designs of the table above, correctly
+specified forecasts were rejected at the 5\% level in 5.0\%, 5.1\% and 4.8\% of
+data sets with 1, 3 and 10 training rows per test row, pooled over 12, 12
+and 8 settings. No single setting exceeded 6.6\%. A larger training set still
+gives more power. The logistic forecast described under Power was rejected
+in 36\% of data sets of 500 test rows with 3 training rows per test row,
+against 59\% with 100 and no correction.
+
+The correction covers \code{type = "pit"} with one column and \code{type = "binary"}.
+For predictive draws, compute the PIT and its gradient from the model and
+pass them with \code{type = "pit"}. It was not simulated for flexible learners,
+whose fitted parameters need not be approximately normal.
 }
 
 \section{Power}{
@@ -259,6 +285,17 @@ p <- stats::plogis(x1)
 yb <- stats::rbinom(n, 1L, stats::plogis(x1 + 0.8 * x1^2))
 conditional_calibration_test(p, yb, x1, type = "binary",
                              n_boot = 200L, seed = 1L)
+
+# A logistic model fitted on 300 other rows, corrected for its estimation
+x_train <- stats::rnorm(n)
+y_train <- stats::rbinom(n, 1L, stats::plogis(x_train))
+fit <- stats::glm(y_train ~ x_train, family = stats::binomial())
+p_fit <- stats::plogis(stats::coef(fit)[[1L]] + stats::coef(fit)[[2L]] * x1)
+y_test <- stats::rbinom(n, 1L, stats::plogis(x1))
+conditional_calibration_test(p_fit, y_test, x1, type = "binary",
+                             n_boot = 200L, seed = 1L,
+                             gradient = p_fit * (1 - p_fit) * cbind(1, x1),
+                             vcov = stats::vcov(fit))
 
 }
 \references{
