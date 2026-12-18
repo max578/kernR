@@ -199,3 +199,138 @@ test_that("inputs that cannot be tested are refused", {
   expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
                                             n_boot = 0L), "`n_boot`")
 })
+
+# Estimation correction (gradient, vcov) ---------------------------------------
+
+test_that("the kernel derivatives match finite differences of the centred kernel", {
+  set.seed(41)
+  u <- stats::runif(6L)
+  step <- 1e-5
+  der <- .cct_g_derivatives(u, "pit")
+  g_at <- function(uu, vv) .cct_centred_uniform_gram(c(uu, vv), .cct_h_u)[1L, 2L]
+  for (i in 1:3) for (j in 4:6) {
+    g01_fd <- (g_at(u[i], u[j] + step) - g_at(u[i], u[j] - step)) / (2 * step)
+    g11_fd <- (g_at(u[i] + step, u[j] + step) - g_at(u[i] + step, u[j] - step) -
+      g_at(u[i] - step, u[j] + step) + g_at(u[i] - step, u[j] - step)) / (4 * step^2)
+    expect_equal(der$g01[i, j], g01_fd, tolerance = 1e-7)
+    expect_equal(der$g11[i, j], g11_fd, tolerance = 1e-4)
+  }
+})
+
+test_that("the R multipliers reproduce the C++ wild bootstrap stream", {
+  set.seed(42)
+  n <- 40L
+  h_mat <- .cct_centred_uniform_gram(stats::runif(n), .cct_h_u)
+  set.seed(7)
+  ref <- as.numeric(ksd_wild_bootstrap_cpp(h_mat, 25L))
+  set.seed(7)
+  eps <- .cct_multipliers(n, 25L)
+  zero <- matrix(0, n, 2L)
+  got <- .cct_boot_corrected(h_mat, h_mat, h_mat, zero, eps, matrix(0, 25L, 2L))
+  expect_equal(got$null_distribution, ref, tolerance = 1e-12)
+})
+
+test_that("the corrected null equals its double-loop definition", {
+  set.seed(43)
+  n <- 12L
+  p <- 2L
+  u <- stats::runif(n)
+  k_mat <- exp(-outer(stats::rnorm(n), stats::rnorm(n), "-")^2)
+  k_mat <- (k_mat + t(k_mat)) / 2
+  d_mat <- matrix(stats::rnorm(n * p), n, p)
+  der <- .cct_g_derivatives(u, "pit")
+  g_mat <- .cct_centred_uniform_gram(u, .cct_h_u)
+  eps <- .cct_multipliers(n, 3L)
+  zeta <- matrix(stats::rnorm(3L * p), 3L, p)
+  got <- .cct_boot_corrected(k_mat * g_mat, k_mat * der$g01, k_mat * der$g11,
+                             d_mat, eps, zeta)
+  for (b in 1:3) {
+    a <- as.numeric(d_mat %*% zeta[b, ])
+    total <- 0
+    for (i in seq_len(n)) for (j in seq_len(n)) if (i != j) {
+      total <- total + k_mat[i, j] * (eps[i, b] * eps[j, b] * g_mat[i, j] +
+        2 * eps[i, b] * der$g01[i, j] * a[j] + der$g11[i, j] * a[i] * a[j])
+    }
+    expect_equal(got$null_distribution[b], total / (n * (n - 1)), tolerance = 1e-12)
+  }
+})
+
+test_that("a zero vcov leaves the result as without correction", {
+  set.seed(44)
+  n <- 120L
+  covs <- stats::rnorm(n)
+  u <- stats::runif(n)
+  grad <- cbind(stats::rnorm(n), stats::rnorm(n))
+  plain <- conditional_calibration_test(u, NULL, covs, type = "pit",
+                                        n_boot = 99L, seed = 3L)
+  zero <- conditional_calibration_test(u, NULL, covs, type = "pit", n_boot = 99L,
+                                       seed = 3L, gradient = grad,
+                                       vcov = matrix(0, 2L, 2L))
+  expect_false(plain$estimation_corrected)
+  expect_true(zero$estimation_corrected)
+  expect_identical(zero$p_value, plain$p_value)
+  expect_identical(zero$null_distribution, plain$null_distribution)
+  expect_identical(zero$marginal, plain$marginal)
+})
+
+test_that("the correction responds to vcov and to the alignment of gradient rows", {
+  set.seed(45)
+  n <- 150L
+  x1 <- stats::rnorm(n)
+  y <- stats::rbinom(n, 1L, stats::plogis(0.3 + x1))
+  p_hat <- stats::plogis(0.3 + x1)
+  grad <- p_hat * (1 - p_hat) * cbind(1, x1)
+  v <- diag(c(0.02, 0.02))
+  run <- function(gr, vc) {
+    conditional_calibration_test(p_hat, y, x1, type = "binary", n_boot = 200L,
+                                 seed = 5L, gradient = gr, vcov = vc)
+  }
+  base <- run(grad, v)
+  big <- run(grad, 10 * v)
+  expect_gt(mean(big$null_distribution), mean(base$null_distribution))
+  expect_gt(stats::sd(big$null_distribution), stats::sd(base$null_distribution))
+  perm <- run(grad[sample.int(n), ], v)
+  expect_false(isTRUE(all.equal(perm$null_distribution, base$null_distribution)))
+  expect_identical(base$statistic, perm$statistic)
+  expect_output(print(base), "corrected for estimated parameters")
+  # a whole-gradient sign flip maps zeta to -zeta and is harmless by design
+  covs_null <- conditional_calibration_test(p_hat, y, NULL, type = "binary",
+                                            n_boot = 50L, seed = 5L,
+                                            gradient = grad[, 1L], vcov = 0.02)
+  expect_null(covs_null$marginal)
+  expect_length(covs_null$null_distribution, 50L)
+})
+
+test_that("the estimation correction refuses inputs outside its scope", {
+  set.seed(46)
+  n <- 30L
+  covs <- stats::rnorm(n)
+  u <- stats::runif(n)
+  g <- matrix(stats::rnorm(n * 2L), n, 2L)
+  v <- diag(2L)
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            gradient = g), "or neither")
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            vcov = v), "or neither")
+  expect_error(conditional_calibration_test(matrix(stats::rnorm(n * 5L), n), u,
+                                            covs, type = "draws",
+                                            gradient = g, vcov = v),
+               "type = \"pit\"")
+  expect_error(conditional_calibration_test(cbind(u, stats::runif(n)), NULL,
+                                            covs, type = "pit",
+                                            gradient = g, vcov = v), "one column")
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            gradient = g[-1L, ], vcov = v), "rows")
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            gradient = g, vcov = diag(3L)),
+               "2 x 2")
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            gradient = g,
+                                            vcov = matrix(c(1, 0.5, 0, 1), 2L)),
+               "symmetric")
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            gradient = g, vcov = diag(c(1, -1))),
+               "positive definite")
+  expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                            gradient = g + NA, vcov = v), "finite")
+})

@@ -1,5 +1,11 @@
 # kernR (development version)
 
+* `conditional_calibration_test()` gains `gradient` and `vcov`. For a forecast
+  whose parameters were fitted on other rows, they correct the wild-bootstrap
+  null for the estimation of those parameters to first order, without
+  refitting. The correction covers `type = "pit"` with one column and
+  `type = "binary"`, and results record `estimation_corrected`. Without the two
+  arguments, or with a zero `vcov`, results are unchanged.
 * `vignette("kernR-nystrom")` no longer fails when a test finishes faster than
   the system clock ticks. Such a test is now repeated and its time averaged, so
   no timing is recorded as zero.

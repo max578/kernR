@@ -12,7 +12,9 @@ conditional_calibration_test(
   kernel_x = kernel_spec(),
   n_boot = 1000L,
   alpha = 0.05,
-  seed = NULL
+  seed = NULL,
+  gradient = NULL,
+  vcov = NULL
 )
 }
 \arguments{
@@ -43,6 +45,19 @@ conditional and the marginal null.}
 
 \item{seed}{Integer or \code{NULL}. Random seed for the randomised transform and
 the bootstrap multipliers.}
+
+\item{gradient}{Numeric \verb{n x p} matrix, or a vector for \code{p = 1}: row \code{i}
+holds the derivative with respect to the \code{p} fitted parameters of the
+PIT of observation \code{i} (\code{type = "pit"}) or of its predicted probability
+(\code{type = "binary"}), at the fitted values. \code{NULL} (the default) for no
+correction.}
+
+\item{vcov}{Numeric \verb{p x p} covariance matrix of the fitted parameters,
+such as \code{stats::vcov(fit)} for a model fitted on rows other than the
+test rows. Pass both \code{gradient} and \code{vcov} to correct the null for the
+estimation of the forecast's parameters, or neither. A zero matrix leaves
+the null as it is. Covers \code{type = "pit"} with one column and
+\code{type = "binary"}.}
 }
 \value{
 An object of class \code{c("conditional_calibration_test", "kernel_test_result")}, a list with:
@@ -54,6 +69,8 @@ wild-bootstrap p-value, or the marginal ones when \code{covariates} is
 \item{marginal}{List of \code{statistic}, \code{p_value} and \code{null_distribution}
 for the same statistic with \eqn{k_X \equiv 1}. \code{NULL} when
 \code{covariates} is \code{NULL}.}
+\item{estimation_corrected}{\code{TRUE} when \code{gradient} and \code{vcov} were
+passed.}
 \item{verdict}{\code{"miscalibrated"} when \code{p_value <= alpha},
 \code{"not_rejected"} otherwise, and \code{"undetermined"} below the sample size
 at which the test's size was checked (100). An \code{"undetermined"} result

@@ -173,6 +173,17 @@
 #' @param alpha Numeric in `(0, 1)`. Significance level for the verdict.
 #' @param seed Integer or `NULL`. Random seed for the randomised transform and
 #'   the bootstrap multipliers.
+#' @param gradient Numeric `n x p` matrix, or a vector for `p = 1`: row `i`
+#'   holds the derivative with respect to the `p` fitted parameters of the
+#'   PIT of observation `i` (`type = "pit"`) or of its predicted probability
+#'   (`type = "binary"`), at the fitted values. `NULL` (the default) for no
+#'   correction.
+#' @param vcov Numeric `p x p` covariance matrix of the fitted parameters,
+#'   such as `stats::vcov(fit)` for a model fitted on rows other than the
+#'   test rows. Pass both `gradient` and `vcov` to correct the null for the
+#'   estimation of the forecast's parameters, or neither. A zero matrix leaves
+#'   the null as it is. Covers `type = "pit"` with one column and
+#'   `type = "binary"`.
 #'
 #' @returns An object of class `c("conditional_calibration_test",
 #'   "kernel_test_result")`, a list with:
@@ -184,6 +195,8 @@
 #'     \item{marginal}{List of `statistic`, `p_value` and `null_distribution`
 #'       for the same statistic with \eqn{k_X \equiv 1}. `NULL` when
 #'       `covariates` is `NULL`.}
+#'     \item{estimation_corrected}{`TRUE` when `gradient` and `vcov` were
+#'       passed.}
 #'     \item{verdict}{`"miscalibrated"` when `p_value <= alpha`,
 #'       `"not_rejected"` otherwise, and `"undetermined"` below the sample size
 #'       at which the test's size was checked (100). An `"undetermined"` result
@@ -285,7 +298,9 @@ conditional_calibration_test <- function(
   kernel_x = kernel_spec(),
   n_boot = 1000L,
   alpha = 0.05,
-  seed = NULL
+  seed = NULL,
+  gradient = NULL,
+  vcov = NULL
 ) {
   cl <- match.call()
   type <- .cct_type(x, type, missing(type))
@@ -297,6 +312,9 @@ conditional_calibration_test <- function(
   covariates <- .cct_check_covariates(covariates, n)
   .cct_check_forecast(x, observed, type, n)
   n_boot <- .cct_check_scalars(n_boot, alpha)
+  corr <- .cct_check_correction(gradient, vcov, x, type, n)
+  # a zero vcov leaves the null as it is, and draws no zeta
+  draw_zeta <- corr$corrected && any(corr$vcov != 0)
 
   if (!is.null(seed)) set.seed(seed)
 
@@ -324,13 +342,36 @@ conditional_calibration_test <- function(
   # Statistics and wild-bootstrap nulls ---------------------------------------
   if (is.null(covariates)) {
     kernel_x <- NULL
-    main <- .cct_boot(g_mat, n_boot)
-    marginal <- NULL
+    k_mat <- NULL
   } else {
     xs <- .cct_standardise(covariates)
     kernel_x <- resolve_bandwidth(kernel_x, xs)
-    main <- .cct_boot(kernel_matrix(xs, kernel = kernel_x) * g_mat, n_boot)
-    marginal <- .cct_boot(g_mat, n_boot)
+    k_mat <- kernel_matrix(xs, kernel = kernel_x)
+  }
+  if (!draw_zeta) {
+    main <- .cct_boot(if (is.null(k_mat)) g_mat else k_mat * g_mat, n_boot)
+    marginal <- if (is.null(k_mat)) NULL else .cct_boot(g_mat, n_boot)
+  } else {
+    # RNG order: multipliers of the conditional null, then of the marginal
+    # null, then one zeta per replicate shared by both
+    eps_main <- .cct_multipliers(n, n_boot)
+    eps_marg <- if (is.null(k_mat)) NULL else .cct_multipliers(n, n_boot)
+    zeta <- matrix(stats::rnorm(n_boot * ncol(corr$gradient)), n_boot) %*%
+      chol(corr$vcov)
+    # d_mat = derivative of the transform value: the PIT, or the residual y - p
+    d_mat <- if (identical(type, "binary")) -corr$gradient else corr$gradient
+    g_der <- .cct_g_derivatives(pit, type)
+    main <- if (is.null(k_mat)) {
+      .cct_boot_corrected(g_mat, g_der$g01, g_der$g11, d_mat, eps_main, zeta)
+    } else {
+      .cct_boot_corrected(k_mat * g_mat, k_mat * g_der$g01, k_mat * g_der$g11,
+                          d_mat, eps_main, zeta)
+    }
+    marginal <- if (is.null(k_mat)) {
+      NULL
+    } else {
+      .cct_boot_corrected(g_mat, g_der$g01, g_der$g11, d_mat, eps_marg, zeta)
+    }
   }
 
   # Verdict -------------------------------------------------------------------
@@ -363,6 +404,7 @@ conditional_calibration_test <- function(
       type = type,
       pit = pit,
       marginal = marginal,
+      estimation_corrected = corr$corrected,
       verdict = verdict,
       reject = main$p_value <= alpha,
       alpha = alpha,
@@ -380,6 +422,9 @@ print.conditional_calibration_test <- function(x, ...) {
   cat("Statistic:  ", formatC(x$statistic, digits = 4L, format = "g"),
       ", p = ", formatC(x$p_value, digits = 4L, format = "f"),
       " (wild bootstrap, ", x$n_permutations, " replicates)\n", sep = "")
+  if (isTRUE(x$estimation_corrected)) {
+    cat("Null:       corrected for estimated parameters (gradient, vcov)\n")
+  }
   if (!is.null(x$marginal)) {
     cat("Marginal:   ",
         formatC(x$marginal$statistic, digits = 4L, format = "g"),
@@ -466,6 +511,76 @@ print.conditional_calibration_test <- function(x, ...) {
   null_dist <- as.numeric(ksd_wild_bootstrap_cpp(h_mat, n_boot))
   list(statistic = statistic,
        p_value = (1 + sum(null_dist >= statistic)) / (1 + n_boot),
+       null_distribution = null_dist)
+}
+
+#' Rademacher multipliers in the stream order of `ksd_wild_bootstrap_cpp()`
+#'
+#' The C++ bootstrap draws `n` multipliers per replicate, replicate by
+#' replicate, as `-1` when `unif_rand() < 0.5`. Column `b` here holds the
+#' multipliers of replicate `b` from the same stream.
+#'
+#' @param n,n_boot Sample size and number of replicates.
+#' @returns Numeric `n x n_boot` matrix of `-1` and `1`.
+#' @noRd
+#' @keywords internal
+.cct_multipliers <- function(n, n_boot) {
+  matrix(ifelse(stats::runif(n * n_boot) < 0.5, -1, 1), n, n_boot)
+}
+
+#' First and mixed derivatives of the centred kernel in its second argument
+#'
+#' For `type = "pit"` with `k(u, v) = exp(-(u - v)^2 / (2 h^2))`:
+#' `g01(u, v) = k(u, v) (u - v) / h^2 - m'(v)` with
+#' `m'(v) = k(0, v) - k(1, v)`, and `g11(u, v) = k(u, v) (1 / h^2 - (u - v)^2 / h^4)`.
+#' For `type = "binary"`, `g(r, r') = r r'`, so `g01(r, r') = r` and `g11 = 1`.
+#' Entry `[i, j]` is the derivative at `(u_i, u_j)`; diagonals are kept here
+#' and removed by the caller.
+#'
+#' @param u Numeric vector of transform values, or binary residuals.
+#' @param type `"pit"` or `"binary"`.
+#' @returns List of the `n x n` matrices `g01` and `g11`.
+#' @noRd
+#' @keywords internal
+.cct_g_derivatives <- function(u, type) {
+  n <- length(u)
+  if (identical(type, "binary")) {
+    return(list(g01 = matrix(u, n, n), g11 = matrix(1, n, n)))
+  }
+  h2 <- .cct_h_u^2
+  diff_mat <- outer(u, u, "-")
+  k_u <- exp(-diff_mat^2 / (2 * h2))
+  m_prime <- exp(-u^2 / (2 * h2)) - exp(-(1 - u)^2 / (2 * h2))
+  list(g01 = k_u * diff_mat / h2 - rep(m_prime, each = n),
+       g11 = k_u * (1 / h2 - diff_mat^2 / h2^2))
+}
+
+#' Statistic and wild-bootstrap null corrected for estimated parameters
+#'
+#' Replicate `b` is
+#' `(eps' H eps - tr H + 2 eps' C zeta + zeta' M zeta) / (n (n - 1))` with
+#' `C = H01 D` and `M = D' H11 D`, both with the diagonal of `H01` and `H11`
+#' removed. With `zeta = 0` it is the replicate of `.cct_boot()`.
+#'
+#' @param h_mat,h01,h11 Square `n x n` matrices: the kernel matrix and its
+#'   derivatives, each already weighted by the covariate kernel.
+#' @param d_mat Numeric `n x p` derivative of the transform values.
+#' @param eps Numeric `n x n_boot` multipliers.
+#' @param zeta Numeric `n_boot x p` parameter perturbations.
+#' @returns List of `statistic`, `p_value` and `null_distribution`.
+#' @noRd
+#' @keywords internal
+.cct_boot_corrected <- function(h_mat, h01, h11, d_mat, eps, zeta) {
+  n <- nrow(h_mat)
+  diag(h01) <- 0
+  diag(h11) <- 0
+  quad_eps <- colSums(eps * (h_mat %*% eps)) - sum(diag(h_mat))
+  cross <- 2 * rowSums(crossprod(eps, h01 %*% d_mat) * zeta)
+  quad_zeta <- rowSums((zeta %*% crossprod(d_mat, h11 %*% d_mat)) * zeta)
+  null_dist <- (quad_eps + cross + quad_zeta) / (as.numeric(n) * (n - 1))
+  statistic <- .cct_ustat(h_mat)
+  list(statistic = statistic,
+       p_value = (1 + sum(null_dist >= statistic)) / (1 + length(null_dist)),
        null_distribution = null_dist)
 }
 
@@ -605,6 +720,54 @@ print.conditional_calibration_test <- function(x, ...) {
     }
   }
   invisible(NULL)
+}
+
+#' Check `gradient` and `vcov` for the estimation correction
+#'
+#' @param gradient,vcov As in [conditional_calibration_test()].
+#' @param x The forecast.
+#' @param type The resolved input route.
+#' @param n Number of observations.
+#' @returns List of `corrected` (logical), `gradient` (an `n x p` matrix or
+#'   `NULL`) and `vcov` (a `p x p` matrix or `NULL`).
+#' @noRd
+#' @keywords internal
+.cct_check_correction <- function(gradient, vcov, x, type, n) {
+  if (is.null(gradient) && is.null(vcov)) {
+    return(list(corrected = FALSE, gradient = NULL, vcov = NULL))
+  }
+  if (is.null(gradient) || is.null(vcov)) {
+    stop("Pass both `gradient` and `vcov`, or neither.", call. = FALSE)
+  }
+  if (identical(type, "draws") || (is.matrix(x) && ncol(x) > 1L)) {
+    stop("The estimation correction covers `type = \"pit\"` with one column ",
+         "and `type = \"binary\"`. For predictive draws, compute the PIT and ",
+         "its gradient and pass them with `type = \"pit\"`.", call. = FALSE)
+  }
+  if (!is.numeric(gradient) || !all(is.finite(gradient))) {
+    stop("`gradient` must be numeric with finite values.", call. = FALSE)
+  }
+  gradient <- if (is.matrix(gradient)) gradient else matrix(gradient, ncol = 1L)
+  if (nrow(gradient) != n) {
+    stop("`gradient` has ", nrow(gradient), " rows but there are ", n,
+         " observations.", call. = FALSE)
+  }
+  p <- ncol(gradient)
+  vcov <- as.matrix(vcov)
+  if (!is.numeric(vcov) || !all(is.finite(vcov)) ||
+      nrow(vcov) != p || ncol(vcov) != p) {
+    stop("`vcov` must be a finite numeric ", p, " x ", p,
+         " matrix, one row and column per column of `gradient`.", call. = FALSE)
+  }
+  if (!isSymmetric(unname(vcov))) {
+    stop("`vcov` must be symmetric.", call. = FALSE)
+  }
+  if (any(vcov != 0) &&
+      min(eigen(vcov, symmetric = TRUE, only.values = TRUE)$values) <= 0) {
+    stop("`vcov` must be positive definite, or zero for no correction.",
+         call. = FALSE)
+  }
+  list(corrected = TRUE, gradient = unname(gradient), vcov = unname(vcov))
 }
 
 #' Check `n_boot` and `alpha`
