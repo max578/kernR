@@ -435,9 +435,10 @@ correctly specified forecasts with two to five parameters.
 
 Fit the forecast on at least 30 times as many rows as you test it on, as
 in the example above. If you cannot, and the forecast comes from a
-parametric model, pass the derivative of each PIT or predicted probability
-with respect to the parameters as `gradient` and the covariance of the
-fitted parameters as `vcov`. The test then allows for the estimation error.
+parametric model, pass the derivative of each test row's PIT or predicted
+probability with respect to the parameters as `gradient`, and the covariance
+of the estimates from the training fit as `vcov`. The test then allows for
+the estimation error. This covers a binary outcome and a PIT with one column.
 In the same simulations its rejection rate stayed close to 5% from one
 training row per test row upwards. The help page gives an example. A small
 test set has little power. A logistic

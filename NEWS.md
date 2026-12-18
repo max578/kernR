@@ -7,7 +7,7 @@
   rows as they were tested on were rejected in about 5% of data sets at the 5%
   level, against 17% without the correction. The correction covers `type = "pit"` with one column and
   `type = "binary"`, and results record `estimation_corrected`. Without the two
-  arguments, or with a zero `vcov`, results are unchanged.
+  arguments, or with a zero `vcov`, the statistic and p-values are unchanged.
 * `vignette("kernR-nystrom")` no longer fails when a test finishes faster than
   the system clock ticks. Such a test is now repeated and its time averaged, so
   no timing is recorded as zero.

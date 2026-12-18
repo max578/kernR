@@ -73,8 +73,10 @@
 #' @section Assumptions:
 #' The null hypothesis is that the fitted forecast, with its parameter values
 #' held fixed, is calibrated at every covariate value (as in Giacomini & White,
-#' 2006). With `gradient` and `vcov` it is instead that the model is calibrated
-#' at its true parameter values (West, 1996). The observations must be
+#' 2006). A correctly specified model fitted on few rows can fail it, because
+#' its estimates are off. With `gradient` and `vcov` the null hypothesis is
+#' instead that the model is calibrated at its true parameter values (West,
+#' 1996). The observations must be
 #' independent of each other and of the data the forecast was fitted on. The bootstrap does not allow for serial dependence.
 #' Do not test a forecast on its own training rows. The test then rejects far
 #' less often than the nominal level: a correctly specified forecast was never
@@ -124,24 +126,29 @@
 #' @section Correcting for estimated parameters:
 #' When the forecast comes from a parametric model fitted on other rows, pass
 #' `gradient` and `vcov` to allow for the error in the fitted parameters. Each
-#' bootstrap replicate then adds a draw of that error to the null, to first
-#' order in the parameters. Nothing is refitted, and a replicate costs about as
-#' much as without the correction.
+#' bootstrap replicate then adds a normal draw of that error, carried through
+#' the gradient to first order, to the bootstrap distribution. Nothing is
+#' refitted, and a replicate costs about as much as without the correction.
 #'
-#' The training and test rows must be independent, the fitted parameters
-#' approximately normal with covariance `vcov`, and the forecast smooth in its
-#' parameters. In simulation with the designs of the table above, correctly
-#' specified forecasts were rejected at the 5% level in 5.0%, 5.1% and 4.8% of
-#' data sets with 1, 3 and 10 training rows per test row, pooled over 12, 12
-#' and 8 settings. No single setting exceeded 6.6%. A larger training set still
-#' gives more power. The logistic forecast described under Power was rejected
-#' in 36% of data sets of 500 test rows with 3 training rows per test row,
-#' against 59% with 100 and no correction.
+#' The fitted parameters must be approximately normal with covariance `vcov`,
+#' and the forecast differentiable in them. Use a robust (sandwich) covariance
+#' if the model may be misspecified. In simulation with the designs of the
+#' table above, correctly specified forecasts were rejected at the 5% level in
+#' 5.0%, 5.1% and 4.8% of data sets with 1, 3 and 10 training rows per test
+#' row, pooled over 12, 12 and 8 settings (a ratio of 10 was not run at 2000
+#' test rows). No single setting exceeded 6.6%. With 500 test rows, the
+#' logistic forecast described under Power was rejected in 36% of data sets
+#' when fitted on 3 times as many rows with the correction, and in 59% when
+#' fitted on 100 times as many rows without it. A larger training set still
+#' gives more power.
 #'
 #' The correction covers `type = "pit"` with one column and `type = "binary"`.
+#' For a count outcome, pass a randomised PIT `F(y - 1) + w f(y)` and its
+#' gradient with the uniform draw `w` held fixed, as in the Poisson design.
 #' For predictive draws, compute the PIT and its gradient from the model and
-#' pass them with `type = "pit"`. It was not simulated for flexible learners,
-#' whose fitted parameters need not be approximately normal.
+#' pass them with `type = "pit"`. The correction was not simulated for
+#' flexible learners, whose fitted parameters need not be approximately
+#' normal.
 #'
 #' @section Power:
 #' A small test set has little power. In simulation, a logistic forecast that
@@ -197,17 +204,19 @@
 #' @param alpha Numeric in `(0, 1)`. Significance level for the verdict.
 #' @param seed Integer or `NULL`. Random seed for the randomised transform and
 #'   the bootstrap multipliers.
-#' @param gradient Numeric `n x p` matrix, or a vector for `p = 1`: row `i`
-#'   holds the derivative with respect to the `p` fitted parameters of the
-#'   PIT of observation `i` (`type = "pit"`) or of its predicted probability
-#'   (`type = "binary"`), at the fitted values. `NULL` (the default) for no
+#' @param gradient Numeric `n x p` matrix, or a vector for `p = 1`. Row `i`
+#'   is the derivative, with respect to the `p` fitted parameters and at their
+#'   estimates, of the PIT of test observation `i` with its outcome held fixed
+#'   (`type = "pit"`), or of its predicted probability (`type = "binary"`).
+#'   Columns follow the parameters in the order of `vcov`. The sign of the
+#'   whole matrix does not change the result. `NULL` (the default) for no
 #'   correction.
-#' @param vcov Numeric `p x p` covariance matrix of the fitted parameters,
-#'   for example `stats::vcov(fit)` for a model fitted on rows other than the
-#'   test rows. Pass both `gradient` and `vcov` to correct the null for the
-#'   estimation of the forecast's parameters, or neither. A zero matrix leaves
-#'   the null as it is. Covers `type = "pit"` with one column and
-#'   `type = "binary"`.
+#' @param vcov Numeric `p x p` covariance matrix of the parameter estimates
+#'   from the fit on the training rows, in the same parametrisation as the
+#'   columns of `gradient`. `stats::vcov(fit)` suits a `glm()` fit. For an
+#'   `lm()` fit it leaves out the residual standard deviation, which a normal
+#'   PIT also depends on (see the examples). Pass both `gradient` and `vcov`,
+#'   or neither. A zero matrix gives the uncorrected test.
 #'
 #' @returns An object of class `c("conditional_calibration_test",
 #'   "kernel_test_result")`, a list with:
@@ -313,10 +322,27 @@
 #' fit <- stats::glm(y_train ~ x_train, family = stats::binomial())
 #' p_fit <- stats::plogis(stats::coef(fit)[[1L]] + stats::coef(fit)[[2L]] * x1)
 #' y_test <- stats::rbinom(n, 1L, stats::plogis(x1))
+#' # d p / d (intercept, slope), one row per test row, columns as in vcov(fit)
 #' conditional_calibration_test(p_fit, y_test, x1, type = "binary",
 #'                              n_boot = 200L, seed = 1L,
 #'                              gradient = p_fit * (1 - p_fit) * cbind(1, x1),
 #'                              vcov = stats::vcov(fit))
+#'
+#' # A normal linear model: the PIT also depends on the standard deviation
+#' y_train_n <- stats::rnorm(n, mean = x_train)
+#' fit_n <- stats::lm(y_train_n ~ x_train)
+#' sigma <- sqrt(mean(stats::residuals(fit_n)^2))
+#' y_test_n <- stats::rnorm(n, mean = x1)
+#' z <- (y_test_n - stats::coef(fit_n)[[1L]] - stats::coef(fit_n)[[2L]] * x1) /
+#'   sigma
+#' # d PIT / d (intercept, slope, log sigma); var(log sigma) is about 1 / (2 m)
+#' grad_n <- -stats::dnorm(z) * cbind(1 / sigma, x1 / sigma, z)
+#' vcov_n <- matrix(0, 3L, 3L)
+#' vcov_n[1:2, 1:2] <- stats::vcov(fit_n)
+#' vcov_n[3L, 3L] <- 1 / (2 * n)
+#' conditional_calibration_test(stats::pnorm(z), NULL, x1, type = "pit",
+#'                              n_boot = 200L, seed = 1L,
+#'                              gradient = grad_n, vcov = vcov_n)
 #'
 #' @seealso [rosenblatt_pit()] for a multivariate outcome with a
 #'   Gaussian-mixture forecast, [coverage_test()] and [joint_coverage_test()] for
