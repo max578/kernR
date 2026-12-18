@@ -759,7 +759,9 @@ print.conditional_calibration_test <- function(x, ...) {
     stop("`vcov` must be a finite numeric ", p, " x ", p,
          " matrix, one row and column per column of `gradient`.", call. = FALSE)
   }
-  if (!isSymmetric(unname(vcov))) {
+  # a covariance from solve() is asymmetric by rounding; chol() reads only
+  # the upper triangle
+  if (!isSymmetric(unname(vcov), tol = sqrt(.Machine$double.eps))) {
     stop("`vcov` must be symmetric.", call. = FALSE)
   }
   if (any(vcov != 0) &&

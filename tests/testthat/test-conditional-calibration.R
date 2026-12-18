@@ -333,4 +333,11 @@ test_that("the estimation correction refuses inputs outside its scope", {
                "positive definite")
   expect_error(conditional_calibration_test(u, NULL, covs, type = "pit",
                                             gradient = g + NA, vcov = v), "finite")
+  # rounding asymmetry, as from solve(), is accepted
+  v_round <- solve(crossprod(matrix(stats::rnorm(400L), 200L, 2L)))
+  v_round[1L, 2L] <- v_round[1L, 2L] * (1 + 1e-13)
+  expect_s3_class(conditional_calibration_test(u, NULL, covs, type = "pit",
+                                               n_boot = 9L, gradient = g,
+                                               vcov = v_round),
+                  "conditional_calibration_test")
 })
