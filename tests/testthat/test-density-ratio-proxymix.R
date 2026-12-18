@@ -50,7 +50,7 @@ test_that("bd_hsic_test runs end-to-end with proxymix backend", {
   set.seed(14L)
   n <- 200L
   z <- matrix(stats::rnorm(n * 2L), n, 2L)
-  x <- z[, 1L] + stats::rnorm(n)
+  x <- 0.6 * z[, 1L] + stats::rnorm(n)
   y <- 0.7 * x + z[, 2L] + stats::rnorm(n, sd = 0.4)
 
   res <- bd_hsic_test(

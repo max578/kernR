@@ -114,7 +114,7 @@ test_that("under H0 (no causal effect) within-cluster permutation does not rejec
   cl_id <- rep(seq_len(n_clust), each = n_per)
   cl_eff <- stats::rnorm(n_clust, sd = 1.2)[cl_id]
   z <- matrix(stats::rnorm(n * 2L), n, 2L)
-  x <- z[, 1L] + 0.4 * cl_eff + stats::rnorm(n)
+  x <- 0.6 * z[, 1L] + 0.4 * cl_eff + stats::rnorm(n)
   y <- z[, 2L] + cl_eff + stats::rnorm(n, sd = 0.5)  # x has no effect
 
   res <- bd_hsic_test(

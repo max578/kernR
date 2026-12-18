@@ -37,6 +37,30 @@ test_that("bd_hsic_test() stamps kernR_abstention when the ESS floor trips", {
   expect_true(.is_orchestra_decline_locally(res))
 })
 
+test_that("the default ESS floor trips under strong confounding", {
+  # x = 2 z_1 + e: R^2(x | z) = 0.8, so the back-door weight has infinite
+  # variance; with R^2 = 0.08 the weights stay near flat.
+  set.seed(43L)
+  n <- 400L
+  z <- matrix(stats::rnorm(n * 2L), n, 2L)
+  y <- z[, 2L] + stats::rnorm(n)
+  strong <- 2 * z[, 1L] + stats::rnorm(n)
+  weak <- 0.3 * z[, 1L] + stats::rnorm(n)
+  expect_warning(
+    withCallingHandlers(
+      bd_hsic_test(strong, y, z, n_permutations = 49L, seed = 43L),
+      warning = function(w) {
+        if (grepl("glm.fit", conditionMessage(w), fixed = TRUE)) {
+          invokeRestart("muffleWarning")
+        }
+      }
+    ),
+    "ESS"
+  )
+  expect_no_warning(bd_hsic_test(weak, y, z, n_permutations = 49L,
+                                 seed = 43L))
+})
+
 test_that("bd_hsic_test() stamps kernR_abstention when the density-ratio fit gate trips", {
   # The proxymix fit-quality gate is DGP-dependent to trigger on real data
   # (K7); mock the two proxymix-backend calls so the C4 fit-quality flag
