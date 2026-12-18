@@ -43,6 +43,8 @@
 <ul><li>
 <code><a href="../articles/kernR-nystrom.html">vignette("kernR-nystrom")</a></code> no longer fails when a test finishes faster than the system clock ticks. Such a test is now repeated and its time averaged, so no timing is recorded as zero.</li>
 <li>The benchmark in <code><a href="../articles/kernR-nystrom.html">vignette("kernR-nystrom")</a></code> now holds the rank at 60 for every sample size. It raised the rank with the sample size before, which hid the slower growth of the low-rank tests that the text describes.</li>
+<li>
+<code><a href="../reference/predict_density_ratio.html">predict_density_ratio()</a></code> with a <code>"proxymix"</code> fit returned a ratio of exactly 1 at points where both mixture densities fell below 1e-300, such as points far outside the training data. <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> then gave those points no back-door adjustment. The ratio is now computed from the log densities, and weights are normalised on the log scale so a large ratio no longer overflows. Points where a fitted density is more than <code>n_train^2</code> times lower than at every training row raise a warning of class <code>kernR_density_ratio_outside_fit</code>.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.12.0" id="kernr-0120">kernR 0.12.0<a class="anchor" aria-label="anchor" href="#kernr-0120"></a></h2>

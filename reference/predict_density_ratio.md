@@ -35,12 +35,23 @@ predict_density_ratio(
 
   Character. Return type: `"log_ratio"` – natural-log density ratio
   (default; preferred for downstream calculation); `"ratio"` – raw
-  density ratio (`exp(log_ratio)`); `"weight"` – IES-compatible
-  normalised weights (positive, sum-to-`n_new`).
+  density ratio (`exp(log_ratio)`; `Inf` where the log ratio exceeds
+  about 709); `"weight"` – IES-compatible normalised weights (positive,
+  sum-to-`n_new`), normalised on the log scale so they stay finite.
 
 ## Value
 
 Numeric vector of length `nrow(new_x)`.
+
+## Details
+
+For a `"proxymix"` fit the log ratio is the difference of the two
+mixture log densities, exact even far outside the training data. A new
+point where either fitted density is more than `n_train^2` times lower
+than at every training row raises a warning of class
+`kernR_density_ratio_outside_fit`, whose `rows` field lists those
+points: their ratios come from the mixtures' tails and can take most of
+the weight.
 
 ## See also
 

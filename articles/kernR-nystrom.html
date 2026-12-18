@@ -258,84 +258,84 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.015</td>
+<td align="right">0.009</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.011</td>
+<td align="right">0.007</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.010</td>
+<td align="right">0.006</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">exact</td>
+<td align="right">0.041</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="odd">
+<td align="right">500</td>
+<td align="right">60</td>
+<td align="left">nystrom</td>
+<td align="right">0.013</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="even">
+<td align="right">500</td>
+<td align="right">60</td>
+<td align="left">rff</td>
+<td align="right">0.013</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="odd">
+<td align="right">1000</td>
+<td align="right">60</td>
+<td align="left">exact</td>
+<td align="right">0.387</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="even">
+<td align="right">1000</td>
+<td align="right">60</td>
+<td align="left">nystrom</td>
+<td align="right">0.068</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="odd">
+<td align="right">1000</td>
+<td align="right">60</td>
+<td align="left">rff</td>
 <td align="right">0.063</td>
 <td align="right">0.02</td>
 </tr>
-<tr class="odd">
-<td align="right">500</td>
-<td align="right">60</td>
-<td align="left">nystrom</td>
-<td align="right">0.019</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="even">
-<td align="right">500</td>
-<td align="right">60</td>
-<td align="left">rff</td>
-<td align="right">0.020</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="odd">
-<td align="right">1000</td>
-<td align="right">60</td>
-<td align="left">exact</td>
-<td align="right">0.542</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="even">
-<td align="right">1000</td>
-<td align="right">60</td>
-<td align="left">nystrom</td>
-<td align="right">0.070</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="odd">
-<td align="right">1000</td>
-<td align="right">60</td>
-<td align="left">rff</td>
-<td align="right">0.081</td>
-<td align="right">0.02</td>
-</tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">2.979</td>
+<td align="right">2.017</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.240</td>
+<td align="right">0.162</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.248</td>
+<td align="right">0.170</td>
 <td align="right">0.02</td>
 </tr>
 </tbody>
@@ -379,12 +379,12 @@ The two get there differently: Nystrom converges as its rank approaches
 the sample size, Random Fourier Features as the feature count grows, and
 neither is exact.</p>
 <p>The timing grid is the argument. At 250 observations the exact test
-takes 0.015 seconds and the difference hardly matters. At 2000
-observations it takes 2.98 seconds against 0.24 for Nystrom and 0.25 for
+takes 0.0095 seconds and the difference hardly matters. At 2000
+observations it takes 2.02 seconds against 0.16 for Nystrom and 0.17 for
 Random Fourier Features, a speed-up of about 12 times. The figure shows
 the mechanism rather than the numbers. Fitting a straight line to each
-curve on logarithmic axes gives a slope of 2.59 for the exact test
-against 1.54 for Nystrom and 1.59 for Random Fourier Features. The exact
+curve on logarithmic axes gives a slope of 2.64 for the exact test
+against 1.61 for Nystrom and 1.64 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median

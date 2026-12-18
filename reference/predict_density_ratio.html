@@ -82,14 +82,25 @@ representation.</p>
 <dd><p>Character. Return type:
 <code>"log_ratio"</code> – natural-log density ratio (default; preferred for
 downstream calculation);
-<code>"ratio"</code> – raw density ratio (<code>exp(log_ratio)</code>);
+<code>"ratio"</code> – raw density ratio (<code>exp(log_ratio)</code>; <code>Inf</code> where the
+log ratio exceeds about 709);
 <code>"weight"</code> – IES-compatible normalised weights (positive,
-sum-to-<code>n_new</code>).</p></dd>
+sum-to-<code>n_new</code>), normalised on the log scale so they stay finite.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Numeric vector of length <code>nrow(new_x)</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For a <code>"proxymix"</code> fit the log ratio is the difference of the
+two mixture log densities, exact even far outside the training data.
+A new point where either fitted density is more than <code>n_train^2</code>
+times lower than at every training row raises a warning of class
+<code>kernR_density_ratio_outside_fit</code>, whose <code>rows</code> field lists those
+points: their ratios come from the mixtures' tails and can take most
+of the weight.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

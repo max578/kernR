@@ -11,6 +11,16 @@
   now holds the rank at 60 for every sample size. It raised the rank
   with the sample size before, which hid the slower growth of the
   low-rank tests that the text describes.
+- [`predict_density_ratio()`](https://max578.github.io/kernR/reference/predict_density_ratio.md)
+  with a `"proxymix"` fit returned a ratio of exactly 1 at points where
+  both mixture densities fell below 1e-300, such as points far outside
+  the training data.
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  then gave those points no back-door adjustment. The ratio is now
+  computed from the log densities, and weights are normalised on the log
+  scale so a large ratio no longer overflows. Points where a fitted
+  density is more than `n_train^2` times lower than at every training
+  row raise a warning of class `kernR_density_ratio_outside_fit`.
 
 ## kernR 0.12.0
 
