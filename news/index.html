@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,8 +39,10 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="kernr-development-version">kernR (development version)<a class="anchor" aria-label="anchor" href="#kernr-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.13.0" id="kernr-0130">kernR 0.13.0<a class="anchor" aria-label="anchor" href="#kernr-0130"></a></h2>
 <ul><li>
+<code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> gains <code>gradient</code> and <code>vcov</code>. For a forecast whose parameters were fitted on other rows, they correct the wild-bootstrap null for the estimation of those parameters to first order, without refitting. In simulation, correctly specified forecasts fitted on as few rows as they were tested on were rejected in about 5% of data sets at the 5% level, against 17% without the correction. The correction covers <code>type = "pit"</code> with one column and <code>type = "binary"</code>, and results record <code>estimation_corrected</code>. Without the two arguments, or with a zero <code>vcov</code>, the statistic and p-values are unchanged.</li>
+<li>
 <code><a href="../articles/kernR-nystrom.html">vignette("kernR-nystrom")</a></code> no longer fails when a test finishes faster than the system clock ticks. Such a test is now repeated and its time averaged, so no timing is recorded as zero.</li>
 <li>The benchmark in <code><a href="../articles/kernR-nystrom.html">vignette("kernR-nystrom")</a></code> now holds the rank at 60 for every sample size. It raised the rank with the sample size before, which hid the slower growth of the low-rank tests that the text describes.</li>
 <li>

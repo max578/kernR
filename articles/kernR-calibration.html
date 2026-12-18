@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -649,12 +649,19 @@ two to five parameters.</p>
 </tr></tbody>
 </table>
 <p>Fit the forecast on at least 30 times as many rows as you test it on,
-as in the example above. If you cannot, a rejection may mean only that
-the training set was small. A small test set has little power. A
-logistic forecast that wrongly omits a quadratic term, fitted on 100
-times as many rows as it was tested on, was rejected in 11% of simulated
-data sets with 100 test rows, 59% with 500 and all of them with 2,000.
-The help page gives the simulation settings.</p>
+as in the example above. If you cannot, and the forecast comes from a
+parametric model, pass the derivative of each test row’s PIT or
+predicted probability with respect to the parameters as
+<code>gradient</code>, and the covariance of the estimates from the
+training fit as <code>vcov</code>. The test then allows for the
+estimation error. This covers a binary outcome and a PIT with one
+column. In the same simulations its rejection rate stayed close to 5%
+from one training row per test row upwards. The help page gives an
+example. A small test set has little power. A logistic forecast that
+wrongly omits a quadratic term, fitted on 100 times as many rows as it
+was tested on, was rejected in 11% of simulated data sets with 100 test
+rows, 59% with 500 and all of them with 2,000. The help page gives the
+simulation settings.</p>
 <p><code><a href="../reference/rosenblatt_pit.html">rosenblatt_pit()</a></code> depends on the order of the
 coordinates. A correct forecast passes in any order, but the power
 against a wrong one can change with it. Choose the order before looking
@@ -703,7 +710,7 @@ follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.12.0.9000</span></span>
+<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>

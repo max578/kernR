@@ -21,7 +21,9 @@ conditional_calibration_test(
   kernel_x = kernel_spec(),
   n_boot = 1000L,
   alpha = 0.05,
-  seed = NULL
+  seed = NULL,
+  gradient = NULL,
+  vcov = NULL
 )
 ```
 
@@ -72,6 +74,27 @@ conditional_calibration_test(
   Integer or `NULL`. Random seed for the randomised transform and the
   bootstrap multipliers.
 
+- gradient:
+
+  Numeric `n x p` matrix, or a vector for `p = 1`. Row `i` is the
+  derivative, with respect to the `p` fitted parameters and at their
+  estimates, of the PIT of test observation `i` with its outcome held
+  fixed (`type = "pit"`), or of its predicted probability
+  (`type = "binary"`). Columns follow the parameters in the order of
+  `vcov`. The sign of the whole matrix does not change the result.
+  `NULL` (the default) for no correction.
+
+- vcov:
+
+  Numeric `p x p` covariance matrix of the parameter estimates from the
+  fit on the training rows, in the same parametrisation as the columns
+  of `gradient`. `stats::vcov(fit)` suits a
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fit. For an
+  [`lm()`](https://rdrr.io/r/stats/lm.html) fit it leaves out the
+  residual standard deviation, which a normal PIT also depends on (see
+  the examples). Pass both `gradient` and `vcov`, or neither. A zero
+  matrix gives the uncorrected test.
+
 ## Value
 
 An object of class
@@ -90,6 +113,10 @@ An object of class
 
   List of `statistic`, `p_value` and `null_distribution` for the same
   statistic with \\k_X \equiv 1\\. `NULL` when `covariates` is `NULL`.
+
+- estimation_corrected:
+
+  `TRUE` when `gradient` and `vcov` were passed.
 
 - verdict:
 
@@ -183,23 +210,26 @@ There are three kinds of input:
 
 The null hypothesis is that the fitted forecast, with its parameter
 values held fixed, is calibrated at every covariate value (as in
-Giacomini & White, 2006). The observations must be independent of each
-other and of the data the forecast was fitted on. The bootstrap does not
-allow for serial dependence. Do not test a forecast on its own training
-rows. The test then rejects far less often than the nominal level: a
-correctly specified forecast was never rejected at the 5% level in 3000
-simulated data sets.
+Giacomini & White, 2006). A correctly specified model fitted on few rows
+can fail it, because its estimates are off. With `gradient` and `vcov`
+the null hypothesis is instead that the model is calibrated at its true
+parameter values (West, 1996). The observations must be independent of
+each other and of the data the forecast was fitted on. The bootstrap
+does not allow for serial dependence. Do not test a forecast on its own
+training rows. The test then rejects far less often than the nominal
+level: a correctly specified forecast was never rejected at the 5% level
+in 3000 simulated data sets.
 
 Memory use grows as \\n^2\\ and is at least 2.4 GB at \\n = 10^4\\. For
 a larger test set, use a random subsample.
 
 ## Size of the training set
 
-Fit the forecast on at least 30 times as many rows as you test it on.
-The test makes no correction for estimated parameters. With less
-training data it also detects their estimation error, and a rejection
-can mean either that the forecast is miscalibrated or that it was fitted
-on too few rows.
+Without `gradient` and `vcov`, fit the forecast on at least 30 times as
+many rows as you test it on. The test then makes no correction for
+estimated parameters. With less training data it also detects their
+estimation error, and a rejection can mean either that the forecast is
+miscalibrated or that it was fitted on too few rows.
 
 The table gives the rejection rate at `alpha = 0.05` for correctly
 specified forecasts in simulation, fitted and tested on separate rows.
@@ -233,6 +263,35 @@ and three components in three dimensions (29 parameters) were rejected
 at the 5% level in 4.4% to 6.1% of 1000 data sets, at 100, 500 and 2000
 test rows. The fits started from the true parameter values, so the rates
 do not cover a fit stuck in a poor local optimum.
+
+## Correcting for estimated parameters
+
+When the forecast comes from a parametric model fitted on other rows,
+pass `gradient` and `vcov` to allow for the error in the fitted
+parameters. Each bootstrap replicate then adds a normal draw of that
+error, carried through the gradient to first order, to the bootstrap
+distribution. Nothing is refitted, and a replicate costs about as much
+as without the correction.
+
+The fitted parameters must be approximately normal with covariance
+`vcov`, and the forecast differentiable in them. Use a robust (sandwich)
+covariance if the model may be misspecified. In simulation with the
+designs of the table above, correctly specified forecasts were rejected
+at the 5% level in 5.0%, 5.1% and 4.8% of data sets with 1, 3 and 10
+training rows per test row, pooled over 12, 12 and 8 settings (a ratio
+of 10 was not run at 2000 test rows). No single setting exceeded 6.6%.
+With 500 test rows, the logistic forecast described under Power was
+rejected in 36% of data sets when fitted on 3 times as many rows with
+the correction, and in 59% when fitted on 100 times as many rows without
+it. A larger training set still gives more power.
+
+The correction covers `type = "pit"` with one column and
+`type = "binary"`. For a count outcome, pass a randomised PIT
+`F(y - 1) + w f(y)` and its gradient with the uniform draw `w` held
+fixed, as in the Poisson design. For predictive draws, compute the PIT
+and its gradient from the model and pass them with `type = "pit"`. The
+correction was not simulated for flexible learners, whose fitted
+parameters need not be approximately normal.
 
 ## Power
 
@@ -399,6 +458,54 @@ conditional_calibration_test(p, yb, x1, type = "binary",
 #> 
 #> Statistic:  0.001947, p = 0.0547 (wild bootstrap, 200 replicates)
 #> Marginal:   0.004657, p = 0.0050 (same statistic, covariates ignored)
+#> N:          300
+#> Kernel X:   rbf (bw = 0.9484, standardised covariates)
+#> Verdict:    not_rejected
+#> 
+
+# A logistic model fitted on 300 other rows, corrected for its estimation
+x_train <- stats::rnorm(n)
+y_train <- stats::rbinom(n, 1L, stats::plogis(x_train))
+fit <- stats::glm(y_train ~ x_train, family = stats::binomial())
+p_fit <- stats::plogis(stats::coef(fit)[[1L]] + stats::coef(fit)[[2L]] * x1)
+y_test <- stats::rbinom(n, 1L, stats::plogis(x1))
+# d p / d (intercept, slope), one row per test row, columns as in vcov(fit)
+conditional_calibration_test(p_fit, y_test, x1, type = "binary",
+                             n_boot = 200L, seed = 1L,
+                             gradient = p_fit * (1 - p_fit) * cbind(1, x1),
+                             vcov = stats::vcov(fit))
+#> 
+#>   Conditional calibration test (binary)
+#> 
+#> Statistic:  -0.0004068, p = 0.8607 (wild bootstrap, 200 replicates)
+#> Null:       corrected for estimated parameters (gradient, vcov)
+#> Marginal:   -0.000363, p = 0.6617 (same statistic, covariates ignored)
+#> N:          300
+#> Kernel X:   rbf (bw = 0.9484, standardised covariates)
+#> Verdict:    not_rejected
+#> 
+
+# A normal linear model: the PIT also depends on the standard deviation
+y_train_n <- stats::rnorm(n, mean = x_train)
+fit_n <- stats::lm(y_train_n ~ x_train)
+sigma <- sqrt(mean(stats::residuals(fit_n)^2))
+y_test_n <- stats::rnorm(n, mean = x1)
+z <- (y_test_n - stats::coef(fit_n)[[1L]] - stats::coef(fit_n)[[2L]] * x1) /
+  sigma
+# d PIT / d (intercept, slope, log sigma); var(log sigma) is about 1 / (2 m)
+grad_n <- -stats::dnorm(z) * cbind(1 / sigma, x1 / sigma, z)
+vcov_n <- matrix(0, 3L, 3L)
+vcov_n[1:2, 1:2] <- stats::vcov(fit_n)
+vcov_n[3L, 3L] <- 1 / (2 * n)
+conditional_calibration_test(stats::pnorm(z), NULL, x1, type = "pit",
+                             n_boot = 200L, seed = 1L,
+                             gradient = grad_n, vcov = vcov_n)
+#> 
+#>   Conditional calibration test (pit)
+#> 
+#> Statistic:  0.0006882, p = 0.3483 (wild bootstrap, 200 replicates)
+#> Null:       corrected for estimated parameters (gradient, vcov)
+#> Marginal:   0.0007541, p = 0.3632 (same statistic, covariates ignored)
 #> N:          300
 #> Kernel X:   rbf (bw = 0.9484, standardised covariates)
 #> Verdict:    not_rejected

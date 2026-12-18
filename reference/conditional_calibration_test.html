@@ -21,7 +21,7 @@ outcome, pass the matrix returned by rosenblatt_pit()."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,9 @@ outcome, pass the matrix returned by <code><a href="rosenblatt_pit.html">rosenbl
 <span>  kernel_x <span class="op">=</span> <span class="fu"><a href="kernel_spec.html">kernel_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  n_boot <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  gradient <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  vcov <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -125,6 +127,25 @@ conditional and the marginal null.</p></dd>
 <dd><p>Integer or <code>NULL</code>. Random seed for the randomised transform and
 the bootstrap multipliers.</p></dd>
 
+
+<dt id="arg-gradient">gradient<a class="anchor" aria-label="anchor" href="#arg-gradient"></a></dt>
+<dd><p>Numeric <code>n x p</code> matrix, or a vector for <code>p = 1</code>. Row <code>i</code>
+is the derivative, with respect to the <code>p</code> fitted parameters and at their
+estimates, of the PIT of test observation <code>i</code> with its outcome held fixed
+(<code>type = "pit"</code>), or of its predicted probability (<code>type = "binary"</code>).
+Columns follow the parameters in the order of <code>vcov</code>. The sign of the
+whole matrix does not change the result. <code>NULL</code> (the default) for no
+correction.</p></dd>
+
+
+<dt id="arg-vcov">vcov<a class="anchor" aria-label="anchor" href="#arg-vcov"></a></dt>
+<dd><p>Numeric <code>p x p</code> covariance matrix of the parameter estimates
+from the fit on the training rows, in the same parametrisation as the
+columns of <code>gradient</code>. <code>stats::vcov(fit)</code> suits a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fit. For an
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fit it leaves out the residual standard deviation, which a normal
+PIT also depends on (see the examples). Pass both <code>gradient</code> and <code>vcov</code>,
+or neither. A zero matrix gives the uncorrected test.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -140,6 +161,10 @@ wild-bootstrap p-value, or the marginal ones when <code>covariates</code> is
 <dd><p>List of <code>statistic</code>, <code>p_value</code> and <code>null_distribution</code>
 for the same statistic with \(k_X \equiv 1\). <code>NULL</code> when
 <code>covariates</code> is <code>NULL</code>.</p></dd>
+
+<dt>estimation_corrected</dt>
+<dd><p><code>TRUE</code> when <code>gradient</code> and <code>vcov</code> were
+passed.</p></dd>
 
 <dt>verdict</dt>
 <dd><p><code>"miscalibrated"</code> when <code>p_value &lt;= alpha</code>,
@@ -225,8 +250,11 @@ because floating-point rounding can produce them.</p></dd>
 
 <p>The null hypothesis is that the fitted forecast, with its parameter values
 held fixed, is calibrated at every covariate value (as in Giacomini &amp; White,
-2006). The observations must be independent of each other and of the data the
-forecast was fitted on. The bootstrap does not allow for serial dependence.
+2006). A correctly specified model fitted on few rows can fail it, because
+its estimates are off. With <code>gradient</code> and <code>vcov</code> the null hypothesis is
+instead that the model is calibrated at its true parameter values (West,
+1996). The observations must be
+independent of each other and of the data the forecast was fitted on. The bootstrap does not allow for serial dependence.
 Do not test a forecast on its own training rows. The test then rejects far
 less often than the nominal level: a correctly specified forecast was never
 rejected at the 5% level in 3000 simulated data sets.</p>
@@ -237,8 +265,9 @@ larger test set, use a random subsample.</p>
     <h2 id="size-of-the-training-set">Size of the training set<a class="anchor" aria-label="anchor" href="#size-of-the-training-set"></a></h2>
 
 
-<p>Fit the forecast on at least 30 times as many rows as you test it on. The
-test makes no correction for estimated parameters. With less training data it
+<p>Without <code>gradient</code> and <code>vcov</code>, fit the forecast on at least 30 times as many
+rows as you test it on. The test then makes no correction for estimated
+parameters. With less training data it
 also detects their estimation error, and a rejection can mean either that the
 forecast is miscalibrated or that it was fitted on too few rows.</p>
 <p>The table gives the rejection rate at <code>alpha = 0.05</code> for correctly specified
@@ -260,6 +289,34 @@ dimensions (29 parameters) were rejected at the 5% level in 4.4% to 6.1% of
 1000 data sets, at 100, 500 and 2000 test rows. The fits started from the true
 parameter values, so the rates do not cover a fit stuck in a poor local
 optimum.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="correcting-for-estimated-parameters">Correcting for estimated parameters<a class="anchor" aria-label="anchor" href="#correcting-for-estimated-parameters"></a></h2>
+
+
+<p>When the forecast comes from a parametric model fitted on other rows, pass
+<code>gradient</code> and <code>vcov</code> to allow for the error in the fitted parameters. Each
+bootstrap replicate then adds a normal draw of that error, carried through
+the gradient to first order, to the bootstrap distribution. Nothing is
+refitted, and a replicate costs about as much as without the correction.</p>
+<p>The fitted parameters must be approximately normal with covariance <code>vcov</code>,
+and the forecast differentiable in them. Use a robust (sandwich) covariance
+if the model may be misspecified. In simulation with the designs of the
+table above, correctly specified forecasts were rejected at the 5% level in
+5.0%, 5.1% and 4.8% of data sets with 1, 3 and 10 training rows per test
+row, pooled over 12, 12 and 8 settings (a ratio of 10 was not run at 2000
+test rows). No single setting exceeded 6.6%. With 500 test rows, the
+logistic forecast described under Power was rejected in 36% of data sets
+when fitted on 3 times as many rows with the correction, and in 59% when
+fitted on 100 times as many rows without it. A larger training set still
+gives more power.</p>
+<p>The correction covers <code>type = "pit"</code> with one column and <code>type = "binary"</code>.
+For a count outcome, pass a randomised PIT <code>F(y - 1) + w f(y)</code> and its
+gradient with the uniform draw <code>w</code> held fixed, as in the Poisson design.
+For predictive draws, compute the PIT and its gradient from the model and
+pass them with <code>type = "pit"</code>. The correction was not simulated for
+flexible learners, whose fitted parameters need not be approximately
+normal.</p>
     </div>
     <div class="section level2">
     <h2 id="power">Power<a class="anchor" aria-label="anchor" href="#power"></a></h2>
@@ -406,6 +463,54 @@ a point prediction.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Statistic:  0.001947, p = 0.0547 (wild bootstrap, 200 replicates)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Marginal:   0.004657, p = 0.0050 (same statistic, covariates ignored)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N:          300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel X:   rbf (bw = 0.9484, standardised covariates)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Verdict:    not_rejected</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A logistic model fitted on 300 other rows, corrected for its estimation</span></span></span>
+<span class="r-in"><span><span class="va">x_train</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y_train</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1L</span>, <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">x_train</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">y_train</span> <span class="op">~</span> <span class="va">x_train</span>, family <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">p_fit</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[[</span><span class="fl">1L</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[[</span><span class="fl">2L</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="va">x1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y_test</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1L</span>, <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">x1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># d p / d (intercept, slope), one row per test row, columns as in vcov(fit)</span></span></span>
+<span class="r-in"><span><span class="fu">conditional_calibration_test</span><span class="op">(</span><span class="va">p_fit</span>, <span class="va">y_test</span>, <span class="va">x1</span>, type <span class="op">=</span> <span class="st">"binary"</span>,</span></span>
+<span class="r-in"><span>                             n_boot <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                             gradient <span class="op">=</span> <span class="va">p_fit</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">p_fit</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">x1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                             vcov <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Conditional calibration test (binary)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic:  -0.0004068, p = 0.8607 (wild bootstrap, 200 replicates)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null:       corrected for estimated parameters (gradient, vcov)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Marginal:   -0.000363, p = 0.6617 (same statistic, covariates ignored)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N:          300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel X:   rbf (bw = 0.9484, standardised covariates)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Verdict:    not_rejected</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A normal linear model: the PIT also depends on the standard deviation</span></span></span>
+<span class="r-in"><span><span class="va">y_train_n</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, mean <span class="op">=</span> <span class="va">x_train</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_n</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y_train_n</span> <span class="op">~</span> <span class="va">x_train</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sigma</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">fit_n</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y_test_n</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, mean <span class="op">=</span> <span class="va">x1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">z</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">y_test_n</span> <span class="op">-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_n</span><span class="op">)</span><span class="op">[[</span><span class="fl">1L</span><span class="op">]</span><span class="op">]</span> <span class="op">-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_n</span><span class="op">)</span><span class="op">[[</span><span class="fl">2L</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="va">x1</span><span class="op">)</span> <span class="op">/</span></span></span>
+<span class="r-in"><span>  <span class="va">sigma</span></span></span>
+<span class="r-in"><span><span class="co"># d PIT / d (intercept, slope, log sigma); var(log sigma) is about 1 / (2 m)</span></span></span>
+<span class="r-in"><span><span class="va">grad_n</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="va">sigma</span>, <span class="va">x1</span> <span class="op">/</span> <span class="va">sigma</span>, <span class="va">z</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">vcov_n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3L</span>, <span class="fl">3L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">vcov_n</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">vcov_n</span><span class="op">[</span><span class="fl">3L</span>, <span class="fl">3L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">conditional_calibration_test</span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">pnorm</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span>, <span class="cn">NULL</span>, <span class="va">x1</span>, type <span class="op">=</span> <span class="st">"pit"</span>,</span></span>
+<span class="r-in"><span>                             n_boot <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                             gradient <span class="op">=</span> <span class="va">grad_n</span>, vcov <span class="op">=</span> <span class="va">vcov_n</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Conditional calibration test (pit)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic:  0.0006882, p = 0.3483 (wild bootstrap, 200 replicates)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null:       corrected for estimated parameters (gradient, vcov)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Marginal:   0.0007541, p = 0.3632 (same statistic, covariates ignored)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N:          300</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Kernel X:   rbf (bw = 0.9484, standardised covariates)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Verdict:    not_rejected</span>

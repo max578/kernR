@@ -1,7 +1,17 @@
 # Changelog
 
-## kernR (development version)
+## kernR 0.13.0
 
+- [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
+  gains `gradient` and `vcov`. For a forecast whose parameters were
+  fitted on other rows, they correct the wild-bootstrap null for the
+  estimation of those parameters to first order, without refitting. In
+  simulation, correctly specified forecasts fitted on as few rows as
+  they were tested on were rejected in about 5% of data sets at the 5%
+  level, against 17% without the correction. The correction covers
+  `type = "pit"` with one column and `type = "binary"`, and results
+  record `estimation_corrected`. Without the two arguments, or with a
+  zero `vcov`, the statistic and p-values are unchanged.
 - [`vignette("kernR-nystrom")`](https://max578.github.io/kernR/articles/kernR-nystrom.md)
   no longer fails when a test finishes faster than the system clock
   ticks. Such a test is now repeated and its time averaged, so no timing

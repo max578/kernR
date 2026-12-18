@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -258,49 +258,49 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.009</td>
+<td align="right">0.013</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.007</td>
+<td align="right">0.009</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.006</td>
+<td align="right">0.009</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.041</td>
+<td align="right">0.056</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.013</td>
+<td align="right">0.016</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.013</td>
+<td align="right">0.016</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.387</td>
+<td align="right">0.450</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
@@ -314,28 +314,28 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.063</td>
+<td align="right">0.069</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">2.017</td>
+<td align="right">2.373</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.162</td>
+<td align="right">0.187</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.170</td>
+<td align="right">0.211</td>
 <td align="right">0.02</td>
 </tr>
 </tbody>
@@ -379,12 +379,12 @@ The two get there differently: Nystrom converges as its rank approaches
 the sample size, Random Fourier Features as the feature count grows, and
 neither is exact.</p>
 <p>The timing grid is the argument. At 250 observations the exact test
-takes 0.0095 seconds and the difference hardly matters. At 2000
-observations it takes 2.02 seconds against 0.16 for Nystrom and 0.17 for
-Random Fourier Features, a speed-up of about 12 times. The figure shows
+takes 0.013 seconds and the difference hardly matters. At 2000
+observations it takes 2.37 seconds against 0.19 for Nystrom and 0.21 for
+Random Fourier Features, a speed-up of about 13 times. The figure shows
 the mechanism rather than the numbers. Fitting a straight line to each
-curve on logarithmic axes gives a slope of 2.64 for the exact test
-against 1.61 for Nystrom and 1.64 for Random Fourier Features. The exact
+curve on logarithmic axes gives a slope of 2.57 for the exact test
+against 1.52 for Nystrom and 1.59 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median
@@ -503,7 +503,7 @@ Package versions follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.12.0.9000</span></span>
+<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>

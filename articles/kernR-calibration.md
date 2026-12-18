@@ -519,8 +519,14 @@ specified forecasts with two to five parameters.
 | Rejected (%)               | 17.1 | 8.8 | 6.2 | 5.5 | 5.3 |
 
 Fit the forecast on at least 30 times as many rows as you test it on, as
-in the example above. If you cannot, a rejection may mean only that the
-training set was small. A small test set has little power. A logistic
+in the example above. If you cannot, and the forecast comes from a
+parametric model, pass the derivative of each test row’s PIT or
+predicted probability with respect to the parameters as `gradient`, and
+the covariance of the estimates from the training fit as `vcov`. The
+test then allows for the estimation error. This covers a binary outcome
+and a PIT with one column. In the same simulations its rejection rate
+stayed close to 5% from one training row per test row upwards. The help
+page gives an example. A small test set has little power. A logistic
 forecast that wrongly omits a quadratic term, fitted on 100 times as
 many rows as it was tested on, was rejected in 11% of simulated data
 sets with 100 test rows, 59% with 500 and all of them with 2,000. The
@@ -575,7 +581,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.12.0.9000
+#> [1] kernR_0.13.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
