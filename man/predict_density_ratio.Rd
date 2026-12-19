@@ -32,15 +32,18 @@ Numeric vector of length \code{nrow(new_x)}.
 \description{
 Applies a \code{density_ratio_fit} object (from \code{\link[=fit_density_ratio]{fit_density_ratio()}})
 to new \verb{(x, z)} rows and returns the back-door weight
-\verb{w(x, z) = p(x) p(z) / p(x, z)}: above 1 where a treatment value is
-rarer given \code{z} than overall. All four backends compute ratios in
+\verb{w(x, z) = p*(x) p(z) / p(x, z) = p*(x) / p(x | z)}, with the reference
+density \verb{p*} described in \code{\link[=fit_density_ratio]{fit_density_ratio()}}: above 1 where a
+treatment value is rarer given \code{z} than under \verb{p*}. All four backends compute ratios in
 log-space internally for numerical stability; \code{type} controls the
 returned representation.
 }
 \details{
 Up to kernR 0.13.0 every backend returned the reciprocal,
 \verb{p(x, z) / (p(x) p(z))}; \code{"log_ratio"} has changed sign and
-\code{"ratio"} is the reciprocal of its old value.
+\code{"ratio"} is the reciprocal of its old value. Up to kernR 0.13.0
+the reference density was the marginal of \code{x}, so ratios also
+change wherever \code{p_star_scale} is below 1.
 
 For a \code{"proxymix"} fit the log ratio is the difference of the
 two mixture log densities, exact even far outside the training data.

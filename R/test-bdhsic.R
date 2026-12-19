@@ -84,6 +84,11 @@
 #'     \item{per_cluster_statistic}{Per-cluster weighted HSIC (stratified
 #'       contributions); `NA` for clusters with `< 2` test observations.}
 #'   }
+#'   Every result carries `p_star_scale`, `p_star_fallback` and
+#'   `r2_x_given_z` from the density-ratio fit: the scale of the
+#'   reference density `p*`, the reason it was set to 1 if it was, and
+#'   the `R^2` of `x` given `z` on the training split (see
+#'   [fit_density_ratio()]).
 #'
 #' @details
 #' The bd-HSIC test (Hu, Sejdinovic & Evans, 2024) tests whether
@@ -343,6 +348,9 @@ bd_hsic_test <- function(x, y, z,
       min_ess_fraction = min_ess_fraction,
       density_ratio_fit = dr_fit,
       density_ratio_warning = dr_quality_warning,
+      p_star_scale = dr_fit$p_star_scale,
+      p_star_fallback = dr_fit$p_star_fallback,
+      r2_x_given_z = dr_fit$r2_x_given_z,
       weights = weights,
       kernel_x = kernel_x,
       kernel_y = kernel_y,

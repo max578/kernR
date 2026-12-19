@@ -34,7 +34,11 @@ An object of class \code{density_ratio_fit} (plus
 \verb{density_ratio_fit_<method>} as the dispatch class). Carries:
 \code{method}, the backend-specific fit (\code{model} for classifiers;
 \code{fit_joint} + \code{fit_marg} for proxymix), \code{diagnostics},
-\code{n_train}, \code{ncol_x}, \code{ncol_z}, \code{seed}. For \code{method = "proxymix"} it
+\code{n_train}, \code{ncol_x}, \code{ncol_z}, \code{seed}, and the reference density:
+\code{p_star_scale} (\code{c}), \code{p_star_center} (\code{m}, one value per column of
+\code{x}), \code{p_star_fallback} (\code{"none"}, \code{"r2_ge_half"}, \code{"binary_x"} or
+\code{"tree_backend"}, the reason \code{c} was set to 1) and \code{r2_x_given_z}. For
+\code{method = "proxymix"} it
 additionally carries \code{fit_quality} -- a single-verdict
 pass-through flag (\code{ok}, \code{status}, \code{reason}, per-GMM convergence)
 that \code{\link[=bd_hsic_test]{bd_hsic_test()}} gates its verdict on when a mixture proxy
@@ -47,15 +51,31 @@ model is decoupled from evaluation: \code{\link[=predict_density_ratio]{predict_
 it to held-out rows, so train/test splits are honoured cleanly.
 }
 \details{
-The weight is \verb{w(x, z) = p(x) / p(x | z) = p(x) p(z) / p(x, z)}, the
-product-of-marginals density over the joint density.
+The reference density \verb{p*} is the law of \code{m + c (x - m)}, where \code{x}
+follows its marginal and \code{m} is the training mean of \code{x} (Hu,
+Sejdinovic & Evans, 2024, section 3.2.2). The scale \code{c} minimises the
+second moment of the weights when \verb{(x, z)} is jointly Gaussian, which
+maximises their effective sample size: \verb{c = sqrt(1 - 2 R^2)} for a
+single treatment column, where \code{R^2} is that of the linear regression
+of \code{x} on \code{z} (their Proposition 3), and a one-dimensional minimisation
+over \code{c} for several columns (their Proposition 4), with \code{R^2} the
+largest squared canonical correlation between \code{x} and \code{z}. Both are
+estimated on the training data. No \code{c} keeps the second moment finite
+once \code{R^2 >= 0.5}; \code{c} is then 1 (the marginal of \code{x}). A treatment
+column with exactly two distinct values also gets \code{c = 1}, and so do
+the \code{"ranger"} and \code{"xgboost"} backends: in simulation with
+\code{n = 1000} training rows their estimated log weights did not follow
+the sharper curvature of \verb{log p*} when \code{c < 1}.
+
+The weight is then \verb{w(x, z) = p*(x) p(z) / p(x, z)}, the
+reference-times-marginal density over the joint density.
 
 Four backends are supported (the \code{method} argument):
 \itemize{
 \item \code{"logistic"} (default), \code{"ranger"}, \code{"xgboost"} -- classifier-based
 noise-contrastive estimation. The classifier is trained to
 distinguish joint samples \verb{(x, z)} from product-of-marginals
-samples \verb{(x_perm, z)}; the density ratio is recovered from the
+samples \verb{(m + c (x_perm - m), z)}; the density ratio is recovered from the
 calibrated class probabilities. Log-ratios are stored internally
 for numerical stability. The \code{"logistic"} backend standardises
 \code{x} and \code{z} on the training data and regresses on every column,
@@ -66,7 +86,10 @@ joint sample cloud \verb{(x, z)} and one to a permuted
 product-of-marginals cloud via \code{proxymix::fit_proxymix(regime = "sample")}; ratios are evaluated in log-space from
 \code{proxymix::dgmm()}. Per-GMM convergence diagnostics (BIC, AIC,
 final log-likelihood, iteration count) are surfaced on the
-returned fit; query them via \code{fit$diagnostics}.
+returned fit; query them via \code{fit$diagnostics}. Its weights are
+noisier than those of \code{"logistic"}: with \code{x} independent of \code{z} and
+1000 training rows, the median ratio of their standard deviation to
+their mean was 0.19, against 0.09, in simulation.
 }
 
 Introduced in kernR 0.0.0.9014 to close the documented-but-

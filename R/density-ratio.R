@@ -5,15 +5,31 @@
 #' model is decoupled from evaluation: [predict_density_ratio()] applies
 #' it to held-out rows, so train/test splits are honoured cleanly.
 #'
-#' The weight is `w(x, z) = p(x) / p(x | z) = p(x) p(z) / p(x, z)`, the
-#' product-of-marginals density over the joint density.
+#' The reference density `p*` is the law of `m + c (x - m)`, where `x`
+#' follows its marginal and `m` is the training mean of `x` (Hu,
+#' Sejdinovic & Evans, 2024, section 3.2.2). The scale `c` minimises the
+#' second moment of the weights when `(x, z)` is jointly Gaussian, which
+#' maximises their effective sample size: `c = sqrt(1 - 2 R^2)` for a
+#' single treatment column, where `R^2` is that of the linear regression
+#' of `x` on `z` (their Proposition 3), and a one-dimensional minimisation
+#' over `c` for several columns (their Proposition 4), with `R^2` the
+#' largest squared canonical correlation between `x` and `z`. Both are
+#' estimated on the training data. No `c` keeps the second moment finite
+#' once `R^2 >= 0.5`; `c` is then 1 (the marginal of `x`). A treatment
+#' column with exactly two distinct values also gets `c = 1`, and so do
+#' the `"ranger"` and `"xgboost"` backends: in simulation with
+#' `n = 1000` training rows their estimated log weights did not follow
+#' the sharper curvature of `log p*` when `c < 1`.
+#'
+#' The weight is then `w(x, z) = p*(x) p(z) / p(x, z)`, the
+#' reference-times-marginal density over the joint density.
 #'
 #' Four backends are supported (the `method` argument):
 #'
 #' * `"logistic"` (default), `"ranger"`, `"xgboost"` -- classifier-based
 #'   noise-contrastive estimation. The classifier is trained to
 #'   distinguish joint samples `(x, z)` from product-of-marginals
-#'   samples `(x_perm, z)`; the density ratio is recovered from the
+#'   samples `(m + c (x_perm - m), z)`; the density ratio is recovered from the
 #'   calibrated class probabilities. Log-ratios are stored internally
 #'   for numerical stability. The `"logistic"` backend standardises
 #'   `x` and `z` on the training data and regresses on every column,
@@ -25,7 +41,10 @@
 #'   "sample")`; ratios are evaluated in log-space from
 #'   `proxymix::dgmm()`. Per-GMM convergence diagnostics (BIC, AIC,
 #'   final log-likelihood, iteration count) are surfaced on the
-#'   returned fit; query them via `fit$diagnostics`.
+#'   returned fit; query them via `fit$diagnostics`. Its weights are
+#'   noisier than those of `"logistic"`: with `x` independent of `z` and
+#'   1000 training rows, the median ratio of their standard deviation to
+#'   their mean was 0.19, against 0.09, in simulation.
 #'
 #' Introduced in kernR 0.0.0.9014 to close the documented-but-
 #' unimplemented sample-split gap in [bd_hsic_test()] (see NEWS).
@@ -46,7 +65,11 @@
 #'   `density_ratio_fit_<method>` as the dispatch class). Carries:
 #'   `method`, the backend-specific fit (`model` for classifiers;
 #'   `fit_joint` + `fit_marg` for proxymix), `diagnostics`,
-#'   `n_train`, `ncol_x`, `ncol_z`, `seed`. For `method = "proxymix"` it
+#'   `n_train`, `ncol_x`, `ncol_z`, `seed`, and the reference density:
+#'   `p_star_scale` (`c`), `p_star_center` (`m`, one value per column of
+#'   `x`), `p_star_fallback` (`"none"`, `"r2_ge_half"`, `"binary_x"` or
+#'   `"tree_backend"`, the reason `c` was set to 1) and `r2_x_given_z`. For
+#'   `method = "proxymix"` it
 #'   additionally carries `fit_quality` -- a single-verdict
 #'   pass-through flag (`ok`, `status`, `reason`, per-GMM convergence)
 #'   that [bd_hsic_test()] gates its verdict on when a mixture proxy
@@ -78,14 +101,20 @@ fit_density_ratio <- function(x, z,
          call. = FALSE)
   }
   if (!is.null(seed)) set.seed(seed)
+  p_star <- .p_star(x, z)
+  if (method %in% c("ranger", "xgboost") && p_star$fallback == "none") {
+    p_star$scale <- 1
+    p_star$fallback <- "tree_backend"
+  }
 
   if (method == "proxymix") {
-    return(.fit_density_ratio_proxymix(x, z, proxymix_components, seed))
+    return(.fit_density_ratio_proxymix(x, z, proxymix_components, seed,
+                                       p_star))
   }
 
   n_neg <- n * n_noise
   perm_idx <- sample.int(n, n_neg, replace = TRUE)
-  x_perm <- x[perm_idx, , drop = FALSE]
+  x_perm <- .p_star_draw(x[perm_idx, , drop = FALSE], p_star)
   z_rep <- z[rep(seq_len(n), n_noise), , drop = FALSE]
   features_pos <- cbind(x, z)
   features_neg <- cbind(x_perm, z_rep)
@@ -144,11 +173,87 @@ fit_density_ratio <- function(x, z,
       scaling       = scaling,
       diagnostics   = list(method = method, n_train = n,
                            n_noise = as.integer(n_noise)),
-      seed          = seed
+      seed          = seed,
+      p_star_scale    = p_star$scale,
+      p_star_center   = p_star$center,
+      p_star_fallback = p_star$fallback,
+      r2_x_given_z    = p_star$r2
     ),
     class = c(paste0("density_ratio_fit_", method),
               "density_ratio_fit")
   )
+}
+
+#' Reference density p* = law of m + c (x - m), x from its marginal
+#' (Hu, Sejdinovic & Evans 2024, section 3.2.2, Propositions 3 and 4).
+#' @noRd
+#' @keywords internal
+.p_star <- function(x, z) {
+  center <- colMeans(x)
+  # Largest squared canonical correlation; the regression R^2 for one column
+  r2 <- stats::cancor(x, z)$cor[[1L]]^2
+  two_valued <- any(apply(x, 2L, function(column) {
+    length(unique(column)) == 2L
+  }))
+  fallback <- if (two_valued) {
+    "binary_x"
+  } else if (r2 >= 0.5) {
+    "r2_ge_half"
+  } else {
+    "none"
+  }
+  scale <- if (fallback != "none") {
+    1
+  } else if (ncol(x) == 1L) {
+    sqrt(1 - 2 * r2)
+  } else {
+    .p_star_scale_gaussian(x, z)
+  }
+  list(scale = scale, center = center, fallback = fallback, r2 = r2)
+}
+
+#' Draws of p* from draws of the marginal of x: m + c (x - m).
+#' @noRd
+#' @keywords internal
+.p_star_draw <- function(x, p_star) {
+  sweep(p_star$scale * x, 2L, (1 - p_star$scale) * p_star$center, "+")
+}
+
+#' The c minimising E(w^2) under a Gaussian fit to (x, z). z is replaced by
+#' an orthonormal basis of its centred column space, which leaves E(w^2)
+#' unchanged and keeps its covariance invertible when z has collinear columns.
+#' @noRd
+#' @keywords internal
+.p_star_scale_gaussian <- function(x, z) {
+  qr_z <- qr(sweep(z, 2L, colMeans(z)))
+  z_basis <- qr.Q(qr_z)[, seq_len(qr_z$rank), drop = FALSE]
+  s_xx <- stats::cov(x)
+  s_xz <- stats::cov(x, z_basis)
+  s_zz <- stats::cov(z_basis)
+  second_moment <- function(scale) {
+    min(.weight_second_moment(scale, s_xx, s_xz, s_zz), .Machine$double.xmax)
+  }
+  stats::optimize(second_moment, c(1e-3, 1))$minimum
+}
+
+#' E(w^2) for jointly Gaussian (x, z) with mean 0 and p* = N(0, c^2 S_xx).
+#' With x | z ~ N(M z, V), M = S_xz S_zz^-1, V = S_xx - M S_zx, the integral
+#' of p*(x)^2 p(z) / p(x | z) is |S|^-1 |V|^(1/2) |S_zz|^(-1/2) |Q|^(-1/2),
+#' S = c^2 S_xx, finite only when Q is positive definite.
+#' @noRd
+#' @keywords internal
+.weight_second_moment <- function(scale, s_xx, s_xz, s_zz) {
+  s_zz_inv <- solve(s_zz)
+  m <- s_xz %*% s_zz_inv
+  v <- s_xx - m %*% t(s_xz)
+  v_inv <- solve(v)
+  s <- scale^2 * s_xx
+  q <- rbind(cbind(2 * solve(s) - v_inv, v_inv %*% m),
+             cbind(t(m) %*% v_inv, s_zz_inv - t(m) %*% v_inv %*% m))
+  eigenvalues <- eigen(q, symmetric = TRUE, only.values = TRUE)$values
+  if (min(eigenvalues) <= 0) return(Inf)
+  exp(-determinant(s)$modulus + 0.5 * determinant(v)$modulus -
+        0.5 * determinant(s_zz)$modulus - 0.5 * sum(log(eigenvalues)))
 }
 
 #' Standardise columns, then append every square and pairwise product.
@@ -184,7 +289,7 @@ fit_density_ratio <- function(x, z,
   )
 }
 
-.fit_density_ratio_proxymix <- function(x, z, n_components, seed) {
+.fit_density_ratio_proxymix <- function(x, z, n_components, seed, p_star) {
   if (!requireNamespace("proxymix", quietly = TRUE)) {
     stop("method = \"proxymix\" requires the `proxymix` package ",
          "(>= 0.3.0).", call. = FALSE)
@@ -192,7 +297,7 @@ fit_density_ratio <- function(x, z,
   n <- nrow(x)
   joint <- cbind(x, z)
   perm  <- sample.int(n)
-  marg  <- cbind(x[perm, , drop = FALSE], z)
+  marg  <- cbind(.p_star_draw(x[perm, , drop = FALSE], p_star), z)
   target_joint <- proxymix::gmm_target_from_samples(joint)
   target_marg  <- proxymix::gmm_target_from_samples(marg)
   fit_joint <- proxymix::fit_proxymix(target_joint,
@@ -219,10 +324,12 @@ fit_density_ratio <- function(x, z,
                                        fit_marg@converged)
   # A new point is outside the fitted region when a fitted density there is
   # more than n^2 times lower than at every training row (about 1% of
-  # clean runs flagged; a margin of n flagged 14-19%).
+  # clean runs flagged; a margin of n flagged 14-19%). Both floors are taken
+  # at the observed rows: the reference draws in `marg` are narrower in x
+  # than the data when p_star_scale < 1.
   log_density_floor <- c(
     joint = min(proxymix::dgmm(joint, fit_joint, log = TRUE)),
-    marg  = min(proxymix::dgmm(marg,  fit_marg,  log = TRUE))
+    marg  = min(proxymix::dgmm(joint, fit_marg,  log = TRUE))
   ) - 2 * log(n)
   diagnostics$fit_quality <- fit_quality
   structure(
@@ -237,7 +344,11 @@ fit_density_ratio <- function(x, z,
       ncol_z       = ncol(z),
       diagnostics  = diagnostics,
       fit_quality  = fit_quality,
-      seed         = seed
+      seed         = seed,
+      p_star_scale    = p_star$scale,
+      p_star_center   = p_star$center,
+      p_star_fallback = p_star$fallback,
+      r2_x_given_z    = p_star$r2
     ),
     class = c("density_ratio_fit_proxymix", "density_ratio_fit")
   )
@@ -247,8 +358,9 @@ fit_density_ratio <- function(x, z,
 #'
 #' Applies a `density_ratio_fit` object (from [fit_density_ratio()])
 #' to new `(x, z)` rows and returns the back-door weight
-#' `w(x, z) = p(x) p(z) / p(x, z)`: above 1 where a treatment value is
-#' rarer given `z` than overall. All four backends compute ratios in
+#' `w(x, z) = p*(x) p(z) / p(x, z) = p*(x) / p(x | z)`, with the reference
+#' density `p*` described in [fit_density_ratio()]: above 1 where a
+#' treatment value is rarer given `z` than under `p*`. All four backends compute ratios in
 #' log-space internally for numerical stability; `type` controls the
 #' returned representation.
 #'
@@ -265,7 +377,9 @@ fit_density_ratio <- function(x, z,
 #'
 #' @details Up to kernR 0.13.0 every backend returned the reciprocal,
 #'   `p(x, z) / (p(x) p(z))`; `"log_ratio"` has changed sign and
-#'   `"ratio"` is the reciprocal of its old value.
+#'   `"ratio"` is the reciprocal of its old value. Up to kernR 0.13.0
+#'   the reference density was the marginal of `x`, so ratios also
+#'   change wherever `p_star_scale` is below 1.
 #'
 #'   For a `"proxymix"` fit the log ratio is the difference of the
 #'   two mixture log densities, exact even far outside the training data.
@@ -387,6 +501,11 @@ print.density_ratio_fit <- function(x, ...) {
   cat("  n_train: ", x$n_train, "\n", sep = "")
   cat("  ncol_x:  ", x$ncol_x,  "\n", sep = "")
   cat("  ncol_z:  ", x$ncol_z,  "\n", sep = "")
+  if (!is.null(x$p_star_scale)) {
+    cat("  p* scale: ", formatC(x$p_star_scale, digits = 3, format = "f"),
+        "  (fallback: ", x$p_star_fallback, ";  R^2(x | z): ",
+        formatC(x$r2_x_given_z, digits = 3, format = "f"), ")\n", sep = "")
+  }
   if (identical(x$method, "proxymix")) {
     cat("  components: ", x$n_components,
         "  joint_converged: ", x$diagnostics$joint_converged,

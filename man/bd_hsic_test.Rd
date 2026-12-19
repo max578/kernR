@@ -98,6 +98,11 @@ is supplied, the result additionally carries:
 \item{per_cluster_statistic}{Per-cluster weighted HSIC (stratified
 contributions); \code{NA} for clusters with \verb{< 2} test observations.}
 }
+Every result carries \code{p_star_scale}, \code{p_star_fallback} and
+\code{r2_x_given_z} from the density-ratio fit: the scale of the
+reference density \verb{p*}, the reason it was set to 1 if it was, and
+the \code{R^2} of \code{x} given \code{z} on the training split (see
+\code{\link[=fit_density_ratio]{fit_density_ratio()}}).
 }
 \description{
 Tests the do-null hypothesis H_0: p(y | do(x)) = p*(y) using a

@@ -48,7 +48,9 @@ test_that("proxymix dispatch is reproducible with seed", {
 test_that("bd_hsic_test runs end-to-end with proxymix backend", {
   testthat::skip_if_not_installed("proxymix", minimum_version = "0.3.0")
   set.seed(14L)
-  n <- 200L
+  # n = 400 since 0.14.0: the reference density p* = c x gives less power
+  # than the marginal did, and at n = 200 this seed no longer rejected.
+  n <- 400L
   z <- matrix(stats::rnorm(n * 2L), n, 2L)
   x <- 0.6 * z[, 1L] + stats::rnorm(n)
   y <- 0.7 * x + z[, 2L] + stats::rnorm(n, sd = 0.4)

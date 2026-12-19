@@ -45,13 +45,16 @@ test_that("fit_density_ratio is reproducible under a fixed seed", {
 
 # Weight direction against the closed-form back-door weight -------------------
 
-test_that("each backend recovers log p(x) - log p(x | z) under Gaussian confounding", {
-  # x = 0.8 z + e: p(x) = N(0, 1.64) and p(x | z) = N(0.8 z, 1). The slope
-  # of the estimated log weight on the true one is near 1 in the right
-  # direction; up to kernR 0.13.0 it was near -1 (ranger, xgboost,
+test_that("each backend recovers log p*(x) - log p(x | z) under Gaussian confounding", {
+  # x = 0.8 z + e: p(x) = N(0, 1.64), p(x | z) = N(0.8 z, 1), and p* is the
+  # law of m + c (x - m), N((1 - c) m, 1.64 c^2), with the fit's own c and m.
+  # The slope of the estimated log weight on the true one is near 1 in the
+  # right direction; up to kernR 0.13.0 it was near -1 (ranger, xgboost,
   # proxymix) or near 0 (logistic).
-  true_log_weight <- function(x, z) {
-    stats::dnorm(x, 0, sqrt(1.64), log = TRUE) -
+  true_log_weight <- function(x, z, fit) {
+    scale <- fit$p_star_scale
+    center <- fit$p_star_center[[1L]]
+    stats::dnorm(x, (1 - scale) * center, scale * sqrt(1.64), log = TRUE) -
       stats::dnorm(x, 0.8 * z, 1, log = TRUE)
   }
   backends <- "logistic"
@@ -76,7 +79,7 @@ test_that("each backend recovers log p(x) - log p(x | z) under Gaussian confound
         predict_density_ratio(fit, new_x, new_z, type = "log_ratio")
       )
       unname(stats::coef(stats::lm(estimated ~
-                                     true_log_weight(new_x, new_z)))[2L])
+                                     true_log_weight(new_x, new_z, fit)))[2L])
     }, numeric(1L))
     expect_gt(stats::median(slopes), 0.7, label = method)
     expect_lt(stats::median(slopes), 1.3, label = method)
