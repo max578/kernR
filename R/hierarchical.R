@@ -11,17 +11,25 @@
 #' @param method Character. `"dr-date"` (default), `"dr-dett"`, or `"bd-hsic"`.
 #' @param kernel_y Kernel specification for outcomes.
 #' @param n_permutations Integer. Number of permutations. Default is 500.
-#' @param weight_method Character. How to weight within/between components:
-#'   `"equal"` (default), `"icc"` (variance decomposition), or `"within_only"`.
-#' @param seed Integer or `NULL`.
+#' @param weight_method Character. How to weight the within- and
+#'   between-cluster parts after each is standardised (see Details):
+#'   `"equal"` (default, 0.5 each), `"icc"` (the between part gets the share
+#'   of outcome variance between clusters), or `"within_only"`.
+#' @param seed Integer or `NULL`. Passed to [set.seed()] once, before any
+#'   draw; the RNG kind in use is not changed (the default is
+#'   Mersenne-Twister).
 #' @param verbose Logical.
 #' @param ... Additional arguments passed to the underlying test. Do not
 #'   pass `cross_fit` or `n_folds`: within-cluster sub-tests are always
 #'   fit in-sample, as the top-level within-cluster permutation supplies
 #'   the calibration.
 #'
-#' @return An object of class `"kernel_test_result"` with additional
-#'   `hierarchical` component containing within/between statistics.
+#' @return An object of class `"kernel_test_result"` with an additional
+#'   `hierarchical` list: `n_clusters`; `within_stats` (one per cluster,
+#'   `NA` for skipped or failed clusters); `within_stat` and `within_null`
+#'   (the size-weighted average and its permutation draws); `between_stat`
+#'   and `between_null` (the between-cluster HSIC and its draws, `NA` when
+#'   the part is dropped); `between_dropped`; `weight_method`.
 #'
 #' @details
 #' For clustered data (e.g., patients within hospitals, plots within
@@ -29,14 +37,31 @@
 #' observations within the same cluster are not independent.
 #'
 #' This function decomposes the test into:
-#' - **Within-cluster**: Average of within-cluster test statistics
-#'   (tests for treatment effects within each cluster).
-#' - **Between-cluster**: Test on cluster-level mean embeddings
-#'   (tests for treatment effects across clusters).
+#' - **Within-cluster**: size-weighted average of the within-cluster test
+#'   statistics (treatment effects within each cluster). Its null permutes
+#'   treatment within clusters.
+#' - **Between-cluster**: biased HSIC between the cluster-mean treatment
+#'   (Gaussian kernel, median-heuristic bandwidth) and the cluster mean
+#'   embeddings of the outcome (treatment effects across clusters). It
+#'   serves binary and continuous treatments alike. Its null permutes the
+#'   cluster-mean treatments across clusters.
 #'
-#' The combined statistic is a weighted sum, with weights determined
-#' by `weight_method`. Permutation is performed within clusters to
-#' preserve the hierarchical structure.
+#' Each permutation draw permutes treatment within clusters and,
+#' independently, the cluster-mean treatments across clusters. Each part is
+#' centred and scaled by the mean and standard deviation of its observed
+#' value pooled with its draws; the combined statistic is their weighted
+#' sum, with weights from `weight_method`. The RNG is used for the
+#' within-cluster draws first and the between-cluster draws second.
+#'
+#' The test is valid for the null hypothesis of no treatment effect at
+#' either level when clusters are exchangeable with respect to treatment
+#' assignment (cluster-randomised designs, or no cluster-level
+#' confounding). Cluster-level covariates are not adjusted for. With fewer
+#' than 5 clusters the between-cluster part has at most 24 distinct
+#' permutations; it is then dropped with a warning and the p-value uses the
+#' within-cluster part only. A within-cluster sub-test that fails inside a
+#' permutation draw leaves that cluster out of the draw's average, and a
+#' warning reports how many sub-tests and draws were affected.
 #'
 #' @examples
 #' \donttest{
@@ -183,25 +208,31 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
     }
   }
 
-  # Between-cluster treatment: majority treatment per cluster
-  cluster_treatment <- tapply(as.integer(treatment), cluster_id, function(tt) {
-    as.integer(mean(tt) > 0.5)
-  })
-
-  # Between-cluster MMD
-  idx_t1 <- which(cluster_treatment == 1)
-  idx_t0 <- which(cluster_treatment == 0)
-
-  if (length(idx_t1) >= 2 && length(idx_t0) >= 2) {
-    Kxx <- K_between[idx_t1, idx_t1, drop = FALSE]
-    Kyy <- K_between[idx_t0, idx_t0, drop = FALSE]
-    Kxy <- K_between[idx_t1, idx_t0, drop = FALSE]
-    between_stat <- mmd2_unbiased_cpp(Kxx, Kyy, Kxy)
+  # Between-cluster statistic: HSIC between the cluster-mean treatment and
+  # the cluster mean embeddings of y, for any treatment type. Clusters are
+  # in level order, as in K_between.
+  between_dropped <- n_clust < 5L
+  if (between_dropped) {
+    if (n_eligible == 0L) {
+      stop(sprintf(paste0(
+        "With %d clusters the between-cluster part is not used and no ",
+        "cluster met the minimum size (%d) for the within-cluster part: ",
+        "nothing to test."), n_clust, min_cluster_n), call. = FALSE)
+    }
+    warning(warningCondition(sprintf(paste0(
+      "Only %d clusters: the between-cluster part has at most %d distinct ",
+      "permutations and is dropped; the p-value uses the within-cluster ",
+      "part only. It needs at least 5 clusters."), n_clust,
+      factorial(n_clust)), class = "kernR_between_dropped"))
+    between_stat <- NA_real_
   } else {
-    between_stat <- 0
+    tbar <- matrix(as.numeric(tapply(as.numeric(treatment), cluster_id, mean)))
+    K_t <- kernel_matrix(tbar,
+      kernel = resolve_bandwidth(kernel_spec(), tbar))
+    between_stat <- hsic_stat_cpp(K_t, K_between)
   }
 
-  # Combine within and between
+  # Within-cluster part: size-weighted average of the cluster statistics
   valid_within <- !is.na(within_stats)
   avg_within <- if (sum(valid_within) > 0) {
     weighted.mean(within_stats[valid_within], within_n[valid_within])
@@ -209,20 +240,10 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
     0
   }
 
-  combined_stat <- switch(weight_method,
-    equal = 0.5 * avg_within + 0.5 * between_stat,
-    icc = {
-      # ICC-like: fraction of variance between clusters
-      var_between <- var(tapply(y[, 1], cluster_id, mean))
-      var_total <- var(y[, 1])
-      icc <- max(0, min(1, var_between / (var_total + 1e-10)))
-      icc * between_stat + (1 - icc) * avg_within
-    },
-    within_only = avg_within
-  )
-
-  # Permutation: permute treatment within clusters
-  null_dist <- numeric(n_permutations)
+  # Within-cluster null: permute treatment within clusters
+  within_null <- numeric(n_permutations)
+  n_perm_failed <- 0L
+  n_draws_failed <- 0L
   for (p in seq_len(n_permutations)) {
     t_perm <- treatment
     for (j in seq_along(clusters)) {
@@ -270,37 +291,61 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
       )
     }
 
-    perm_avg <- if (sum(!is.na(perm_within)) > 0) {
+    # A cluster that ran in the observed data but failed here is counted
+    failed_here <- sum(is.na(perm_within) & valid_within)
+    n_perm_failed <- n_perm_failed + failed_here
+    n_draws_failed <- n_draws_failed + (failed_here > 0L)
+
+    within_null[p] <- if (sum(!is.na(perm_within)) > 0) {
       weighted.mean(perm_within[!is.na(perm_within)],
         within_n[!is.na(perm_within)])
     } else {
       0
     }
+  }
 
-    # Between
-    perm_ct <- tapply(as.integer(t_perm), cluster_id, function(tt) {
-      as.integer(mean(tt) > 0.5)
-    })
-    p_t1 <- which(perm_ct == 1)
-    p_t0 <- which(perm_ct == 0)
-    if (length(p_t1) >= 2 && length(p_t0) >= 2) {
-      p_between <- mmd2_unbiased_cpp(
-        K_between[p_t1, p_t1, drop = FALSE],
-        K_between[p_t0, p_t0, drop = FALSE],
-        K_between[p_t1, p_t0, drop = FALSE]
-      )
-    } else {
-      p_between <- 0
+  if (n_perm_failed > 0L) {
+    warning(warningCondition(sprintf(paste0(
+      "%d within-cluster %s sub-tests failed in %d of %d permutation draws ",
+      "(%.1f%%); each failed cluster was left out of that draw's ",
+      "size-weighted average."), n_perm_failed, method, n_draws_failed,
+      n_permutations, 100 * n_draws_failed / n_permutations),
+      class = "kernR_within_failed_permutations"))
+  }
+
+  # Between-cluster null: permute the cluster-mean treatments across
+  # clusters, independently of the within-cluster draws
+  between_null <- rep(NA_real_, n_permutations)
+  if (!between_dropped) {
+    for (p in seq_len(n_permutations)) {
+      pi_p <- sample.int(n_clust)
+      between_null[p] <- hsic_stat_cpp(K_t[pi_p, pi_p, drop = FALSE],
+        K_between)
     }
+  }
 
-    null_dist[p] <- switch(weight_method,
-      equal = 0.5 * perm_avg + 0.5 * p_between,
-      icc = {
-        icc <- max(0, min(1, var_between / (var_total + 1e-10)))
-        icc * p_between + (1 - icc) * perm_avg
-      },
-      within_only = perm_avg
-    )
+  # Combine: each part centred and scaled by its observed value pooled
+  # with its draws, so that neither part decides through its scale alone
+  w_between <- if (between_dropped) 0 else switch(weight_method,
+    equal = 0.5,
+    icc = {
+      # ICC-like: fraction of variance between clusters
+      var_between <- var(tapply(y[, 1], cluster_id, mean))
+      var_total <- var(y[, 1])
+      max(0, min(1, var_between / (var_total + 1e-10)))
+    },
+    within_only = 0
+  )
+  if (w_between == 0) {
+    combined_stat <- avg_within
+    null_dist <- within_null
+  } else {
+    z_within <- .standardise_part(avg_within, within_null)
+    z_between <- .standardise_part(between_stat, between_null)
+    combined_stat <- (1 - w_between) * z_within$obs +
+      w_between * z_between$obs
+    null_dist <- (1 - w_between) * z_within$draws +
+      w_between * z_between$draws
   }
 
   p_value <- (1 + sum(null_dist >= combined_stat)) / (1 + n_permutations)
@@ -321,10 +366,35 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
       hierarchical = list(
         n_clusters = n_clust,
         within_stats = within_stats,
+        within_stat = avg_within,
+        within_null = within_null,
         between_stat = between_stat,
+        between_null = between_null,
+        between_dropped = between_dropped,
         weight_method = weight_method
       )
     ),
     class = "kernel_test_result"
   )
+}
+
+#' Centre and scale one part of the hierarchical statistic
+#'
+#' Uses the mean and standard deviation of the observed value pooled with
+#' its permutation draws. The map is the same for all values and does not
+#' depend on which one is observed, so the permutation p-value stays valid.
+#' A part with no spread carries no information and maps to 0.
+#'
+#' @param obs Observed value.
+#' @param draws Permutation draws.
+#' @return List with `obs` and `draws` on the standardised scale.
+#' @noRd
+.standardise_part <- function(obs, draws) {
+  pooled <- c(obs, draws)
+  s <- if (length(pooled) > 1L) stats::sd(pooled) else 0
+  if (s == 0) {
+    return(list(obs = 0, draws = rep(0, length(draws))))
+  }
+  m <- mean(pooled)
+  list(obs = (obs - m) / s, draws = (draws - m) / s)
 }

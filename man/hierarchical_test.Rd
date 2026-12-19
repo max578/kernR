@@ -33,10 +33,14 @@ hierarchical_test(
 
 \item{n_permutations}{Integer. Number of permutations. Default is 500.}
 
-\item{weight_method}{Character. How to weight within/between components:
-\code{"equal"} (default), \code{"icc"} (variance decomposition), or \code{"within_only"}.}
+\item{weight_method}{Character. How to weight the within- and
+between-cluster parts after each is standardised (see Details):
+\code{"equal"} (default, 0.5 each), \code{"icc"} (the between part gets the share
+of outcome variance between clusters), or \code{"within_only"}.}
 
-\item{seed}{Integer or \code{NULL}.}
+\item{seed}{Integer or \code{NULL}. Passed to \code{\link[=set.seed]{set.seed()}} once, before any
+draw; the RNG kind in use is not changed (the default is
+Mersenne-Twister).}
 
 \item{verbose}{Logical.}
 
@@ -46,8 +50,12 @@ fit in-sample, as the top-level within-cluster permutation supplies
 the calibration.}
 }
 \value{
-An object of class \code{"kernel_test_result"} with additional
-\code{hierarchical} component containing within/between statistics.
+An object of class \code{"kernel_test_result"} with an additional
+\code{hierarchical} list: \code{n_clusters}; \code{within_stats} (one per cluster,
+\code{NA} for skipped or failed clusters); \code{within_stat} and \code{within_null}
+(the size-weighted average and its permutation draws); \code{between_stat}
+and \code{between_null} (the between-cluster HSIC and its draws, \code{NA} when
+the part is dropped); \code{between_dropped}; \code{weight_method}.
 }
 \description{
 Extends bd-HSIC and DR-DATE/DR-DETT to hierarchical (nested/clustered)
@@ -61,15 +69,32 @@ observations within the same cluster are not independent.
 
 This function decomposes the test into:
 \itemize{
-\item \strong{Within-cluster}: Average of within-cluster test statistics
-(tests for treatment effects within each cluster).
-\item \strong{Between-cluster}: Test on cluster-level mean embeddings
-(tests for treatment effects across clusters).
+\item \strong{Within-cluster}: size-weighted average of the within-cluster test
+statistics (treatment effects within each cluster). Its null permutes
+treatment within clusters.
+\item \strong{Between-cluster}: biased HSIC between the cluster-mean treatment
+(Gaussian kernel, median-heuristic bandwidth) and the cluster mean
+embeddings of the outcome (treatment effects across clusters). It
+serves binary and continuous treatments alike. Its null permutes the
+cluster-mean treatments across clusters.
 }
 
-The combined statistic is a weighted sum, with weights determined
-by \code{weight_method}. Permutation is performed within clusters to
-preserve the hierarchical structure.
+Each permutation draw permutes treatment within clusters and,
+independently, the cluster-mean treatments across clusters. Each part is
+centred and scaled by the mean and standard deviation of its observed
+value pooled with its draws; the combined statistic is their weighted
+sum, with weights from \code{weight_method}. The RNG is used for the
+within-cluster draws first and the between-cluster draws second.
+
+The test is valid for the null hypothesis of no treatment effect at
+either level when clusters are exchangeable with respect to treatment
+assignment (cluster-randomised designs, or no cluster-level
+confounding). Cluster-level covariates are not adjusted for. With fewer
+than 5 clusters the between-cluster part has at most 24 distinct
+permutations; it is then dropped with a warning and the p-value uses the
+within-cluster part only. A within-cluster sub-test that fails inside a
+permutation draw leaves that cluster out of the draw's average, and a
+warning reports how many sub-tests and draws were affected.
 }
 \examples{
 \donttest{
