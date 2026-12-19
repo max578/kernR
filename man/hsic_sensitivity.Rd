@@ -207,7 +207,11 @@ exact at every \code{n}: the p-value
 even when \code{H_0} holds; a warning of class
 \code{kernR_sensitivity_dependent_inputs} is given when the Spearman
 correlation of any pair of inputs exceeds the two-sided 5\%
-Bonferroni critical value over all pairs.
+Bonferroni critical value over all pairs. Choose \code{design} from
+how the inputs were drawn, not from the warning: in 200 simulated
+data sets at \code{n = 100} with pairwise input correlation 0.1, the
+test rejected a true \code{H_0} in 12.5\% at the 5\% level, and the
+warning fired in 26\% of them.
 \item \code{design = "dependent"} (correlated inputs, posterior
 ensembles): column \code{j} is permuted within \code{n_clusters_cp}
 k-means bins of \verb{X_\{~j\}}, after the conditional permutation test

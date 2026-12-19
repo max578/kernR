@@ -83,7 +83,11 @@
 #'     even when `H_0` holds; a warning of class
 #'     `kernR_sensitivity_dependent_inputs` is given when the Spearman
 #'     correlation of any pair of inputs exceeds the two-sided 5%
-#'     Bonferroni critical value over all pairs.
+#'     Bonferroni critical value over all pairs. Choose `design` from
+#'     how the inputs were drawn, not from the warning: in 200 simulated
+#'     data sets at `n = 100` with pairwise input correlation 0.1, the
+#'     test rejected a true `H_0` in 12.5% at the 5% level, and the
+#'     warning fired in 26% of them.
 #'   \item `design = "dependent"` (correlated inputs, posterior
 #'     ensembles): column `j` is permuted within `n_clusters_cp`
 #'     k-means bins of `X_{~j}`, after the conditional permutation test
