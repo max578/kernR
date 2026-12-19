@@ -66,8 +66,9 @@ print.hsic_sensitivity <- function(x, digits = 3L, ...) {
           "?hsic_sensitivity Details.\n", sep = "")
     }
     if (identical(x$total_order_test, "cond_perm")) {
-      cat("  min_p_total = conditional-permutation p-value for ",
-          "H_0: X_j _||_ Y | X_{~j} (", x$n_permutations,
+      cat("  min_p_total = total-effect p-value for ",
+          "H_0: Y _||_ X_j | X_{~j} (", x$total_order_null, " null for ",
+          x$design, " inputs, ", x$n_permutations,
           " permutations, ", x$p_adjust, "-adjusted across grid).\n",
           sep = "")
     }
