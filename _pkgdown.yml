@@ -37,9 +37,10 @@ reference:
   - numeric_score
 
 - title: Causal association (bd-HSIC)
-  desc: Backdoor-adjusted HSIC for testing causal association after confounder adjustment.
+  desc: Backdoor-adjusted HSIC for testing causal association after confounder adjustment, and the conditional HSIC test of no effect given the confounders.
   contents:
   - bd_hsic_test
+  - conditional_hsic_test
 
 - title: Mechanism-consistency test
   desc: Mechanism-consistency testing against a calibrated process model, with grounding labelled per the Independent Oracle Principle.
