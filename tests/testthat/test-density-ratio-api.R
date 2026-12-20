@@ -46,11 +46,7 @@ test_that("fit_density_ratio is reproducible under a fixed seed", {
 # Weight direction against the closed-form back-door weight -------------------
 
 test_that("each backend recovers log p*(x) - log p(x | z) under Gaussian confounding", {
-  # x = 0.8 z + e: p(x) = N(0, 1.64), p(x | z) = N(0.8 z, 1), and p* is the
-  # law of m + c (x - m), N((1 - c) m, 1.64 c^2), with the fit's own c and m.
-  # The slope of the estimated log weight on the true one is near 1 in the
-  # right direction; up to kernR 0.13.0 it was near -1 (ranger, xgboost,
-  # proxymix) or near 0 (logistic).
+  # p(x) = N(0, 1.64), p(x | z) = N(0.8 z, 1), p* = N((1 - c) m, 1.64 c^2)
   true_log_weight <- function(x, z, fit) {
     scale <- fit$p_star_scale
     center <- fit$p_star_center[[1L]]

@@ -1,9 +1,7 @@
 # Total-effect test of hsic_sensitivity(): statistic, permutation null of
 # column j, design argument, and the warning on dependent inputs.
 
-# RBF Gram matrix with the median heuristic, from the documented definitions:
-# k(x, x') = exp(-|x - x'|^2 / (2 h^2)), h^2 = upper median of the positive
-# squared distances.
+# h^2 = upper median of the positive squared distances (documented median rule)
 rbf_gram_oracle <- function(x) {
   d2 <- as.matrix(stats::dist(as.matrix(x)))^2
   v <- d2[upper.tri(d2)]

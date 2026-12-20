@@ -1,7 +1,4 @@
-# test-density-ratio-pstar.R -- the reference density p* = law of m + c (x - m)
-# of Hu, Sejdinovic & Evans (2024, section 3.2.2). Oracles: the regression R^2
-# from lm(), Proposition 3's c = sqrt(1 - 2 R^2), a Monte Carlo second moment,
-# and the closed-form log weight of a Gaussian design.
+# p* = law of m + c (x - m), Hu, Sejdinovic and Evans (2024, section 3.2.2)
 
 gaussian_design <- function(n, rho) {
   z <- matrix(stats::rnorm(n * 2L), n, 2L)

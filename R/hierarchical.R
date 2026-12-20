@@ -123,12 +123,8 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
 
   kernel_y <- resolve_bandwidth(kernel_y, y)
 
-  # Within-cluster statistics. Sub-tests run in-sample (cross_fit = FALSE);
-  # the top-level within-cluster permutation supplies the calibration.
-  # Sub-tests need at least 30 observations per cluster (the standalone
-  # `dr_*_test` minimum, also used for bd-hsic); smaller clusters are
-  # skipped, not silently zeroed. `within_stats` stays NA for skipped or
-  # failed clusters so they are excluded from the within-cluster average.
+  # Sub-tests run in-sample; the top-level permutation calibrates them.
+  # Skipped or failed clusters keep NA and drop out of the average.
   min_cluster_n <- 30L
   within_stats <- rep(NA_real_, n_clust)
   within_n <- integer(n_clust)
@@ -217,9 +213,7 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
     }
   }
 
-  # Between-cluster statistic: HSIC between the cluster-mean treatment and
-  # the cluster mean embeddings of y, for any treatment type. Clusters are
-  # in level order, as in K_between.
+  # clusters in level order, as in K_between
   between_dropped <- n_clust < 5L
   if (between_dropped) {
     if (n_eligible == 0L) {

@@ -1,6 +1,4 @@
-# hierarchical_test(): between-cluster part (D4) and the 0.5 split and
-# silent failures (D8). Every expected value below is computed here from
-# its definition, not from the package's own helpers.
+# Expected values are computed from their definitions, not the package's helpers.
 
 # Clustered data: K clusters of m, cluster share p_j, cluster effect u_j,
 # between-cluster effect beta (tbar_j - 0.5), no within-cluster effect.
