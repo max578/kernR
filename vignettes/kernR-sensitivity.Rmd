@@ -10,7 +10,7 @@ vignette: >
 <!-- Render time: ~21 s under rmarkdown::render(); macOS aarch64, R 4.5.2,
      one core. Five sensitivity scans on designs of 400 to 600 rows, two of
      them with total-order indices and one with a 100-draw pair bootstrap;
-     the 600-row first-order scan and the conditional-permutation null
+     the 600-row first-order scan and the total-effect permutation null
      dominate. -->
 
 ```{r setup, include = FALSE}
@@ -78,8 +78,8 @@ T_j^{\mathrm{HSIC}}
 which measures the contribution of $X_j$ directly plus through every
 interaction it takes part in. `total_order_ci = TRUE` attaches a
 pair-bootstrap percentile interval to each total-order index, and
-`total_order_test = "cond_perm"` attaches a conditional-permutation
-significance test to it. `lhs_design()` builds the design; `plot()` and
+`total_order_test = "cond_perm"` tests whether each input affects the
+output at all, alone or through interactions, by permuting that input. `lhs_design()` builds the design; `plot()` and
 `as.data.frame()` render the result.
 
 ## Do
@@ -297,10 +297,10 @@ approximately $1 / (1 + B)$ regardless. The field was removed.
 
 ### The properly calibrated significance test
 
-The replacement tests $H_0$: $X_j$ is independent of $Y$ given
-$X_{\sim j}$, by clustering the design on similarity in $X_{\sim j}$,
-permuting the output within each cluster, and recomputing $T_j$ on every
-permuted design.
+The replacement tests $H_0$: $Y$ does not depend on $X_j$ once
+$X_{\sim j}$ is known. It compares $\mathrm{HSIC}(X_j, (X_{\sim j}, Y))$
+with its values when the $X_j$ column is permuted, which is exact for
+inputs drawn independently, as they are here.
 
 ```{r cond-perm-test}
 fit_cp <- hsic_sensitivity(
@@ -316,9 +316,9 @@ cp_df <- as.data.frame(fit_cp)[, c(
 knitr::kable(
   cp_df, digits = c(0L, 0L, 3L, 4L), row.names = FALSE,
   col.names = c("Parameter", "Output", "Total-order T",
-                "Conditional-permutation p-value"),
+                "Total-effect p-value"),
   caption = paste0(
-    "Conditional-permutation test of the total-order index on the ",
+    "Total-effect test of each input on the ",
     "near-additive design, ", fit_cp$n_permutations, " permutations."
   )
 )
@@ -379,14 +379,14 @@ The pair-bootstrap interval on the near-additive design puts the
 total-order index for `x1` between
 `r signif(ci_df$ci_total_order_lower[ci_df$parameter == "x1"], 3)` and
 `r signif(ci_df$ci_total_order_upper[ci_df$parameter == "x1"], 3)`, an
-interval on the magnitude and not a test. The conditional-permutation
-test supplies the verdict the interval cannot: on this additive design
-the two total-order p-values are
+interval on the magnitude and not a test. The total-effect test
+supplies the verdict the interval cannot: on this additive design the two
+p-values are
 `r signif(cp_df$p_value_total_order[cp_df$parameter == "x1"], 3)` and
 `r signif(cp_df$p_value_total_order[cp_df$parameter == "x2"], 3)`, so
-neither total-order index survives its own null. That is the expected
-answer where there is no interaction to find, and it agrees with the
-small `T` minus `S` gap in the table above.
+both inputs change the output. The test detects a total effect, not an
+interaction. Interaction stays a reading of the `T` minus `S` gap, which
+is small here.
 
 ## Limits
 
@@ -400,9 +400,9 @@ the unit interval, and typically agree on ranking when only mean effects
 are present, so the disagreement rather than the agreement is what
 carries information. The quantity `T` minus `S` is an uncalibrated
 contrast, not a variance-budget identity, and is not zero on an additive
-model, because the two indices are built from different normalisers; the
-conditional-permutation test is the calibrated statement about the same
-question. The Sobol comparison in this vignette is stated as code and a
+model, because the two indices are built from different normalisers. The
+total-effect test is calibrated, but it answers whether an input matters
+at all, not whether it interacts. The Sobol comparison in this vignette is stated as code and a
 claim about the direction of the result; it is not run here, and a reader
 who needs the numbers should run it. Finally, every p-value here is a
 permutation p-value bounded below by `1 / (n_permutations + 1)`.
@@ -421,7 +421,7 @@ significance verdict on the first-order indices is also wanted.
 matrices on each $X_{\sim j}$ plus order $p q n^2$ for the HSIC
 evaluations, similar in scale to first-order. The pair bootstrap
 multiplies that by `n_bootstrap`, which defaults to 200, and the
-conditional-permutation test multiplies it by the permutation count, so
+total-effect test multiplies it by the permutation count, so
 both should be budgeted for.
 
 **Nystrom acceleration for total-order** is deliberately not exposed.
@@ -453,7 +453,7 @@ the HSIC statistic these indices normalise.
 Seed `1` for the simulator noise, `seed = 11L` for the Latin-hypercube
 design and the first-order permutation null, `42` for the
 pure-interaction design, and `seed` values `1`, `7` and `21` for the
-additive design, the pair bootstrap and the conditional-permutation test.
+additive design, the pair bootstrap and the total-effect test.
 Package versions follow.
 
 ```{r session-info}

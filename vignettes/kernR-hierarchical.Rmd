@@ -44,15 +44,21 @@ what the same machinery says when the treatment does nothing at all.
 `hierarchical_test()` runs any of the package's causal tests on data with
 a known grouping, and does two things a flat test does not. It
 *decomposes* the statistic into a within-cluster part -- the test run
-inside each cluster and averaged -- and a between-cluster part, computed
-on the cluster-level summaries; and it builds the permutation null by
-shuffling *within* clusters only, so cluster-level variation stays in the
-null instead of being counted as signal.
+inside each cluster, averaged with weights proportional to cluster size --
+and a between-cluster part, the HSIC between the cluster-mean treatment
+and the cluster-mean embedding of the outcome. It builds the null of the
+within part by shuffling treatment *within* clusters, so cluster-level
+variation stays in the null instead of being counted as signal, and the
+null of the between part by shuffling the cluster-mean treatments across
+clusters.
 
-The two parts are combined according to `weight_method`. `"equal"` gives
-the within and between components the same weight; `"icc"` weights them
-by the intraclass correlation estimated from the data, moving weight to
-the between component when the clusters genuinely differ; `"within_only"`
+Each part is put on a common scale by centring and scaling it with the
+mean and standard deviation of its permutation draws, and the two are
+combined according to `weight_method`. `"equal"` gives
+the within and between components the same weight; `"icc"` gives the
+between component the share of treatment variance that lies between
+clusters, so it counts when whole farms differ in treatment and little
+when treatment is assigned within farms; `"within_only"`
 discards the between component, which is the conservative choice when
 cluster-level comparisons are not credible. `method` selects the test
 that runs inside the decomposition, here `"dr-date"`, the doubly robust
@@ -61,7 +67,9 @@ changes the spread and not the mean*.
 
 The result is a `kernel_test_result` with an extra `hierarchical`
 element carrying `within_stats` (one statistic per cluster),
-`between_stat`, `n_clusters` and the `weight_method` used.
+`within_stat` and `between_stat` (the two parts on their own scales),
+their permutation draws `within_null` and `between_null`, `n_clusters`
+and the `weight_method` used.
 
 ## Do
 
@@ -125,7 +133,7 @@ weight_tab <- data.frame(
   weight_method = c("equal", "icc", "within_only"),
   behaviour = c(
     "within and between weighted alike",
-    "weighted by the estimated intraclass correlation",
+    "between part weighted by the treatment-variance share",
     "between component discarded"
   ),
   statistic = c(fit_equal$statistic, fit_icc$statistic,
@@ -161,7 +169,7 @@ fit_null$p_value
 
 ### The figure: where the signal sits
 
-```{r fig-decomposition, eval = has_ggplot2, fig.cap = "Per-farm within-cluster DR-DATE statistic for the trial with a real treatment effect (points), against the single between-cluster statistic (dashed line) and the mean of the within-cluster statistics (solid line). The spread across farms is what the combined statistic averages over, and what a flat test would silently mix with the between-farm contrast."}
+```{r fig-decomposition, eval = has_ggplot2, fig.cap = "Per-farm within-cluster DR-DATE statistic for the trial with a real treatment effect (points) and their mean (solid line). The spread across farms is what the within-cluster part averages over, and what a flat test would silently mix with the between-farm contrast."}
 within_df <- data.frame(
   farm = seq_along(fit_icc$hierarchical$within_stats),
   statistic = fit_icc$hierarchical$within_stats
@@ -171,17 +179,9 @@ ggplot2::ggplot(within_df, ggplot2::aes(x = farm, y = statistic)) +
   ggplot2::geom_hline(
     yintercept = within_mean, colour = "#21918c", linewidth = 0.9
   ) +
-  ggplot2::geom_hline(
-    yintercept = between, colour = "#FDE725", linewidth = 0.9,
-    linetype = "dashed"
-  ) +
   ggplot2::annotate(
     "text", x = 1, y = within_mean, label = "within-cluster mean",
     hjust = 0, vjust = -0.7, colour = "#21918c"
-  ) +
-  ggplot2::annotate(
-    "text", x = 1, y = between, label = "between-cluster statistic",
-    hjust = 0, vjust = -0.7, colour = "#B8A400"
   ) +
   ggplot2::labs(
     x = "farm", y = "DR-DATE statistic (unitless)",
@@ -197,14 +197,15 @@ cat("ggplot2 is not installed on this build, so the decomposition figure",
 
 ## Read
 
-On the trial with a real effect, the intraclass-correlation weighting
-returns a combined statistic of `r signif(fit_icc$statistic, 3)` with a
-p-value of `r round(fit_icc$p_value, 3)` against a
-`r fit_icc$n_permutations`-draw within-cluster null. The decomposition
-says where that comes from: the mean within-farm statistic is
-`r signif(within_mean, 3)` and the between-farm statistic is
+On the trial with a real effect, the `"icc"` weighting
+returns a combined statistic of `r signif(fit_icc$statistic, 3)`, on the
+standardised scale, with a p-value of `r round(fit_icc$p_value, 3)`
+against `r fit_icc$n_permutations` permutation draws. The decomposition
+says where that comes from: the mean within-farm DR-DATE statistic is
+`r signif(within_mean, 3)` and the between-farm HSIC is
 `r signif(between, 3)`, across `r fit_icc$hierarchical$n_clusters`
-clusters. The figure shows the within-farm statistics are not
+clusters. The two are on different scales, which is why they are
+standardised before they are combined. The figure shows the within-farm statistics are not
 interchangeable -- they range from
 `r signif(min(within_df$statistic, na.rm = TRUE), 3)` to
 `r signif(max(within_df$statistic, na.rm = TRUE), 3)` -- so the combined
@@ -213,7 +214,7 @@ registers, not a single well-determined quantity.
 
 The three weighting conventions give statistics of
 `r signif(fit_equal$statistic, 3)` (equal),
-`r signif(fit_icc$statistic, 3)` (intraclass correlation) and
+`r signif(fit_icc$statistic, 3)` (treatment-variance share) and
 `r signif(fit_within$statistic, 3)` (within only). They are not the same
 number and are not meant to be: each is a different summary of the same
 decomposition, and the choice belongs to the analyst before the data are
@@ -230,16 +231,18 @@ This is a synthetic trial, with balanced clusters of exactly thirty plots
 and a single level of nesting. Real designs are unbalanced and often
 nested more deeply, and `hierarchical_test()` takes one `cluster_id`
 vector, so a plots-in-paddocks-in-farms design has to be collapsed to the
-level the analyst is willing to call exchangeable. The decomposition
-reports the two components on the raw statistic scale and does not
-weight the within-cluster statistics by cluster size, so an unbalanced
-design should be summarised with care. A single null run cannot
+level the analyst is willing to call exchangeable. The within-cluster
+part weights each cluster by its size, so in an unbalanced design the
+largest farms dominate it, and clusters with fewer than 30 rows are left
+out of it. The combined null is exact when the two parts are independent
+under the null, which holds approximately when farms differ by a shift in
+yield and their within-farm noise is alike. A single null run cannot
 demonstrate a type-I error rate; the null trial above shows one draw, not
 a calibration study, and a claim about false-positive control would need
 a repeated-sampling experiment this vignette does not run. The
-intraclass correlation used by `weight_method = "icc"` is estimated from
-the same data as the statistic, so its weight carries the noise of that
-estimate.
+treatment-variance share used by `weight_method = "icc"` is estimated
+from the same data as the statistic, so its weight carries the noise of
+that estimate.
 
 ## What to read next
 
