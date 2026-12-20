@@ -93,7 +93,8 @@ if (length(missing_backends) > 0L) {
 ### A confounded design
 
 A synthetic design of 200 observations: a two-column Gaussian confounder,
-a treatment that is a linear-Gaussian function of its first column, and
+a treatment that is a linear-Gaussian function of its first column
+($R^2$ about 0.3), and
 an outcome carrying a genuine causal effect of 0.7 per unit of treatment
 plus a confounded path through the second column.
 
@@ -101,7 +102,7 @@ plus a confounded path through the second column.
 set.seed(2026L)
 n_obs <- 200L
 z_conf <- matrix(rnorm(n_obs * 2L), n_obs, 2L)
-x_treat <- z_conf[, 1L] + rnorm(n_obs, sd = 0.5)
+x_treat <- 0.65 * z_conf[, 1L] + rnorm(n_obs)
 y_out <- 0.7 * x_treat + z_conf[, 2L] + rnorm(n_obs, sd = 0.4)
 ```
 
@@ -180,11 +181,13 @@ cat("ggplot2 is not installed on this build, so the weight-distribution",
 
 ### The causal test under each backend
 
-Any backend whose weights collapse makes `bd_hsic_test()` raise its
-effective-sample-size warning. The runner below captures those messages
-instead of letting them print as conditions, so that they can be quoted
-where the prose reads them and the vignette still renders without
-warnings.
+When a backend's weights cannot carry the test, `bd_hsic_test()` warns
+and marks the result as an abstention: when their effective sample size
+collapses, or when their upper tail is too heavy for the weighted
+statistic to have a finite variance. The runner below captures those
+messages instead of letting them print as conditions, so that they can
+be quoted where the prose reads them and the vignette still renders
+without warnings.
 
 ```{r bdhsic-runs}
 gate_messages <- character(0)
@@ -195,7 +198,10 @@ run_bd <- function(method) {
       n_permutations = 199L, seed = 1L
     ),
     warning = function(w) {
-      gate_messages[[method]] <<- conditionMessage(w)
+      if (startsWith(conditionMessage(w), "bd_hsic_test()")) {
+        gate_messages[[method]] <<- paste(c(gate_messages[method][!is.na(
+          gate_messages[method])], conditionMessage(w)), collapse = " ")
+      }
       invokeRestart("muffleWarning")
     }
   )
@@ -209,14 +215,15 @@ bd_tab <- do.call(rbind, lapply(names(bd_fits), function(nm) {
   f1 <- bd_fits[[nm]]
   data.frame(
     backend = nm, statistic = f1$statistic, p_value = f1$p_value,
-    ess = f1$ess, abstained = is_kernR_abstention(f1),
+    ess = f1$ess, tail_k = f1$weight_tail_k,
+    abstained = is_kernR_abstention(f1),
     stringsAsFactors = FALSE
   )
 }))
 knitr::kable(
-  bd_tab, digits = c(0L, 4L, 4L, 1L, 0L), row.names = FALSE,
+  bd_tab, digits = c(0L, 4L, 4L, 1L, 2L, 0L), row.names = FALSE,
   col.names = c("Backend", "Statistic", "p-value", "ESS on the test split",
-                "Declined"),
+                "Tail k", "Declined"),
   caption = paste0(
     "bd-HSIC on the same design under each available backend, ",
     bd_fits[[1L]]$n_permutations, " cluster permutations."
@@ -226,8 +233,8 @@ knitr::kable(
 
 ## Read
 
-The backend choice changes the answer on this design, which is the most
-useful thing this comparison has to report. The weights come out very
+The backend choice decides whether the test answers on this design, which
+is the most useful thing this comparison has to report. The weights come out very
 differently: the effective sample size runs from
 `r round(min(weight_tab$ess), 1)` to `r round(max(weight_tab$ess), 1)`
 out of `r n_obs` observations,
@@ -241,41 +248,42 @@ a tight cloud around the unit weight, and
 `r weight_tab$backend[which.min(weight_tab$ess)]` a cloud spanning
 orders of magnitude.
 
-Those weights carry through to the verdict. The
-`r nrow(bd_tab)` backends return p-values of
+The linear $R^2$ of the treatment on the confounders is
+`r round(bd_fits[[1L]]$r2_x_given_z, 2)` on the training split. The
+`ranger` and `xgboost` backends weight against the marginal law of the
+treatment, and those weights have infinite variance once $R^2$ reaches
+0.25. The `logistic` and `proxymix` backends weight against a narrower
+reference law that keeps the variance finite up to 0.5. Of the
+`r nrow(bd_tab)` backends, `r sum(!bd_tab$abstained)` returned a verdict
+(`r paste(bd_tab$backend[!bd_tab$abstained], collapse = ", ")`) and
+`r sum(bd_tab$abstained)` declined
+(`r paste(bd_tab$backend[bd_tab$abstained], collapse = ", ")`).
+Their messages give the reason in each case:
+
+```{r gate-messages, echo = FALSE, results = "asis"}
+cat(paste0("> **", names(gate_messages), "**: ", gate_messages, "\n\n"),
+    sep = "")
+```
+
+A declined result still carries a p-value, shown in the table, but it is
+not a verdict. The p-values are
 `r paste(paste0(bd_tab$backend, " ", round(bd_tab$p_value, 3)),
-   collapse = ", ")`, so on a design with a causal effect of 0.7 per unit
-built into it,
-`r sum(bd_tab$p_value <= 0.05)` of `r nrow(bd_tab)` detect it. The
-mechanism is not only that the statistic changes -- the four statistics
-all sit between `r signif(min(bd_tab$statistic), 3)` and
+   collapse = ", ")`, on a design with a causal effect of 0.7 per unit
+built into it. The statistics sit between
+`r signif(min(bd_tab$statistic), 3)` and
 `r signif(max(bd_tab$statistic), 3)`, within a factor of
 `r round(max(bd_tab$statistic) / min(bd_tab$statistic), 1)` of each
-other -- but that the *null* changes with it. Without an explicit
+other, and the *null* changes with them. Without an explicit
 `cluster_id`, `bd_hsic_test()` builds its permutation clusters from the
 density-ratio weights themselves, so a
 backend that produces different weights is scored against a different
 null distribution. Two backends can therefore agree on what they measured
 and disagree on what it means.
 
-The `proxymix` row is the one to read closely. Its effective sample size
-on the test split falls to `r round(bd_tab$ess[bd_tab$backend ==
-"proxymix"], 1)`, the gate fires, and the result is stamped as an
-abstention:
-`r bd_tab$abstained[bd_tab$backend == "proxymix"]` in the `Declined`
-column. A two-component mixture is the wrong model for a joint density
-with one mode, the fitted ratio is extreme where the two mixtures
-disagree in the tails, and the package refuses to stand behind the
-p-value that follows rather than reporting
-`r round(bd_tab$p_value[bd_tab$backend == "proxymix"], 3)` as a verdict.
-The gate says so in its own words:
-
-> `r gate_messages[["proxymix"]]`
-
-That is the behaviour to want from a backend that has been handed a
-density it cannot represent. *Does the treatment cause the outcome, or do
-they share a cause?* shows the same gate firing for the opposite reason,
-on a design with too many covariates rather than the wrong mixture.
+*Does the treatment cause the outcome, or do they share a cause?* shows
+the same checks firing on a design with too many covariates for its
+plots, and `conditional_hsic_test()` asks a narrower question that
+strongly confounded data can still answer.
 
 ## Limits
 
@@ -288,12 +296,12 @@ expected to reverse part of it. The classifier backends have a tuning
 surface this vignette does not touch -- forest size, boosting depth and
 rounds, the noise-sample count -- and only the defaults are compared. The
 proxymix backend is run with two mixture components against a design with
-one mode per cloud, which is deliberately the wrong specification and is
-why its weights are extreme; a fair comparison on a multimodal design
-would need its own vignette. Nothing here establishes which p-value is
-correct: the design has a real causal effect, so a backend that fails to
-detect it has lost power, but this single run cannot separate lost power
-from an unlucky permutation draw. Above all, no backend can establish
+one mode, which is a misspecification. A fair comparison on a multimodal
+design would need its own vignette. The tree backends decline once the
+treatment's $R^2$ on the confounders may reach 0.25, so on more strongly
+confounded data the choice narrows to `logistic` and `proxymix`. A single
+run cannot separate a real difference between backends from an unlucky
+draw of the data or of the permutations. Above all, no backend can establish
 that the adjustment set is complete, and an incomplete one produces a
 confident wrong answer under every backend at once.
 
