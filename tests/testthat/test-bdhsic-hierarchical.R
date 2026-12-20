@@ -11,6 +11,14 @@ make_clustered_design <- function(seed = 1L, n_clust = 6L, n_per = 30L,
        cluster_id = factor(paste0("site", cluster_id)))
 }
 
+# R^2(x | z) is about 0.45 in this design, so bd_hsic_test() can warn of
+# heavy-tailed weights; these tests are about the permutation scheme.
+quiet_heavy_tail <- function(expr) {
+  withCallingHandlers(expr, kernR_weights_heavy_tail = function(w) {
+    invokeRestart("muffleWarning")
+  })
+}
+
 
 test_that("cluster_id activates within-cluster permutation by default", {
   d <- make_clustered_design(seed = 11L)
@@ -33,11 +41,11 @@ test_that("cluster_id activates within-cluster permutation by default", {
 
 test_that("backwards compatible: cluster_id = NULL preserves original behaviour", {
   d <- make_clustered_design(seed = 12L)
-  res <- bd_hsic_test(
+  res <- quiet_heavy_tail(bd_hsic_test(
     d$x, d$y, d$z,
     n_permutations = 99L,
     seed           = 12L
-  )
+  ))
   expect_equal(res$permutation_scheme, "propensity")
   expect_null(res$cluster_id)
   expect_null(res$per_cluster_statistic)
@@ -46,21 +54,21 @@ test_that("backwards compatible: cluster_id = NULL preserves original behaviour"
 test_that("permutation = 'naive' works with and without cluster_id", {
   d <- make_clustered_design(seed = 13L)
 
-  res_no_cl <- bd_hsic_test(
+  res_no_cl <- quiet_heavy_tail(bd_hsic_test(
     d$x, d$y, d$z,
     permutation    = "naive",
     n_permutations = 99L,
     seed           = 13L
-  )
+  ))
   expect_equal(res_no_cl$permutation_scheme, "naive")
 
-  res_with_cl <- bd_hsic_test(
+  res_with_cl <- quiet_heavy_tail(bd_hsic_test(
     d$x, d$y, d$z,
     cluster_id     = d$cluster_id,
     permutation    = "naive",
     n_permutations = 99L,
     seed           = 13L
-  )
+  ))
   expect_equal(res_with_cl$permutation_scheme, "naive")
   # per_cluster_statistic still reported under naive when cluster_id supplied
   expect_true(is.numeric(res_with_cl$per_cluster_statistic))
@@ -98,10 +106,12 @@ test_that("cluster_id must define at least 2 distinct clusters", {
 
 test_that("seed reproducibility holds under within-cluster permutation", {
   d <- make_clustered_design(seed = 17L)
-  r1 <- bd_hsic_test(d$x, d$y, d$z, cluster_id = d$cluster_id,
-                     n_permutations = 99L, seed = 17L)
-  r2 <- bd_hsic_test(d$x, d$y, d$z, cluster_id = d$cluster_id,
-                     n_permutations = 99L, seed = 17L)
+  r1 <- quiet_heavy_tail(bd_hsic_test(d$x, d$y, d$z,
+                                      cluster_id = d$cluster_id,
+                                      n_permutations = 99L, seed = 17L))
+  r2 <- quiet_heavy_tail(bd_hsic_test(d$x, d$y, d$z,
+                                      cluster_id = d$cluster_id,
+                                      n_permutations = 99L, seed = 17L))
   expect_equal(r1$statistic, r2$statistic)
   expect_equal(r1$p_value, r2$p_value)
   expect_equal(r1$per_cluster_statistic, r2$per_cluster_statistic)

@@ -102,7 +102,10 @@ Every result carries \code{p_star_scale}, \code{p_star_fallback} and
 \code{r2_x_given_z} from the density-ratio fit: the scale of the
 reference density \verb{p*}, the reason it was set to 1 if it was, and
 the \code{R^2} of \code{x} given \code{z} on the training split (see
-\code{\link[=fit_density_ratio]{fit_density_ratio()}}).
+\code{\link[=fit_density_ratio]{fit_density_ratio()}}). It also carries \code{weight_tail_k}, the Pareto
+shape of the largest held-out weights (\code{NA} with fewer than 26 held-out
+weights), and \code{weight_tail_warning}, \code{TRUE} when the heavy-tail warning
+was raised (see the section Strong confounding).
 }
 \description{
 Tests the do-null hypothesis H_0: p(y | do(x)) = p*(y) using a
@@ -170,11 +173,58 @@ and for all other backends). This mirrors the ESS-floor gate:
 an untrustworthy verdict is flagged, never reported silently.
 }
 
+\section{Strong confounding}{
+
+When \code{x} is largely predictable from \code{z}, a few rows can carry most of
+the weight. For jointly Gaussian \code{x} and \code{z}, the weights have infinite
+variance once \code{R^2(x | z)} reaches 0.25 if the reference density \verb{p*} is
+the marginal of \code{x}. The \code{"ranger"} and \code{"xgboost"} backends and binary
+\code{x} use the marginal (\code{p_star_scale = 1}). The \code{"logistic"} and
+\code{"proxymix"} backends rescale \verb{p*} by a constant \code{c} estimated on the
+training split. A suitable \code{c} gives finite variance while
+\code{R^2(x | z) < 0.5}. From 0.5 on no \code{c} does: \code{c} is then set to 1 and
+\code{p_star_fallback} is \code{"r2_ge_half"}.
+
+\code{weight_tail_k} is the Pareto k-hat of the held-out weights, computed as
+in \code{loo::psis()} (Vehtari et al., 2024; Zhang and Stephens, 2009) from
+the largest \verb{ceiling(min(0.2 S, 3 sqrt(S)))} of the \code{S} weights. A tail
+shape below 0.5 means finite variance. \code{weight_tail_k} is \code{NA} when
+fewer than 6 weights fall in the tail (\code{S < 26}) or when the largest
+weights are tied.
+
+\code{bd_hsic_test()} warns (class \code{kernR_weights_heavy_tail}, once per call),
+sets \code{weight_tail_warning = TRUE}, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns
+\code{TRUE} for the result when any of these holds:
+\itemize{
+\item \code{weight_tail_k} is above 0.7, beyond which weighted estimates converge
+too slowly to be useful (Vehtari et al., 2024, section 3);
+\item \code{R^2(x | z)} on the training split is 0.5 or more, so the reference
+could not be rescaled (\code{p_star_fallback = "r2_ge_half"});
+\item the upper one-sided 95\% bound of \code{R^2(x | z)} is at least 0.5 when
+\code{p_star_scale < 1}, or at least 0.25 when \code{p_star_scale = 1}. The bound
+is \code{tanh(atanh(r) + qnorm(0.95) / sqrt(n_train - ncol(z) - 2))^2}, with
+\code{r} the square root of \code{r2_x_given_z} and \code{n_train} the number of
+training rows: Fisher's z, an approximation when \code{z} has several
+columns. If \code{n_train <= ncol(z) + 2} the bound is 1. Binary \code{x} has no
+bound, so only the first two conditions apply to it.
+}
+
+The p-value is still returned but should not be trusted. \code{R^2(x | z)}
+here is that of the linear regression of \code{x} on \code{z}, and the limits 0.25
+and 0.5 hold for Gaussian \code{x} and \code{z}. \code{conditional_hsic_test()} tests
+whether \code{y} depends on \code{x} given \code{z}. It needs \code{x} to vary among rows with
+similar \code{z}, which fails when \code{z} almost determines \code{x}.
+
+The effective sample size check (\code{min_ess_fraction}) is separate. With
+infinite-variance weights the effective sample size is itself unstable,
+and passing that check says little about heavy tails.
+}
+
 \examples{
 set.seed(42)
 n <- 300
 z <- matrix(rnorm(n * 2), n, 2)
-x <- z[, 1] + rnorm(n)
+x <- 0.5 * z[, 1] + rnorm(n)
 y <- 0.5 * x + z[, 2] + rnorm(n, sd = 0.5)
 
 result <- bd_hsic_test(x, y, z, n_permutations = 200, seed = 1)
@@ -185,6 +235,13 @@ print(result)
 Hu, R., Sejdinovic, D., & Evans, R. J. (2024). A kernel test for
 causal association via noise contrastive backdoor adjustment. \emph{JMLR},
 25(160), 1-56.
+
+Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024).
+Pareto smoothed importance sampling. \emph{JMLR}, 25(72), 1-58.
+
+Zhang, J., & Stephens, M. A. (2009). A new and efficient estimation
+method for the generalized Pareto distribution. \emph{Technometrics}, 51,
+316-325.
 }
 \seealso{
 Other causal association tests:

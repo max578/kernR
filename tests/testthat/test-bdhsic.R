@@ -5,9 +5,10 @@ test_that("bd-HSIC detects causal association", {
   x <- z[, 1] + rnorm(n)
   y <- 0.8 * x + z[, 2] + rnorm(n, sd = 0.3)
 
-  result <- bd_hsic_test(x, y, z,
-    n_permutations = 100,
-    seed = 1
+  # R^2(x | z) is 0.5: the heavy-tail warning is tested in test-l2-tail.R
+  result <- withCallingHandlers(
+    bd_hsic_test(x, y, z, n_permutations = 100, seed = 1),
+    kernR_weights_heavy_tail = function(w) invokeRestart("muffleWarning")
   )
 
   expect_s3_class(result, "kernel_test_result")
@@ -23,9 +24,10 @@ test_that("bd-HSIC does not reject under null", {
   x <- z[, 1] + rnorm(n)
   y <- z[, 2] + rnorm(n)  # y depends on z but not x after conditioning
 
-  result <- bd_hsic_test(x, y, z,
-    n_permutations = 100,
-    seed = 1
+  # R^2(x | z) is 0.5: the heavy-tail warning is tested in test-l2-tail.R
+  result <- withCallingHandlers(
+    bd_hsic_test(x, y, z, n_permutations = 100, seed = 1),
+    kernR_weights_heavy_tail = function(w) invokeRestart("muffleWarning")
   )
   # Under null, p-value should be > 0.05 most of the time
   # We just check it runs without error

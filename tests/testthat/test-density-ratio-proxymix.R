@@ -55,11 +55,15 @@ test_that("bd_hsic_test runs end-to-end with proxymix backend", {
   x <- 0.6 * z[, 1L] + stats::rnorm(n)
   y <- 0.7 * x + z[, 2L] + stats::rnorm(n, sd = 0.4)
 
-  res <- bd_hsic_test(
-    x, y, z,
-    density_ratio  = "proxymix",
-    n_permutations = 99L,
-    seed           = 14L
+  # R^2(x | z) is 0.26 here; a heavy-tail warning is not what this tests
+  res <- withCallingHandlers(
+    bd_hsic_test(
+      x, y, z,
+      density_ratio  = "proxymix",
+      n_permutations = 99L,
+      seed           = 14L
+    ),
+    kernR_weights_heavy_tail = function(w) invokeRestart("muffleWarning")
   )
   expect_s3_class(res, "kernel_test_result")
   expect_equal(res$method, "bd-HSIC")

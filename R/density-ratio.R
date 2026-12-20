@@ -495,6 +495,106 @@ predict_density_ratio <- function(object, new_x, new_z,
                            class = "kernR_density_ratio_outside_fit"))
 }
 
+#' Pareto shape k-hat of the largest weights as Pareto smoothed importance
+#' sampling estimates it (Vehtari, Simpson, Gelman, Yao & Gabry 2024; loo
+#' 2.10.1): the ceiling(min(0.2 S, 3 sqrt(S))) largest of S weights, as
+#' exceedances over the largest weight outside that tail. NA when the tail
+#' has fewer than 6 weights (S < 26; with 5 the fit's quartile point is the
+#' smallest exceedance and loo returns Inf) or its values are tied.
+#' @noRd
+#' @keywords internal
+.weight_tail_k <- function(weights) {
+  n_weights <- length(weights)
+  n_tail <- ceiling(min(0.2 * n_weights, 3 * sqrt(n_weights)))
+  if (n_tail < 6L) {
+    return(NA_real_)
+  }
+  sorted <- sort(weights)
+  tail_rows <- seq.int(n_weights - n_tail + 1L, n_weights)
+  .gpd_shape(sorted[tail_rows] - sorted[[n_weights - n_tail]])
+}
+
+#' Shape k of a generalized Pareto fitted to ascending exceedances `x` by the
+#' profile estimator of Zhang & Stephens (2009; k is the negative of theirs),
+#' then pulled towards 0.5 by a prior worth 10 observations, as
+#' posterior::gpdfit() does for loo.
+#' @noRd
+#' @keywords internal
+.gpd_shape <- function(x) {
+  n <- length(x)
+  x_quartile <- x[[floor(n / 4 + 0.5)]]
+  if (!(x_quartile > x[[1L]])) {
+    return(NA_real_)
+  }
+  n_grid <- 30L + floor(sqrt(n))
+  theta <- 1 / x[[n]] +
+    (1 - sqrt(n_grid / (seq_len(n_grid) - 0.5))) / (3 * x_quartile)
+  k <- colMeans(log1p(-outer(x, theta)))
+  log_lik <- n * (log(-theta / k) - k - 1)
+  posterior <- exp(log_lik - max(log_lik))
+  theta_hat <- sum(theta * posterior) / sum(posterior)
+  k_hat <- mean(log1p(-theta_hat * x))
+  (n * k_hat + 10 * 0.5) / (n + 10)
+}
+
+#' k-hat above which weighted estimates have high bias whatever the number of
+#' weights (Vehtari et al. 2024, section 3; loo 2.10.1, ?pareto-k-diagnostic).
+#' @noRd
+#' @keywords internal
+.weight_tail_k_max <- 0.7
+
+#' Upper one-sided 95% bound of R^2(x | z) by Fisher's z of its square root,
+#' variance 1 / (n_train - n_z - 2); 1 when that count is not positive.
+#' @noRd
+#' @keywords internal
+.r2_upper_bound <- function(r2, n_train, n_z) {
+  df <- n_train - n_z - 2
+  if (df <= 0) {
+    return(1)
+  }
+  tanh(atanh(min(sqrt(r2), 1)) + stats::qnorm(0.95) / sqrt(df))^2
+}
+
+# Warning for weights too heavy-tailed to carry the test. Classed so a caller
+# can catch it by name.
+.warn_heavy_tail <- function(k_hat, r2, r2_upper, boundary, fallback) {
+  msg <- paste0(
+    "bd_hsic_test(): ",
+    if (isTRUE(k_hat > .weight_tail_k_max)) {
+      sprintf("the weights are heavy-tailed (Pareto k-hat %.2f, above %.1f). ",
+              k_hat, .weight_tail_k_max)
+    },
+    if (identical(fallback, "r2_ge_half")) {
+      sprintf(paste0("x is largely predictable from z: the linear ",
+                     "R^2(x | z) on the training split is %.2f. From 0.5 ",
+                     "on, the weights have infinite variance for any ",
+                     "rescaling of the reference density (Gaussian x and ",
+                     "z), and p_star_scale was set to 1. "), r2)
+    } else if (isTRUE(r2_upper >= boundary)) {
+      sprintf(paste0("x depends strongly on z: the linear R^2(x | z) on ",
+                     "the training split is %.2f, with upper 95%% bound ",
+                     "%.2f. From %s on, %s (Gaussian x and z). "),
+              r2, r2_upper, format(boundary),
+              if (boundary == 0.5) {
+                paste0("the weights have infinite variance for any ",
+                       "rescaling of the reference density")
+              } else {
+                paste0("weights with the marginal reference ",
+                       "(p_star_scale = 1) have infinite variance")
+              })
+    } else {
+      sprintf(paste0("Heavy tails come from x being largely predictable ",
+                     "from z, or from a density ratio fitted on few rows. ",
+                     "The linear R^2(x | z) on the training split is ",
+                     "%.2f. "), r2)
+    },
+    "The p-value is still returned but should not be trusted. See 'Strong ",
+    "confounding' in ?bd_hsic_test. To test whether y depends on x given z, ",
+    "use conditional_hsic_test()."
+  )
+  warning(warningCondition(msg, class = "kernR_weights_heavy_tail"))
+}
+
 #' @export
 print.density_ratio_fit <- function(x, ...) {
   cat("Density-ratio fit (", x$method, ")\n", sep = "")

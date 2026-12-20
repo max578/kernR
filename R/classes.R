@@ -23,6 +23,15 @@ print.kernel_test_result <- function(x, ...) {
   if (!is.na(x$ess)) {
     cat("ESS:      ", formatC(x$ess, digits = 1, format = "f"), "\n")
   }
+  if (!is.null(x$weight_tail_k)) {
+    notes <- c(
+      if (!is.na(x$weight_tail_k)) paste("threshold", .weight_tail_k_max),
+      if (isTRUE(x$weight_tail_warning)) "heavy-tail warning"
+    )
+    cat("Tail k:   ", formatC(x$weight_tail_k, digits = 3, format = "f"),
+        if (length(notes) > 0L) paste0("(", paste(notes, collapse = ", "), ")"),
+        "\n")
+  }
   cat("\n")
   invisible(x)
 }

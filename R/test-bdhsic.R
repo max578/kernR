@@ -88,7 +88,54 @@
 #'   `r2_x_given_z` from the density-ratio fit: the scale of the
 #'   reference density `p*`, the reason it was set to 1 if it was, and
 #'   the `R^2` of `x` given `z` on the training split (see
-#'   [fit_density_ratio()]).
+#'   [fit_density_ratio()]). It also carries `weight_tail_k`, the Pareto
+#'   shape of the largest held-out weights (`NA` with fewer than 26 held-out
+#'   weights), and `weight_tail_warning`, `TRUE` when the heavy-tail warning
+#'   was raised (see the section Strong confounding).
+#'
+#' @section Strong confounding:
+#' When `x` is largely predictable from `z`, a few rows can carry most of
+#' the weight. For jointly Gaussian `x` and `z`, the weights have infinite
+#' variance once `R^2(x | z)` reaches 0.25 if the reference density `p*` is
+#' the marginal of `x`. The `"ranger"` and `"xgboost"` backends and binary
+#' `x` use the marginal (`p_star_scale = 1`). The `"logistic"` and
+#' `"proxymix"` backends rescale `p*` by a constant `c` estimated on the
+#' training split. A suitable `c` gives finite variance while
+#' `R^2(x | z) < 0.5`. From 0.5 on no `c` does: `c` is then set to 1 and
+#' `p_star_fallback` is `"r2_ge_half"`.
+#'
+#' `weight_tail_k` is the Pareto k-hat of the held-out weights, computed as
+#' in `loo::psis()` (Vehtari et al., 2024; Zhang and Stephens, 2009) from
+#' the largest `ceiling(min(0.2 S, 3 sqrt(S)))` of the `S` weights. A tail
+#' shape below 0.5 means finite variance. `weight_tail_k` is `NA` when
+#' fewer than 6 weights fall in the tail (`S < 26`) or when the largest
+#' weights are tied.
+#'
+#' `bd_hsic_test()` warns (class `kernR_weights_heavy_tail`, once per call),
+#' sets `weight_tail_warning = TRUE`, and [is_kernR_abstention()] returns
+#' `TRUE` for the result when any of these holds:
+#'
+#' * `weight_tail_k` is above 0.7, beyond which weighted estimates converge
+#'   too slowly to be useful (Vehtari et al., 2024, section 3);
+#' * `R^2(x | z)` on the training split is 0.5 or more, so the reference
+#'   could not be rescaled (`p_star_fallback = "r2_ge_half"`);
+#' * the upper one-sided 95% bound of `R^2(x | z)` is at least 0.5 when
+#'   `p_star_scale < 1`, or at least 0.25 when `p_star_scale = 1`. The bound
+#'   is `tanh(atanh(r) + qnorm(0.95) / sqrt(n_train - ncol(z) - 2))^2`, with
+#'   `r` the square root of `r2_x_given_z` and `n_train` the number of
+#'   training rows: Fisher's z, an approximation when `z` has several
+#'   columns. If `n_train <= ncol(z) + 2` the bound is 1. Binary `x` has no
+#'   bound, so only the first two conditions apply to it.
+#'
+#' The p-value is still returned but should not be trusted. `R^2(x | z)`
+#' here is that of the linear regression of `x` on `z`, and the limits 0.25
+#' and 0.5 hold for Gaussian `x` and `z`. `conditional_hsic_test()` tests
+#' whether `y` depends on `x` given `z`. It needs `x` to vary among rows with
+#' similar `z`, which fails when `z` almost determines `x`.
+#'
+#' The effective sample size check (`min_ess_fraction`) is separate. With
+#' infinite-variance weights the effective sample size is itself unstable,
+#' and passing that check says little about heavy tails.
 #'
 #' @details
 #' The bd-HSIC test (Hu, Sejdinovic & Evans, 2024) tests whether
@@ -128,11 +175,18 @@
 #' causal association via noise contrastive backdoor adjustment. *JMLR*,
 #' 25(160), 1-56.
 #'
+#' Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024).
+#' Pareto smoothed importance sampling. *JMLR*, 25(72), 1-58.
+#'
+#' Zhang, J., & Stephens, M. A. (2009). A new and efficient estimation
+#' method for the generalized Pareto distribution. *Technometrics*, 51,
+#' 316-325.
+#'
 #' @examples
 #' set.seed(42)
 #' n <- 300
 #' z <- matrix(rnorm(n * 2), n, 2)
-#' x <- z[, 1] + rnorm(n)
+#' x <- 0.5 * z[, 1] + rnorm(n)
 #' y <- 0.5 * x + z[, 2] + rnorm(n, sd = 0.5)
 #'
 #' result <- bd_hsic_test(x, y, z, n_permutations = 200, seed = 1)
@@ -268,6 +322,25 @@ bd_hsic_test <- function(x, y, z,
     ess_warning <- FALSE
   }
 
+  # Weight-tail gate: Pareto k-hat of the held-out weights above 0.7, or
+  # R^2(x | z) at or near the finite-variance boundary of the reference in
+  # use (0.5 when c < 1, 0.25 for the marginal, c = 1).
+  weight_tail_k <- .weight_tail_k(weights)
+  r2_upper <- if (is.null(dr_fit$r2_x_given_z) ||
+                  identical(dr_fit$p_star_fallback, "binary_x")) {
+    NA_real_
+  } else {
+    .r2_upper_bound(dr_fit$r2_x_given_z, dr_fit$n_train, ncol(z))
+  }
+  r2_boundary <- if (isTRUE(dr_fit$p_star_scale < 1)) 0.5 else 0.25
+  weight_tail_warning <- isTRUE(weight_tail_k > .weight_tail_k_max) ||
+    identical(dr_fit$p_star_fallback, "r2_ge_half") ||
+    isTRUE(r2_upper >= r2_boundary)
+  if (weight_tail_warning) {
+    .warn_heavy_tail(weight_tail_k, dr_fit$r2_x_given_z, r2_upper,
+                     r2_boundary, dr_fit$p_star_fallback)
+  }
+
   # Compute kernel matrices on test data
   kernel_x <- resolve_bandwidth(kernel_x, x[idx_test, , drop = FALSE])
   kernel_y <- resolve_bandwidth(kernel_y, y[idx_test, , drop = FALSE])
@@ -351,6 +424,8 @@ bd_hsic_test <- function(x, y, z,
       p_star_scale = dr_fit$p_star_scale,
       p_star_fallback = dr_fit$p_star_fallback,
       r2_x_given_z = dr_fit$r2_x_given_z,
+      weight_tail_k = weight_tail_k,
+      weight_tail_warning = weight_tail_warning,
       weights = weights,
       kernel_x = kernel_x,
       kernel_y = kernel_y,
@@ -363,10 +438,10 @@ bd_hsic_test <- function(x, y, z,
     class = "kernel_test_result"
   )
 
-  # K4 residual: stamp the typed abstention marker when either reliability
+  # K4 residual: stamp the typed abstention marker when any reliability
   # gate tripped, so a cross-member gate recognises this as a decline
   # without knowing kernR's field names (see R/abstention.R).
-  if (ess_warning || dr_quality_warning) {
+  if (ess_warning || dr_quality_warning || weight_tail_warning) {
     result <- .mark_kernR_abstention(result)
   }
   result

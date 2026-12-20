@@ -343,8 +343,10 @@ as_orchestra_manifest.kernel_test_result <- function(x, ..., run_id = NULL) {
     "effective sample size below floor and a poor density-ratio fit"
   } else if (ess_warn) {
     "effective sample size below floor"
-  } else {
+  } else if (dr_warn) {
     "poor density-ratio fit"
+  } else {
+    "heavy-tailed weights"
   }
 
   summ <- manifest_summary(

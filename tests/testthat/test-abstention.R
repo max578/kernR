@@ -47,15 +47,18 @@ test_that("the default ESS floor trips under strong confounding", {
   strong <- 2 * z[, 1L] + stats::rnorm(n)
   weak <- 0.3 * z[, 1L] + stats::rnorm(n)
   expect_warning(
-    withCallingHandlers(
-      bd_hsic_test(strong, y, z, n_permutations = 49L, seed = 43L),
-      warning = function(w) {
-        if (grepl("glm.fit", conditionMessage(w), fixed = TRUE)) {
-          invokeRestart("muffleWarning")
+    expect_warning(
+      withCallingHandlers(
+        bd_hsic_test(strong, y, z, n_permutations = 49L, seed = 43L),
+        warning = function(w) {
+          if (grepl("glm.fit", conditionMessage(w), fixed = TRUE)) {
+            invokeRestart("muffleWarning")
+          }
         }
-      }
+      ),
+      "ESS"
     ),
-    "ESS"
+    class = "kernR_weights_heavy_tail"
   )
   expect_no_warning(bd_hsic_test(weak, y, z, n_permutations = 49L,
                                  seed = 43L))
@@ -136,13 +139,14 @@ test_that("kernR_abstention is not stamped when every reliability gate passes", 
   set.seed(7L)
   n <- 200L
   z <- matrix(stats::rnorm(n * 2L), n, 2L)
-  x <- z[, 1L] + stats::rnorm(n)
+  x <- 0.5 * z[, 1L] + stats::rnorm(n)
   y <- 0.7 * x + z[, 2L] + stats::rnorm(n, sd = 0.4)
 
   res <- bd_hsic_test(x, y, z, density_ratio = "logistic",
                       n_permutations = 49L, seed = 7L)
   expect_false(res$ess_warning)
   expect_false(res$density_ratio_warning)
+  expect_false(res$weight_tail_warning)
   expect_false(inherits(res, "kernR_abstention"))
 })
 
