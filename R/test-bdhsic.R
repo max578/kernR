@@ -108,8 +108,10 @@
 #' in `loo::psis()` (Vehtari et al., 2024; Zhang and Stephens, 2009) from
 #' the largest `ceiling(min(0.2 S, 3 sqrt(S)))` of the `S` weights. A tail
 #' shape below 0.5 means finite variance. `weight_tail_k` is `NA` when
-#' fewer than 6 weights fall in the tail (`S < 26`) or when the largest
-#' weights are tied.
+#' fewer than 6 weights fall in the tail (`S < 26`) or when all the weights
+#' in the tail are equal. It is `Inf`, as in `loo::psis()`, when a quarter
+#' or more of the tail is tied at its lowest value below larger weights, which
+#' happens when a few weights carry nearly all the mass.
 #'
 #' `bd_hsic_test()` warns (class `kernR_weights_heavy_tail`, once per call),
 #' sets `weight_tail_warning = TRUE`, and [is_kernR_abstention()] returns

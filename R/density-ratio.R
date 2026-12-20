@@ -543,9 +543,15 @@ predict_density_ratio <- function(object, new_x, new_z,
 #' @keywords internal
 .gpd_shape <- function(x) {
   n <- length(x)
+  if (!(x[[n]] > x[[1L]])) {
+    return(NA_real_)
+  }
+  # A quarter of the tail tied at its lower end, below larger values: the
+  # profile estimator is undefined. loo::psis() reports k = Inf here, and so
+  # does this, so the k-hat trigger fails closed on the most extreme weights.
   x_quartile <- x[[floor(n / 4 + 0.5)]]
   if (!(x_quartile > x[[1L]])) {
-    return(NA_real_)
+    return(Inf)
   }
   n_grid <- 30L + floor(sqrt(n))
   theta <- 1 / x[[n]] +

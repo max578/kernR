@@ -227,6 +227,27 @@ test_that("weight_tail_k is NA below 26 weights or with tied top weights", {
   )
 })
 
+test_that("weight_tail_k is Inf when the tail piles up at its cutoff, and warns", {
+  # S = 100, tail of 20 above the 80th weight; 6 tail weights tied with it,
+  # then 14 weights rising to one that carries most of the mass
+  w <- c(seq(0.01, 0.5, length.out = 79L), rep(0.6, 7L),
+         0.6 * 2^seq_len(13L), 1e5)
+  expect_identical(.weight_tail_k(w), Inf)
+  expect_true(is.na(.weight_tail_k(c(seq(0.01, 0.5, length.out = 79L),
+                                     rep(0.6, 21L)))))
+
+  local_mocked_bindings(.weight_tail_k = function(weights) Inf)
+  set.seed(43L)
+  d <- strong_design(400L, 0.3)
+  expect_warning(
+    res <- bd_hsic_test(d$x, d$y, d$z, n_permutations = 19L, seed = 43L),
+    "Pareto k-hat Inf, above 0.7",
+    fixed = TRUE, class = "kernR_weights_heavy_tail"
+  )
+  expect_true(res$weight_tail_warning)
+  expect_true(is_kernR_abstention(res))
+})
+
 test_that("print() shows k-hat in one line", {
   set.seed(43L)
   d <- strong_design(200L, 0.3)

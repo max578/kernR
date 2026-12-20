@@ -189,8 +189,10 @@ training split. A suitable \code{c} gives finite variance while
 in \code{loo::psis()} (Vehtari et al., 2024; Zhang and Stephens, 2009) from
 the largest \verb{ceiling(min(0.2 S, 3 sqrt(S)))} of the \code{S} weights. A tail
 shape below 0.5 means finite variance. \code{weight_tail_k} is \code{NA} when
-fewer than 6 weights fall in the tail (\code{S < 26}) or when the largest
-weights are tied.
+fewer than 6 weights fall in the tail (\code{S < 26}) or when all the weights
+in the tail are equal. It is \code{Inf}, as in \code{loo::psis()}, when a quarter
+or more of the tail is tied at its lowest value below larger weights, which
+happens when a few weights carry nearly all the mass.
 
 \code{bd_hsic_test()} warns (class \code{kernR_weights_heavy_tail}, once per call),
 sets \code{weight_tail_warning = TRUE}, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns
