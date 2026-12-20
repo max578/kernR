@@ -14,7 +14,9 @@
 #' @param weight_method Character. How to weight the within- and
 #'   between-cluster parts after each is standardised (see Details):
 #'   `"equal"` (default, 0.5 each), `"icc"` (the between part gets the share
-#'   of outcome variance between clusters), or `"within_only"`.
+#'   of treatment variance that lies between clusters, so it counts for
+#'   little when treatment is assigned within clusters), or
+#'   `"within_only"`.
 #' @param seed Integer or `NULL`. Passed to [set.seed()] once, before any
 #'   draw; the RNG kind in use is not changed (the default is
 #'   Mersenne-Twister).
@@ -336,9 +338,10 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
   w_between <- if (between_dropped) 0 else switch(weight_method,
     equal = 0.5,
     icc = {
-      # ICC-like: fraction of variance between clusters
-      var_between <- var(tapply(y[, 1], cluster_id, mean))
-      var_total <- var(y[, 1])
+      # share of treatment variance between clusters: outcome variance
+      # between clusters is cluster noise, not information on the effect
+      var_between <- var(tapply(treatment, cluster_id, mean))
+      var_total <- var(treatment)
       max(0, min(1, var_between / (var_total + 1e-10)))
     },
     within_only = 0

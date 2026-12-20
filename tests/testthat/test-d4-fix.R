@@ -115,6 +115,16 @@ test_that("the combined p-value is recomputed from the two parts", {
   hw <- r_w$hierarchical
   expect_equal(r_w$p_value,
                mean(c(hw$within_stat, hw$within_null) >= hw$within_stat))
+
+  # icc: the between weight is the share of treatment variance between clusters
+  r_i <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
+    n_permutations = 49L, weight_method = "icc", seed = 5L)
+  hi <- r_i$hierarchical
+  tbar <- tapply(d$treatment, d$cluster_id, mean)
+  w_b <- stats::var(as.numeric(tbar)) / stats::var(d$treatment)
+  comb_i <- (1 - w_b) * z(hi$within_stat, hi$within_null) +
+    w_b * z(hi$between_stat, hi$between_null)
+  expect_equal(r_i$statistic, comb_i[[1L]], tolerance = 1e-8)
 })
 
 test_that("fewer than 5 clusters drop the between part with a warning", {

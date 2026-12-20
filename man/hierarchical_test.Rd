@@ -36,7 +36,9 @@ hierarchical_test(
 \item{weight_method}{Character. How to weight the within- and
 between-cluster parts after each is standardised (see Details):
 \code{"equal"} (default, 0.5 each), \code{"icc"} (the between part gets the share
-of outcome variance between clusters), or \code{"within_only"}.}
+of treatment variance that lies between clusters, so it counts for
+little when treatment is assigned within clusters), or
+\code{"within_only"}.}
 
 \item{seed}{Integer or \code{NULL}. Passed to \code{\link[=set.seed]{set.seed()}} once, before any
 draw; the RNG kind in use is not changed (the default is
