@@ -82,6 +82,19 @@ test_that("each backend recovers log p*(x) - log p(x | z) under Gaussian confoun
   }
 })
 
+test_that("xgboost redraws a noise sample that leaves binary x no split", {
+  skip_if_not_installed("xgboost")
+  set.seed(7L)
+  z <- matrix(stats::rnorm(240L), ncol = 2L)
+  x <- stats::rbinom(120L, 1L, stats::plogis(1.5 * z[, 1L]))
+  # with seed 12 the first noise sample holds as many ones as x
+  set.seed(12L)
+  expect_identical(sum(x[sample.int(120L, 120L, replace = TRUE)]), sum(x))
+  fit <- fit_density_ratio(x, z, method = "xgboost", seed = 12L)
+  weights <- predict_density_ratio(fit, as.matrix(x), z, type = "weight")
+  expect_gt(stats::sd(weights), 0.05)
+})
+
 # plot_weights diagnostic -----------------------------------------------------
 
 test_that("plot_weights renders and returns the weights invisibly", {

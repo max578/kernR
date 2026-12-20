@@ -152,12 +152,36 @@ fit_density_ratio <- function(x, z,
         stop("Package 'xgboost' required for method = 'xgboost'.",
              call. = FALSE)
       }
-      dtrain <- xgboost::xgb.DMatrix(data = features, label = labels)
-      xgboost::xgb.train(
-        params = list(objective = "binary:logistic",
-                      max_depth = 4L, eta = 0.1),
-        data = dtrain, nrounds = 100L, verbose = 0L
-      )
+      fit_xgb <- function(features) {
+        dtrain <- xgboost::xgb.DMatrix(data = features, label = labels)
+        xgboost::xgb.train(
+          params = list(objective = "binary:logistic",
+                        max_depth = 4L, eta = 0.1),
+          data = dtrain, nrounds = 100L, verbose = 0L
+        )
+      }
+      fit <- fit_xgb(features)
+      # Every z row is in both classes, so a split on z alone has no gain.
+      # When the noise sample holds each value of a binary x as often as the
+      # data do, no first split has any gain, every tree is a single leaf and
+      # the weights are flat. Redraw the noise sample then.
+      draw <- 1L
+      while (length(unique(stats::predict(fit, features))) == 1L) {
+        if (draw == 5L) {
+          stop(errorCondition(
+            paste0("The xgboost density-ratio fit made no split in 5 ",
+                   "draws of the noise sample, so its weights would all ",
+                   "be equal. Use density_ratio = \"logistic\" or ",
+                   "\"ranger\"."),
+            class = "kernR_density_ratio_flat"))
+        }
+        draw <- draw + 1L
+        perm_idx <- sample.int(n, n_neg, replace = TRUE)
+        features[n + seq_len(n_neg), seq_len(ncol(x))] <-
+          .p_star_draw(x[perm_idx, , drop = FALSE], p_star)
+        fit <- fit_xgb(features)
+      }
+      fit
     }
   )
 
