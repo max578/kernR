@@ -7,9 +7,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-<!-- Render time: ~2 s under rmarkdown::render(); macOS aarch64, R 4.5.2, one
-     core. Four bd-HSIC tests at 199 to 299 cluster permutations on 300 to
-     400 observations, plus one density-ratio fit per test. -->
+<!-- Render time: ~16 s under rmarkdown::render(); macOS aarch64, one core.
+     Six bd-HSIC tests at 199 to 299 cluster permutations on 50 to 400
+     observations, and two conditional HSIC tests at 99 copies on 300. -->
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
@@ -120,7 +120,7 @@ enters the outcome as its square, so the average slope is close to zero.
 set.seed(42L)
 n_quad <- 400L
 z_quad <- matrix(rnorm(n_quad * 2L), n_quad, 2L)
-x_quad <- z_quad[, 1L] + rnorm(n_quad)
+x_quad <- 0.7 * z_quad[, 1L] + rnorm(n_quad)
 y_quad <- x_quad^2 + z_quad[, 2L] + rnorm(n_quad, sd = 0.5)
 
 fit_quadratic <- bd_hsic_test(x_quad, y_quad, z_quad,
@@ -209,9 +209,10 @@ knitr::kable(
 ### When the test declines to answer
 
 The density-ratio weights are the whole adjustment, so a verdict is worth
-exactly as much as they are. `bd_hsic_test()` measures that with the
-effective sample size of the weights and refuses to stand behind a
-p-value computed from a handful of dominant observations. The design
+exactly as much as they are. `bd_hsic_test()` checks them twice, with
+the effective sample size of the weights and with the shape of their
+upper tail, and refuses to stand behind a p-value computed from a
+handful of dominant observations. The design
 below is the ordinary way that happens in a field record: too many
 covariates for too few plots. Fifty plots carry a 24-column soil and
 climate block, and the management variable is a function of the whole
@@ -226,11 +227,13 @@ z_thin <- matrix(rnorm(n_plots * n_cov), n_plots, n_cov)
 x_thin <- rowSums(z_thin) / sqrt(n_cov) + rnorm(n_plots)
 y_thin <- 0.5 * x_thin + rnorm(n_plots)
 
-gate_message <- NULL
+gate_message <- character()
 fit_thin <- withCallingHandlers(
   bd_hsic_test(x_thin, y_thin, z_thin, n_permutations = 199L, seed = 1L),
   warning = function(w) {
-    gate_message <<- conditionMessage(w)
+    if (startsWith(conditionMessage(w), "bd_hsic_test()")) {
+      gate_message <<- c(gate_message, conditionMessage(w))
+    }
     invokeRestart("muffleWarning")
   }
 )
@@ -238,11 +241,12 @@ is_kernR_abstention(fit_thin)
 class(fit_thin)
 ```
 
-The gate states its own case; the message is captured above rather than
-printed as a condition so that this vignette renders without warnings.
+Each gate states its own case. The messages are captured above rather
+than printed as conditions so that this vignette renders without
+warnings.
 
 ```{r ess-floor-message, echo = FALSE, results = "asis"}
-cat("> ", gate_message, "\n", sep = "")
+cat(paste0("> ", gate_message, "\n\n"), sep = "")
 ```
 
 ## Read
@@ -276,19 +280,68 @@ produced it, because within-cluster permutation preserves the
 confounding structure in both cases. What differs is where the observed
 statistic lands, and that is what the p-values report.
 
-The last design is the one an analyst most needs to recognise. The
-effective sample size of the density-ratio weights collapses to
-`r round(fit_thin$ess, 1)` out of `r fit_thin$n` test observations, a
-fraction of `r round(fit_thin$ess_fraction, 3)`, below the default floor
-of `r fit_thin$min_ess_fraction`. The test still returns a p-value --
-`r round(fit_thin$p_value, 3)` on this run -- and that number should not
-be used. `is_kernR_abstention()` is
+The last design is the one an analyst most needs to recognise. With 24
+covariates and `r fit_thin$n` training rows, a linear model of the
+management variable on the covariates fits the training split almost
+exactly ($R^2$ `r round(fit_thin$r2_x_given_z, 2)`, against a true value
+of 0.5).
+At that strength of confounding no reference density gives the weights
+a finite variance, so the tail check fires, although the effective
+sample size, `r round(fit_thin$ess, 1)` out of `r fit_thin$n`, is above
+its floor of `r fit_thin$min_ess_fraction` of the test rows. The test
+still returns a p-value -- `r round(fit_thin$p_value, 3)` on this run --
+and that number should not be used. `is_kernR_abstention()` is
 `r is_kernR_abstention(fit_thin)` and the result carries the class
 `kernR_abstention` ahead of `kernel_test_result`, which is how an
 orchestra consumer downstream recognises that kernR declined to stand
 behind its own verdict without having to know kernR's field names. The
-remedy is in the message: more plots, a different density-ratio backend,
-or a smaller adjustment set.
+remedies are more plots, a smaller adjustment set, or a test of the
+effect among plots with similar covariates, which the next section
+describes.
+
+## Comparing plots with similar covariates
+
+`conditional_hsic_test()` asks whether `y` is independent of `x` given
+`z`. Under the same back-door assumption, that is the hypothesis that
+management has no effect at any value of the covariates. It uses no
+weights. Its null comes from new draws of `x` from a model of `x` given
+`z`, so it needs only that `x` varies among plots with similar
+covariates. Here the management variable is largely predictable from two
+covariates, and it has a linear effect on yield.
+
+```{r conditional}
+set.seed(11L)
+n_strong <- 300L
+z_strong <- matrix(rnorm(n_strong * 2L), n_strong, 2L)
+x_strong <- 0.9 * z_strong[, 1L] + 0.3 * z_strong[, 2L] +
+  0.45 * rnorm(n_strong)
+y_effect <- 0.5 * x_strong + z_strong[, 1L] + rnorm(n_strong)
+y_none <- z_strong[, 1L] + z_strong[, 2L] + rnorm(n_strong)
+
+bd_strong <- suppressWarnings(
+  bd_hsic_test(x_strong, y_effect, z_strong, n_permutations = 199L,
+               seed = 1L)
+)
+cond_effect <- conditional_hsic_test(x_strong, y_effect, z_strong,
+  n_permutations = 99L, seed = 1L
+)
+cond_none <- conditional_hsic_test(x_strong, y_none, z_strong,
+  n_permutations = 99L, seed = 1L
+)
+cond_effect
+```
+
+`bd_hsic_test()` declines on these data: its weights have an effective
+sample size of `r round(bd_strong$ess, 1)` out of `r bd_strong$n` and a
+tail shape of `r round(bd_strong$weight_tail_k, 2)`, and its p-value of
+`r round(bd_strong$p_value, 3)` misses the effect.
+`conditional_hsic_test()` finds it, with a p-value of
+`r round(cond_effect$p_value, 3)`, although `x` given `z` has an $R^2$ of
+`r round(cond_effect$r2_x_given_z, 2)`. On the same treatment with yield
+built from the covariates alone, its p-value is
+`r round(cond_none$p_value, 3)`. When `x` is an exact function of `z`, no
+variation is left to compare, and the test stops with an error rather than
+returning a p-value.
 
 ## Limits
 
@@ -325,8 +378,8 @@ causal question for a binary treatment.
 
 ## Reproduce
 
-Seed `42` for the three causal designs and `9` for the collapsed-ESS
-design; `seed = 1L` passed to every test so the density-ratio fit and the
+Seed `42` for the three causal designs, `9` for the collapsed-ESS
+design and `11` for the strongly confounded design; `seed = 1L` passed to every test so the density-ratio fit and the
 permutation draws are fixed. Package versions follow.
 
 ```{r session-info}
