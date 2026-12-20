@@ -274,12 +274,7 @@ bd_hsic_test <- function(x, y, z,
     z = z[idx_train, , drop = FALSE],
     method = density_ratio
   )
-  # proxymix fit-quality gate (C4). The proxymix backend surfaces a
-  # `fit_quality` pass-through flag from its per-GMM convergence
-  # diagnostics. When a mixture proxy did not converge, the density-ratio
-  # weights -- and any verdict built on them -- are unreliable. Mirror the
-  # ESS-floor gate: warn loudly and flag on the result rather than report
-  # a finite-but-untrustworthy p-value silently.
+  # an unconverged mixture proxy makes the weights unreliable
   if (density_ratio == "proxymix" &&
       !is.null(dr_fit$fit_quality) && !isTRUE(dr_fit$fit_quality$ok)) {
     warning(
@@ -322,9 +317,7 @@ bd_hsic_test <- function(x, y, z,
     ess_warning <- FALSE
   }
 
-  # Weight-tail gate: Pareto k-hat of the held-out weights above 0.7, or
-  # R^2(x | z) at or near the finite-variance boundary of the reference in
-  # use (0.5 when c < 1, 0.25 for the marginal, c = 1).
+  # R^2 boundary of finite weight variance: 0.5 when c < 1, 0.25 when c = 1
   weight_tail_k <- .weight_tail_k(weights)
   r2_upper <- if (is.null(dr_fit$r2_x_given_z) ||
                   identical(dr_fit$p_star_fallback, "binary_x")) {

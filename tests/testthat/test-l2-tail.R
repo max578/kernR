@@ -1,16 +1,12 @@
-# test-l2-tail.R -- the Pareto k-hat of the bd-HSIC weights and the
-# kernR_weights_heavy_tail warning. Oracles: generalized Pareto samples of
-# known shape, and the tail index of closed-form Gaussian back-door weights
-# (E[w^m] is finite iff m < 1 / k).
+# Oracles: GPD samples of known shape; Gaussian weights, E[w^m] < Inf iff m < 1/k.
 
 r_gpd <- function(n, k) {
   u <- stats::runif(n)
   ((1 - u)^(-k) - 1) / k
 }
 
-# Weights p*(x) / p(x | z) for standard normal (x, z) with correlation rho and
-# p* = N(0, c^2). Tail index k = |rho| for c = 1 and
-# |rho| / (|rho| + sqrt(1 - rho^2)) for c = sqrt(1 - 2 rho^2).
+# p* = N(0, c^2): k = |rho| for c = 1, |rho| / (|rho| + sqrt(1 - rho^2)) at
+# c = sqrt(1 - 2 rho^2)
 gaussian_weights <- function(n, r2, scale) {
   rho <- sqrt(r2)
   z <- stats::rnorm(n)

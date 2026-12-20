@@ -322,11 +322,8 @@ fit_density_ratio <- function(x, z,
   )
   fit_quality <- .proxymix_fit_quality(fit_joint@converged,
                                        fit_marg@converged)
-  # A new point is outside the fitted region when a fitted density there is
-  # more than n^2 times lower than at every training row (about 1% of
-  # clean runs flagged; a margin of n flagged 14-19%). Both floors are taken
-  # at the observed rows: the reference draws in `marg` are narrower in x
-  # than the data when p_star_scale < 1.
+  # Outside the fit: a fitted density more than n^2 times lower than at every
+  # training row. Floors use the observed rows; draws in `marg` are narrower.
   log_density_floor <- c(
     joint = min(proxymix::dgmm(joint, fit_joint, log = TRUE)),
     marg  = min(proxymix::dgmm(joint, fit_marg,  log = TRUE))

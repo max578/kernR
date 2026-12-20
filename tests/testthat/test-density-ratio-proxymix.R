@@ -211,9 +211,7 @@ test_that("proxymix ratios and weights in range match the old floored code", {
   fit <- suppressWarnings(suppressMessages(
     fit_density_ratio(x, z, method = "proxymix", seed = 5L)
   ))
-  # The floored computation up to kernR 0.12.0, kept here as the
-  # reference, in the back-door direction (marginal over joint) that
-  # kernR 0.14.0 fixed.
+  # kernR 0.12.0's floored computation, in the back-door direction
   joint <- cbind(x, z)
   old_lr <- log(pmax(proxymix::dgmm(joint, fit$fit_marg), 1e-300)) -
     log(pmax(proxymix::dgmm(joint, fit$fit_joint), 1e-300))
