@@ -58,7 +58,7 @@ test_that("between_stat is the HSIC of cluster-mean treatment and cluster embedd
 })
 
 test_that("a continuous treatment gets the same between statistic (no 0.5 split)", {
-  d <- make_h_data(102L, K = 6L, m = 20L, continuous = TRUE)
+  d <- make_h_data(102L, K = 6L, m = 30L, continuous = TRUE)
   r <- suppressWarnings(hierarchical_test(d$y, d$treatment, d$covariates,
     d$cluster_id, method = "bd-hsic", n_permutations = 3L, seed = 2L))
   g <- between_by_hand(d)
@@ -158,4 +158,16 @@ test_that("within-cluster sub-tests that fail inside the permutation loop are co
   expect_match(conditionMessage(w),
                sprintf("^%d within-cluster dr-date sub-tests failed in %d of %d ",
                        length(failed), n_draws, n_perm))
+})
+
+test_that("bd-hsic leaves clusters under 30 rows out of the within part", {
+  d <- make_h_data(108L, K = 6L, m = 35L)
+  drop_rows <- unlist(lapply(1:3, function(k) which(d$cluster_id == k)[26:35]))
+  keep <- setdiff(seq_along(d$y), drop_rows)
+  r <- suppressWarnings(hierarchical_test(d$y[keep], d$treatment[keep],
+    d$covariates[keep, , drop = FALSE], d$cluster_id[keep],
+    method = "bd-hsic", n_permutations = 3L, seed = 8L))
+  # clusters 1-3 hold 25 rows, clusters 4-6 hold 35
+  expect_true(all(is.na(r$hierarchical$within_stats[1:3])))
+  expect_false(anyNA(r$hierarchical$within_stats[4:6]))
 })

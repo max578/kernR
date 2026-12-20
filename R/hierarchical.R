@@ -56,7 +56,14 @@
 #' The test is valid for the null hypothesis of no treatment effect at
 #' either level when clusters are exchangeable with respect to treatment
 #' assignment (cluster-randomised designs, or no cluster-level
-#' confounding). Cluster-level covariates are not adjusted for. With fewer
+#' confounding). Cluster-level covariates are not adjusted for. Each part's
+#' null is exact under that assumption; the combined null drawn as above is
+#' exact when the two parts are also independent of each other under the
+#' null, which holds approximately when clusters differ by a shift in the
+#' outcome and their within-cluster noise is alike. Clusters with fewer
+#' than 30 rows are left out of the within-cluster part for both methods:
+#' below that size the bd-HSIC sub-test failed in up to 17% of simulated
+#' clusters and its effective-sample-size check could not fire. With fewer
 #' than 5 clusters the between-cluster part has at most 24 distinct
 #' permutations; it is then dropped with a warning and the p-value uses the
 #' within-cluster part only. A within-cluster sub-test that fails inside a
@@ -116,11 +123,11 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
 
   # Within-cluster statistics. Sub-tests run in-sample (cross_fit = FALSE);
   # the top-level within-cluster permutation supplies the calibration.
-  # DR sub-tests need at least 30 observations per cluster (the standalone
-  # `dr_*_test` minimum); smaller clusters are skipped, not silently
-  # zeroed. `within_stats` stays NA for skipped or failed clusters so they
-  # are excluded from the within-cluster average.
-  min_cluster_n <- if (method == "bd-hsic") 10L else 30L
+  # Sub-tests need at least 30 observations per cluster (the standalone
+  # `dr_*_test` minimum, also used for bd-hsic); smaller clusters are
+  # skipped, not silently zeroed. `within_stats` stays NA for skipped or
+  # failed clusters so they are excluded from the within-cluster average.
+  min_cluster_n <- 30L
   within_stats <- rep(NA_real_, n_clust)
   within_n <- integer(n_clust)
   n_within_failed <- 0L
