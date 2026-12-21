@@ -1,5 +1,5 @@
 # Total-effect test of hsic_sensitivity(): statistic, permutation null of
-# column j, design argument, and the warning on dependent inputs.
+# column j, withdrawn dependent design, and the warning on dependent inputs.
 
 # h^2 = upper median of the positive squared distances (documented median rule)
 rbf_gram_oracle <- function(x) {
@@ -16,11 +16,10 @@ hsic_oracle <- function(K, L) {
   sum((H %*% K %*% H) * (H %*% L %*% H)) / n^2
 }
 
-total_p <- function(theta, y, design = "independent", B = 19L, seed = 1L,
-                    ...) {
+total_p <- function(theta, y, B = 19L, seed = 1L, ...) {
   hsic_sensitivity(theta, y, total_order = TRUE, p_value = FALSE,
-                   total_order_test = "cond_perm", design = design,
-                   n_permutations = B, seed = seed, ...)
+                   total_order_test = "cond_perm", n_permutations = B,
+                   seed = seed, ...)
 }
 
 # Monte Carlo loops: the dependent-inputs warning is expected in some draws
@@ -66,11 +65,9 @@ test_that("p-values lie on the grid k / (B + 1), k >= 1", {
   n <- 50L
   theta <- matrix(stats::rnorm(3L * n), n, 3L)
   y <- stats::rnorm(n)
-  for (design in c("independent", "dependent")) {
-    pv <- total_p(theta, y, design = design, B = 19L)$p_value_total_order
-    expect_true(all(abs(pv * 20 - round(pv * 20)) < 1e-12))
-    expect_true(all(pv >= 1 / 20 & pv <= 1))
-  }
+  pv <- total_p(theta, y, B = 19L)$p_value_total_order
+  expect_true(all(abs(pv * 20 - round(pv * 20)) < 1e-12))
+  expect_true(all(pv >= 1 / 20 & pv <= 1))
 })
 
 test_that("independent design: p of an inert input is uniform on the grid", {
@@ -88,26 +85,30 @@ test_that("independent design: p of an inert input is uniform on the grid", {
   expect_lt(abs(mean(pv <= 0.05) - 0.05), 0.035)
 })
 
-test_that("dependent design is exact when X_{~j} is constant within bins", {
+test_that("the plain permutation rejects a true null under dependent inputs", {
   skip_on_cran()
-  # X2 takes three well-separated values, so k-means with three bins
-  # recovers them; X1 depends on X2 but Y does not depend on X1.
-  one_rep <- function(r, design) {
+  # X1 depends on X2 and Y on X2 only
+  p_ind <- vapply(seq_len(50L), function(r) {
     set.seed(20000L + r)
     n <- 60L
     x2 <- rep(c(0, 10, 20), each = n / 3L)
     x1 <- x2 / 10 + stats::rnorm(n)
-    theta <- cbind(x1, x2)
     y <- sin(x2) + stats::rnorm(n)
-    muffle_dependent(total_p(theta, y, design = design, B = 19L, seed = r,
-                             n_clusters_cp = 3L)$p_value_total_order[1L, 1L])
-  }
-  p_dep <- vapply(seq_len(300L), one_rep, numeric(1L), design = "dependent")
-  p_ind <- vapply(seq_len(50L), one_rep, numeric(1L), design = "independent")
-  counts <- tabulate(round(p_dep * 20), nbins = 20L)
-  expect_gt(stats::chisq.test(counts)$p.value, 0.001)
-  # the plain permutation ignores the X1-X2 dependence and rejects
+    muffle_dependent(
+      total_p(cbind(x1, x2), y, B = 19L, seed = r)
+    )$p_value_total_order[1L, 1L]
+  }, numeric(1L))
   expect_gt(mean(p_ind <= 0.05), 0.5)
+})
+
+test_that("the dependent design stops and names the test to use instead", {
+  set.seed(508L)
+  theta <- matrix(stats::rnorm(80L), 40L, 2L)
+  y <- stats::rnorm(40L)
+  err <- expect_error(total_p(theta, y, design = "dependent"),
+                      class = "kernR_dependent_design_withdrawn")
+  expect_match(conditionMessage(err), "conditional_hsic_test", fixed = TRUE)
+  expect_warning(total_p(theta, y, n_clusters_cp = 5L), "n_clusters_cp")
 })
 
 test_that("independent design warns on rank-correlated inputs", {
@@ -117,8 +118,9 @@ test_that("independent design warns on rank-correlated inputs", {
   theta <- cbind(a = z + 0.5 * stats::rnorm(n), b = z + 0.5 * stats::rnorm(n),
                  c = stats::rnorm(n))
   y <- theta[, "a"] + stats::rnorm(n)
-  expect_warning(total_p(theta, y), class = "kernR_sensitivity_dependent_inputs")
-  expect_no_warning(total_p(theta, y, design = "dependent"))
+  warned <- expect_warning(total_p(theta, y),
+                           class = "kernR_sensitivity_dependent_inputs")
+  expect_match(conditionMessage(warned), "conditional_hsic_test", fixed = TRUE)
 })
 
 test_that("dependence limit gives about 5% false warnings under independence", {
@@ -143,11 +145,8 @@ test_that("result labels the design and its null", {
   theta <- matrix(stats::rnorm(2L * n), n, 2L)
   y <- theta[, 1L] + stats::rnorm(n)
   ind <- total_p(theta, y)
-  dep <- total_p(theta, y, design = "dependent")
   expect_identical(ind$design, "independent")
   expect_identical(ind$total_order_null, "exact")
-  expect_identical(dep$design, "dependent")
-  expect_identical(dep$total_order_null, "approximate")
   none <- hsic_sensitivity(theta, y, total_order = TRUE, p_value = FALSE)
   expect_null(none$design)
   expect_null(none$total_order_null)
@@ -160,10 +159,6 @@ test_that("total-effect p-values are reproducible under seed", {
   n <- 50L
   theta <- matrix(stats::rnorm(3L * n), n, 3L)
   y <- theta[, 1L] * theta[, 2L] + stats::rnorm(n)
-  for (design in c("independent", "dependent")) {
-    expect_identical(
-      total_p(theta, y, design = design, seed = 9L)$p_value_total_order,
-      total_p(theta, y, design = design, seed = 9L)$p_value_total_order
-    )
-  }
+  expect_identical(total_p(theta, y, seed = 9L)$p_value_total_order,
+                   total_p(theta, y, seed = 9L)$p_value_total_order)
 })

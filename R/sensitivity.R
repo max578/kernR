@@ -71,35 +71,28 @@
 #' Tests `H_0: Y _||_ X_j | X_{~j}`, that `Y` does not depend on `X_j`
 #' once `X_{~j}` is known. The statistic is `HSIC(X_j, (X_{~j}, Y_k))`,
 #' with the product kernel `K_{~j} * K_{Y_k}` on the pair, and its null
-#' distribution comes from permuting column `j` of `theta`:
-#' \itemize{
-#'   \item `design = "independent"` (default): column `j` is permuted
-#'     over all rows. When the inputs are drawn independently (Monte
-#'     Carlo or Latin hypercube sampling from independent priors), `X_j`
-#'     is independent of `(X_{~j}, Y)` under `H_0`, so the test is
-#'     exact at every `n`: the p-value
-#'     `(1 + #{T_perm >= T_obs}) / (1 + n_permutations)` satisfies
-#'     `P(p <= alpha) <= alpha`. With dependent inputs this test rejects
-#'     even when `H_0` holds; a warning of class
-#'     `kernR_sensitivity_dependent_inputs` is given when the Spearman
-#'     correlation of any pair of inputs exceeds the two-sided 5%
-#'     Bonferroni critical value over all pairs. Choose `design` from
-#'     how the inputs were drawn, not from the warning: in 200 simulated
-#'     data sets at `n = 100` with pairwise input correlation 0.1, the
-#'     test rejected a true `H_0` in 12.5% at the 5% level, and the
-#'     warning fired in 26% of them.
-#'   \item `design = "dependent"` (correlated inputs, posterior
-#'     ensembles): column `j` is permuted within `n_clusters_cp`
-#'     k-means bins of `X_{~j}`, after the conditional permutation test
-#'     of Berrett, Wang, Barber and Samworth (2020). The test is exact
-#'     when `X_{~j}` is constant within each bin and approximate
-#'     otherwise; the result records this in `total_order_null`.
-#' }
+#' distribution comes from permuting column `j` of `theta` over all rows.
+#' When the inputs are drawn independently (Monte Carlo or Latin hypercube
+#' sampling from independent priors), `X_j` is independent of
+#' `(X_{~j}, Y)` under `H_0`, so the test is exact at every `n`: the
+#' p-value `(1 + #{T_perm >= T_obs}) / (1 + n_permutations)` satisfies
+#' `P(p <= alpha) <= alpha`.
+#'
+#' With dependent inputs this test rejects even when `H_0` holds. A warning
+#' of class `kernR_sensitivity_dependent_inputs` is given when the Spearman
+#' correlation of any pair of inputs exceeds the two-sided 5% Bonferroni
+#' critical value over all pairs. Judge independence from how the inputs
+#' were drawn, not from the warning: in 200 simulated data sets at `n = 100`
+#' with pairwise input correlation 0.1, the test rejected a true `H_0` in
+#' 12.5% at the 5% level, and the warning fired in 26% of them. For
+#' correlated inputs such as posterior ensembles, test input `j` with
+#' `conditional_hsic_test(theta[, j], y, theta[, -j])`, which has the same
+#' `H_0` and needs a model of `X_j` given the other inputs.
+#'
 #' The `p_adjust` method applies grid-wide. Permutations are drawn
 #' through R's random number generator, so `seed` makes the p-values
 #' reproducible under the active RNG kind (the R default
-#' Mersenne-Twister, with `sample.kind = "Rejection"` for the binned
-#' permutations, unless changed by the caller).
+#' Mersenne-Twister unless changed by the caller).
 #'
 #' Total-order CIs cost `B * p * q` kernel re-evaluations on resampled
 #' designs; set `n_bootstrap` accordingly. Use the CI for
@@ -136,14 +129,12 @@
 #'   `"cond_perm"`. The latter runs the total-effect test of each input
 #'   (see Details) and fills `p_value_total_order` and
 #'   `p_value_total_order_adjusted`. Requires `total_order = TRUE`.
-#' @param design Character. How the inputs were drawn, which sets the
-#'   null of the total-effect test: `"independent"` (default, exact
-#'   permutation null) or `"dependent"` (permutation within bins of
-#'   `X_{~j}`, approximate). Only consulted when
-#'   `total_order_test = "cond_perm"`.
-#' @param n_clusters_cp Integer or `"auto"`. Number of k-means bins of
-#'   `X_{~j}` for `design = "dependent"`. `"auto"` chooses
-#'   `max(2, min(floor(n / 5), 20))`.
+#' @param design Character. How the inputs were drawn. The total-effect test
+#'   needs `"independent"` (default). `"dependent"` stops with an error of
+#'   class `kernR_dependent_design_withdrawn`: no valid null for it is
+#'   implemented.
+#' @param n_clusters_cp Ignored, with a warning when set. It gave the number
+#'   of bins of the test used up to 0.13.0.
 #' @param total_order_p_value Defunct as of 0.0.0.9013. Passing any
 #'   non-`NULL` value errors with a pointer to `total_order_test`
 #'   and `total_order_ci`.
@@ -174,9 +165,8 @@
 #'       or `NULL` when `total_order_test = "none"`.}
 #'     \item{statistic_total_order_test}{`p x q` matrix of the test
 #'       statistics HSIC(`X_j`, (`X_{~j}`, `Y_k`)), or `NULL`.}
-#'     \item{design, total_order_null}{The `design` used by the test and
-#'       its null, `"exact"` (independent) or `"approximate"`
-#'       (dependent); `NULL` when `total_order_test = "none"`.}
+#'     \item{design, total_order_null}{The `design` of the test and its
+#'       null, `"exact"`. `NULL` when `total_order_test = "none"`.}
 #'     \item{total_order}{Logical flag: was total-order requested?}
 #'     \item{total_index}{Length-`p` vector: per-parameter maximum
 #'       *first-order* index across outputs (used for ranking; kept
@@ -188,11 +178,6 @@
 #'   }
 #'
 #' @references
-#' Berrett, T. B., Wang, Y., Barber, R. F., & Samworth, R. J. (2020). The
-#' conditional permutation test for independence while controlling for
-#' confounders. *Journal of the Royal Statistical Society Series B*,
-#' 82(1), 175-197. \doi{10.1111/rssb.12340}
-#'
 #' Da Veiga, S. (2015). Global sensitivity analysis with dependence
 #' measures. *Journal of Statistical Computation and Simulation*,
 #' 85(7), 1283-1305.
@@ -239,6 +224,19 @@ hsic_sensitivity <- function(theta, y,
   p_adjust <- match.arg(p_adjust)
   total_order_test <- match.arg(total_order_test)
   design <- match.arg(design)
+  if (identical(design, "dependent")) {
+    stop(errorCondition(paste0(
+      "hsic_sensitivity(): design = \"dependent\" is withdrawn. Its ",
+      "permutation within bins rejected a true null in 16% of simulated ",
+      "data sets at n = 100 and 56% at n = 400, at the 5% level. For ",
+      "correlated inputs, test input j with ",
+      "conditional_hsic_test(theta[, j], y, theta[, -j])."
+    ), class = "kernR_dependent_design_withdrawn"))
+  }
+  if (!identical(n_clusters_cp, "auto")) {
+    warning("`n_clusters_cp` is ignored: the total-effect test no longer ",
+            "uses bins.", call. = FALSE)
+  }
   if (!is.null(total_order_p_value)) {
     stop(
       "`total_order_p_value` is defunct since kernR 0.0.0.9013. The ",
@@ -377,16 +375,9 @@ hsic_sensitivity <- function(theta, y,
   pval_total_adj   <- NULL
   stat_total_test  <- NULL
   if (identical(total_order_test, "cond_perm")) {
-    if (identical(design, "independent")) {
-      .sens_warn_dependent_inputs(theta, param_names)
-    }
-    if (identical(n_clusters_cp, "auto")) {
-      n_clusters_cp_eff <- max(2L, min(floor(n / 5L), 20L))
-    } else {
-      n_clusters_cp_eff <- as.integer(n_clusters_cp)
-    }
+    .sens_warn_dependent_inputs(theta, param_names)
     tt <- .sens_total_effect_test(theta, Kx_list, Ky_list, kernel_theta,
-                                  design, n_permutations, n_clusters_cp_eff)
+                                  n_permutations)
     stat_total_test <- tt$statistic
     pval_total <- tt$p_value
     dimnames(stat_total_test) <- list(param_names, output_names)
@@ -458,9 +449,7 @@ hsic_sensitivity <- function(theta, y,
       statistic_total_order_test = stat_total_test,
       total_order_test      = total_order_test,
       design                = if (is.null(pval_total)) NULL else design,
-      total_order_null      = if (is.null(pval_total)) NULL else
-                                c(independent = "exact",
-                                  dependent = "approximate")[[design]],
+      total_order_null      = if (is.null(pval_total)) NULL else "exact",
       total_order           = isTRUE(total_order),
       total_order_ci        = isTRUE(total_order_ci),
       total_index           = total_index,

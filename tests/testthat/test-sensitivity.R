@@ -414,7 +414,6 @@ test_that("cond_perm test populates p-value fields with calibration flag", {
                           total_order      = TRUE,
                           total_order_test = "cond_perm",
                           n_permutations   = 50L,
-                          n_clusters_cp    = 5L,
                           seed             = 41L)
   expect_equal(fit$total_order_test, "cond_perm")
   expect_equal(dim(fit$p_value_total_order), c(3L, 1L))
@@ -451,7 +450,6 @@ test_that("cond_perm test does not systematically reject under pure noise", {
                           total_order      = TRUE,
                           total_order_test = "cond_perm",
                           n_permutations   = 99L,
-                          n_clusters_cp    = 5L,
                           p_adjust         = "none",
                           seed             = 11L)
   # Under H_0 (X_j _||_ Y | X_{~j}, here just X_j _||_ Y), p-values are

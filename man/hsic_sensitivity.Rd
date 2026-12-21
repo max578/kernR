@@ -63,15 +63,13 @@ when \code{total_order_ci = TRUE}.}
 (see Details) and fills \code{p_value_total_order} and
 \code{p_value_total_order_adjusted}. Requires \code{total_order = TRUE}.}
 
-\item{design}{Character. How the inputs were drawn, which sets the
-null of the total-effect test: \code{"independent"} (default, exact
-permutation null) or \code{"dependent"} (permutation within bins of
-\verb{X_\{~j\}}, approximate). Only consulted when
-\code{total_order_test = "cond_perm"}.}
+\item{design}{Character. How the inputs were drawn. The total-effect test
+needs \code{"independent"} (default). \code{"dependent"} stops with an error of
+class \code{kernR_dependent_design_withdrawn}: no valid null for it is
+implemented.}
 
-\item{n_clusters_cp}{Integer or \code{"auto"}. Number of k-means bins of
-\verb{X_\{~j\}} for \code{design = "dependent"}. \code{"auto"} chooses
-\code{max(2, min(floor(n / 5), 20))}.}
+\item{n_clusters_cp}{Ignored, with a warning when set. It gave the number
+of bins of the test used up to 0.13.0.}
 
 \item{p_adjust}{Character. Across-grid p-value adjustment method
 passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}. Default \code{"BH"}.}
@@ -108,9 +106,8 @@ matrices of raw and adjusted p-values of the total-effect test,
 or \code{NULL} when \code{total_order_test = "none"}.}
 \item{statistic_total_order_test}{\verb{p x q} matrix of the test
 statistics HSIC(\code{X_j}, (\verb{X_\{~j\}}, \code{Y_k})), or \code{NULL}.}
-\item{design, total_order_null}{The \code{design} used by the test and
-its null, \code{"exact"} (independent) or \code{"approximate"}
-(dependent); \code{NULL} when \code{total_order_test = "none"}.}
+\item{design, total_order_null}{The \code{design} of the test and its
+null, \code{"exact"}. \code{NULL} when \code{total_order_test = "none"}.}
 \item{total_order}{Logical flag: was total-order requested?}
 \item{total_index}{Length-\code{p} vector: per-parameter maximum
 \emph{first-order} index across outputs (used for ranking; kept
@@ -195,35 +192,28 @@ uncertainty quantification, not a hypothesis test.
 Tests \verb{H_0: Y _||_ X_j | X_\{~j\}}, that \code{Y} does not depend on \code{X_j}
 once \verb{X_\{~j\}} is known. The statistic is \verb{HSIC(X_j, (X_\{~j\}, Y_k))},
 with the product kernel \verb{K_\{~j\} * K_\{Y_k\}} on the pair, and its null
-distribution comes from permuting column \code{j} of \code{theta}:
-\itemize{
-\item \code{design = "independent"} (default): column \code{j} is permuted
-over all rows. When the inputs are drawn independently (Monte
-Carlo or Latin hypercube sampling from independent priors), \code{X_j}
-is independent of \verb{(X_\{~j\}, Y)} under \code{H_0}, so the test is
-exact at every \code{n}: the p-value
-\verb{(1 + #\{T_perm >= T_obs\}) / (1 + n_permutations)} satisfies
-\code{P(p <= alpha) <= alpha}. With dependent inputs this test rejects
-even when \code{H_0} holds; a warning of class
-\code{kernR_sensitivity_dependent_inputs} is given when the Spearman
-correlation of any pair of inputs exceeds the two-sided 5\%
-Bonferroni critical value over all pairs. Choose \code{design} from
-how the inputs were drawn, not from the warning: in 200 simulated
-data sets at \code{n = 100} with pairwise input correlation 0.1, the
-test rejected a true \code{H_0} in 12.5\% at the 5\% level, and the
-warning fired in 26\% of them.
-\item \code{design = "dependent"} (correlated inputs, posterior
-ensembles): column \code{j} is permuted within \code{n_clusters_cp}
-k-means bins of \verb{X_\{~j\}}, after the conditional permutation test
-of Berrett, Wang, Barber and Samworth (2020). The test is exact
-when \verb{X_\{~j\}} is constant within each bin and approximate
-otherwise; the result records this in \code{total_order_null}.
-}
+distribution comes from permuting column \code{j} of \code{theta} over all rows.
+When the inputs are drawn independently (Monte Carlo or Latin hypercube
+sampling from independent priors), \code{X_j} is independent of
+\verb{(X_\{~j\}, Y)} under \code{H_0}, so the test is exact at every \code{n}: the
+p-value \verb{(1 + #\{T_perm >= T_obs\}) / (1 + n_permutations)} satisfies
+\code{P(p <= alpha) <= alpha}.
+
+With dependent inputs this test rejects even when \code{H_0} holds. A warning
+of class \code{kernR_sensitivity_dependent_inputs} is given when the Spearman
+correlation of any pair of inputs exceeds the two-sided 5\% Bonferroni
+critical value over all pairs. Judge independence from how the inputs
+were drawn, not from the warning: in 200 simulated data sets at \code{n = 100}
+with pairwise input correlation 0.1, the test rejected a true \code{H_0} in
+12.5\% at the 5\% level, and the warning fired in 26\% of them. For
+correlated inputs such as posterior ensembles, test input \code{j} with
+\code{conditional_hsic_test(theta[, j], y, theta[, -j])}, which has the same
+\code{H_0} and needs a model of \code{X_j} given the other inputs.
+
 The \code{p_adjust} method applies grid-wide. Permutations are drawn
 through R's random number generator, so \code{seed} makes the p-values
 reproducible under the active RNG kind (the R default
-Mersenne-Twister, with \code{sample.kind = "Rejection"} for the binned
-permutations, unless changed by the caller).
+Mersenne-Twister unless changed by the caller).
 
 Total-order CIs cost \code{B * p * q} kernel re-evaluations on resampled
 designs; set \code{n_bootstrap} accordingly. Use the CI for
@@ -247,11 +237,6 @@ fit
 
 }
 \references{
-Berrett, T. B., Wang, Y., Barber, R. F., & Samworth, R. J. (2020). The
-conditional permutation test for independence while controlling for
-confounders. \emph{Journal of the Royal Statistical Society Series B},
-82(1), 175-197. \doi{10.1111/rssb.12340}
-
 Da Veiga, S. (2015). Global sensitivity analysis with dependence
 measures. \emph{Journal of Statistical Computation and Simulation},
 85(7), 1283-1305.
