@@ -218,7 +218,7 @@ hsic_identifiability <- function(theta, y,
       nd   <- permutation_hsic_cpp(Kx_list[[j]], Ky_list[[k]],
                                    n_permutations)
       stat_mat[j, k] <- stat
-      pval_mat[j, k] <- (1 + sum(nd >= stat)) / (1 + n_permutations)
+      pval_mat[j, k] <- .permutation_p_value(nd, stat)
     }
   }
 

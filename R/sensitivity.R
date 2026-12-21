@@ -332,7 +332,7 @@ hsic_sensitivity <- function(theta, y,
         nd <- permutation_hsic_cpp(
           Kx_list[[j]], Ky_list[[k]], n_permutations
         )
-        pval_mat[j, k] <- (1 + sum(nd >= hsic_xy)) / (1 + n_permutations)
+        pval_mat[j, k] <- .permutation_p_value(nd, hsic_xy)
       }
     }
   }

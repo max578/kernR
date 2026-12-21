@@ -226,7 +226,7 @@ conditional_hsic_test <- function(
   } else {
     .sens_binned_null(L, K_rx, model$strata, n_permutations)
   }
-  p_value <- (1 + sum(null_dist >= stat_obs)) / (1 + n_permutations)
+  p_value <- .permutation_p_value(null_dist, stat_obs)
 
   structure(
     list(

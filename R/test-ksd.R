@@ -272,7 +272,7 @@ ksd_test <- function(x,
 
   # Wild-bootstrap null and the upper-tail p-value -----------------------
   null_dist <- ksd_wild_bootstrap_cpp(h_mat, n_boot)
-  p_value <- (1 + sum(null_dist >= stat_obs)) / (1 + n_boot)
+  p_value <- .permutation_p_value(null_dist, stat_obs)
 
   kernel_x <- structure(
     list(type = kernel, bandwidth = bw),
@@ -473,7 +473,7 @@ ksd_test_nystrom <- function(x,
   stat_obs <- (sum(col_sums * col_sums) - tr) / denom
 
   null_dist <- ksd_wild_bootstrap_factor_cpp(Fmat, tr, n_boot)
-  p_value <- (1 + sum(null_dist >= stat_obs)) / (1 + n_boot)
+  p_value <- .permutation_p_value(null_dist, stat_obs)
 
   kernel_x <- structure(
     list(type = kernel, bandwidth = bw),

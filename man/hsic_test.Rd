@@ -50,6 +50,15 @@ resolved bandwidths).}
 Tests whether two variables are independent using the Hilbert-Schmidt
 Independence Criterion (HSIC). Uses a permutation test for inference.
 }
+\section{Discrete data}{
+
+With discrete data many permutations leave the statistic unchanged. They
+count as equal to the observed value, up to rounding error, so the p-value
+is valid but conservative. For two independent binary variables with 30 to
+120 rows, the test at the 5\% level rejected in 2.8\% to 4.8\% of simulated
+data sets.
+}
+
 \examples{
 set.seed(42)
 n <- 200

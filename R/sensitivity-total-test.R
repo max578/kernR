@@ -113,7 +113,7 @@
       } else {
         .sens_binned_null(L, Kx_list[[j]], bins, n_permutations)
       }
-      pval[j, k] <- (1 + sum(null >= stat[j, k])) / (1 + n_permutations)
+      pval[j, k] <- .permutation_p_value(null, stat[j, k])
     }
   }
 

@@ -45,6 +45,15 @@ an underscore), \strong{not} \code{p.value}; read \code{result$p_value}, or call
 Tests whether two samples come from the same distribution using the
 Maximum Mean Discrepancy (MMD). Uses a permutation test for inference.
 }
+\section{Discrete data}{
+
+With discrete data many permutations leave the statistic unchanged. They
+count as equal to the observed value, up to rounding error, so the p-value
+is valid but conservative. For two binary samples of 15 to 60 rows each
+from one distribution, the test at the 5\% level rejected in 2.4\% to 2.9\% of
+simulated data sets.
+}
+
 \examples{
 set.seed(42)
 

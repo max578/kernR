@@ -1,3 +1,27 @@
+#' P-value of an upper-tail test from draws of its null distribution
+#'
+#' Returns `(1 + r) / (1 + B)` for `B` draws, `r` of them at least as large as
+#' the observed statistic (Phipson and Smyth 2010). A draw below the observed
+#' statistic by no more than `sqrt(.Machine$double.eps)` of its size counts as
+#' equal to it. On discrete data many permutations leave the statistic
+#' unchanged, but the sums run in another order and differ in the last digits;
+#' an exact comparison loses about half of those ties.
+#'
+#' @param null_dist Numeric vector of draws from the null distribution.
+#' @param statistic Observed statistic, a single number.
+#' @returns A single p-value.
+#' @references
+#' Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+#' zero: Calculating exact p-values when permutations are randomly drawn.
+#' *Statistical Applications in Genetics and Molecular Biology*, 9(1).
+#' \doi{10.2202/1544-6115.1585}
+#' @noRd
+#' @keywords internal
+.permutation_p_value <- function(null_dist, statistic) {
+  tolerance <- sqrt(.Machine$double.eps) * abs(statistic)
+  (1 + sum(null_dist >= statistic - tolerance)) / (1 + length(null_dist))
+}
+
 #' Cluster-Based Permutation for bd-HSIC
 #'
 #' Permutes Y indices within clusters of similar conditional densities

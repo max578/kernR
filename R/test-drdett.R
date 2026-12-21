@@ -132,7 +132,7 @@ dr_dett_test <- function(y, treatment, covariates,
     null_dist[p] <- compute_dr_dett_stat(Ky, t_perm, e_hat, C0)
   }
 
-  p_value <- (1 + sum(null_dist >= stat_obs)) / (1 + n_permutations)
+  p_value <- .permutation_p_value(null_dist, stat_obs)
 
   structure(
     list(

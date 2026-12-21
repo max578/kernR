@@ -331,7 +331,7 @@ hsic_test_nystrom <- function(x, y,
     perm <- sample.int(n)
     null_dist[p] <- hsic_from_factors(Fxc, Fyc[perm, , drop = FALSE], n)
   }
-  p_value <- (1 + sum(null_dist >= stat_obs)) / (1 + n_permutations)
+  p_value <- .permutation_p_value(null_dist, stat_obs)
 
   structure(
     list(

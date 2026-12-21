@@ -352,7 +352,7 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
       w_between * z_between$draws
   }
 
-  p_value <- (1 + sum(null_dist >= combined_stat)) / (1 + n_permutations)
+  p_value <- .permutation_p_value(null_dist, combined_stat)
 
   structure(
     list(

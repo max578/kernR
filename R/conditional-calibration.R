@@ -571,7 +571,7 @@ print.conditional_calibration_test <- function(x, ...) {
   statistic <- .cct_ustat(h_mat)
   null_dist <- as.numeric(ksd_wild_bootstrap_cpp(h_mat, n_boot))
   list(statistic = statistic,
-       p_value = (1 + sum(null_dist >= statistic)) / (1 + n_boot),
+       p_value = .permutation_p_value(null_dist, statistic),
        null_distribution = null_dist)
 }
 
@@ -641,7 +641,7 @@ print.conditional_calibration_test <- function(x, ...) {
   null_dist <- (quad_eps + cross + quad_zeta) / (as.numeric(n) * (n - 1))
   statistic <- .cct_ustat(h_mat)
   list(statistic = statistic,
-       p_value = (1 + sum(null_dist >= statistic)) / (1 + length(null_dist)),
+       p_value = .permutation_p_value(null_dist, statistic),
        null_distribution = null_dist)
 }
 

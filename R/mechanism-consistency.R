@@ -324,7 +324,7 @@ mechanism_consistency_test <- function(posterior, mechanism, X, treatment, outco
   }
 
   # Verdict ----------------------------------------------------------------
-  p_h0 <- (1 + sum(h0 >= obs_stat)) / (1 + length(h0))
+  p_h0 <- .permutation_p_value(h0, obs_stat)
   in_tail <- p_h0 < alpha
   q <- stats::quantile(h1, c(alpha / 2, 1 - alpha / 2), names = FALSE)
   h1_consistent <- obs_stat >= q[1] && obs_stat <= q[2]
