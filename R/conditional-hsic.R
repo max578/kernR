@@ -47,10 +47,8 @@
 #'   new draw of `x` for every row from this model, given the least-squares
 #'   fitted values and residual sum of squares of `x`. When the model is
 #'   right, the test is then exact whatever its coefficients and variance.
-#'   When the mean of `x` given `z` is not quadratic in `z`, the test can
-#'   reject too often: with the mean `sin(2 z_1)` and `y` depending on `z_1`
-#'   through `cos(2 z_1)`, the type I error at the 5% level was 10% at
-#'   `n = 40` and 13% at `n = 100` in simulation. When `x` takes exactly two
+#'   When the mean of `x` given `z` is not quadratic in `z`, the test rejects
+#'   too often, and more data makes it worse. See the next section. When `x` takes exactly two
 #'   values, the model is a logistic regression on the same terms and the
 #'   copies are Bernoulli draws from the fitted probabilities. This test is
 #'   approximate: with two normal confounders, its type I error at the 5%
@@ -63,6 +61,22 @@
 #'   with `z` as supplied. The test is exact at every sample size when the
 #'   function draws from the true distribution of `x` given `z`, as in a
 #'   randomised design whose allocation rule is known.
+#'
+#' @section When the model of x given z is wrong:
+#' The test holds its level only if the model of `x` given `z` is right. The
+#' statistic contains `z`, so a part of the mean of `x` that the model misses
+#' looks like an effect. In 1000 simulated data sets per setting with no
+#' effect of `x`, and the mean of `x` proportional to `sin(2 z_1) + z_2^2`,
+#' the test with `x_model = "gaussian"` rejected at the 5% level in:
+#'
+#' | R^2 of `x` on `z` | 0.10 | 0.25 | 0.40 | 0.60 | 0.80 | 0.95 |
+#' |---|---|---|---|---|---|---|
+#' | `n = 200` | 5% | 6% | 8% | 14% | 51% | 99.7% |
+#' | `n = 500` | 6% | 9% | 18% | 50% | 99.5% | 100% |
+#'
+#' The test does not detect this. Plot the residual of `x` against each
+#' column of `z` before reading a rejection as an effect, or pass a function
+#' as `x_model` when the allocation of `x` is known.
 #'
 #' @section No variation of x within z:
 #' When `x` is a function of `z`, the data cannot show an effect of `x` at

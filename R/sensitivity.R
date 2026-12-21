@@ -85,7 +85,7 @@
 #' were drawn, not from the warning: in 200 simulated data sets at `n = 100`
 #' with pairwise input correlation 0.1, the test rejected a true `H_0` in
 #' 12.5% at the 5% level, and the warning fired in 26% of them. For
-#' correlated inputs such as posterior ensembles, test input `j` with
+#' correlated inputs, test input `j` with
 #' `conditional_hsic_test(theta[, j], y, theta[, -j])`, which has the same
 #' `H_0` and needs a model of `X_j` given the other inputs.
 #'

@@ -121,10 +121,8 @@ and its mean is a linear combination of the terms above. Each copy is a
 new draw of \code{x} for every row from this model, given the least-squares
 fitted values and residual sum of squares of \code{x}. When the model is
 right, the test is then exact whatever its coefficients and variance.
-When the mean of \code{x} given \code{z} is not quadratic in \code{z}, the test can
-reject too often: with the mean \verb{sin(2 z_1)} and \code{y} depending on \code{z_1}
-through \verb{cos(2 z_1)}, the type I error at the 5\% level was 10\% at
-\code{n = 40} and 13\% at \code{n = 100} in simulation. When \code{x} takes exactly two
+When the mean of \code{x} given \code{z} is not quadratic in \code{z}, the test rejects
+too often, and more data makes it worse. See the next section. When \code{x} takes exactly two
 values, the model is a logistic regression on the same terms and the
 copies are Bernoulli draws from the fitted probabilities. This test is
 approximate: with two normal confounders, its type I error at the 5\%
@@ -138,6 +136,24 @@ with \code{z} as supplied. The test is exact at every sample size when the
 function draws from the true distribution of \code{x} given \code{z}, as in a
 randomised design whose allocation rule is known.
 }
+}
+
+\section{When the model of x given z is wrong}{
+
+The test holds its level only if the model of \code{x} given \code{z} is right. The
+statistic contains \code{z}, so a part of the mean of \code{x} that the model misses
+looks like an effect. In 1000 simulated data sets per setting with no
+effect of \code{x}, and the mean of \code{x} proportional to \verb{sin(2 z_1) + z_2^2},
+the test with \code{x_model = "gaussian"} rejected at the 5\% level in:\tabular{lllllll}{
+   R^2 of \code{x} on \code{z} \tab 0.10 \tab 0.25 \tab 0.40 \tab 0.60 \tab 0.80 \tab 0.95 \cr
+   \code{n = 200} \tab 5\% \tab 6\% \tab 8\% \tab 14\% \tab 51\% \tab 99.7\% \cr
+   \code{n = 500} \tab 6\% \tab 9\% \tab 18\% \tab 50\% \tab 99.5\% \tab 100\% \cr
+}
+
+
+The test does not detect this. Plot the residual of \code{x} against each
+column of \code{z} before reading a rejection as an effect, or pass a function
+as \code{x_model} when the allocation of \code{x} is known.
 }
 
 \section{No variation of x within z}{
