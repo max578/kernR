@@ -132,3 +132,34 @@ test_that("Type-I error rate stays near the nominal level under the null", {
   # up. Allow Monte-Carlo slack on 80 trials.
   expect_lt(mean(reject), alpha + 0.12)
 })
+
+test_that("the low-rank null agrees with the exact null for unequal sources", {
+  set.seed(1)
+  small_first <- list(
+    a = matrix(stats::rnorm(20L), ncol = 2L) + 2,
+    b = matrix(stats::rnorm(400L), ncol = 2L)
+  )
+  for (draws in list(small_first, rev(small_first))) {
+    exact <- concordance_test(draws, n_permutations = 499L, seed = 1L)
+    low <- concordance_test_nystrom(draws, m = 100L, n_permutations = 499L,
+                                    seed = 1L)
+    expect_lte(exact$p_value, 0.01)
+    expect_lte(low$p_value, 0.01)
+    expect_lt(abs(stats::median(low$null_distribution)),
+              stats::IQR(exact$null_distribution))
+  }
+})
+
+test_that("block moments come back in source order, whatever the row order", {
+  set.seed(1)
+  k <- 12L
+  g <- sample(rep.int(seq_len(k), times = seq_len(k) + 1L))
+  fmat <- matrix(stats::rnorm(3L * length(g)), ncol = 3L)
+  rn <- rowSums(fmat^2)
+  mom <- .concordance_block_moments(fmat, rn, g, k)
+  by_hand <- t(vapply(seq_len(k), function(a) {
+    colSums(fmat[g == a, , drop = FALSE])
+  }, numeric(3L)))
+  expect_equal(unname(mom$S), by_hand)
+  expect_equal(mom$D, vapply(seq_len(k), function(a) sum(rn[g == a]), 0))
+})

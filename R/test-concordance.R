@@ -201,8 +201,8 @@ concordance_test <- function(x,
 #' @keywords internal
 .concordance_block_moments <- function(Fmat, rn, g, k) {
   gf <- factor(g, levels = seq_len(k))
-  S <- rowsum(Fmat, gf, reorder = FALSE)
-  D <- as.numeric(rowsum(rn, gf, reorder = FALSE))
+  S <- rowsum(Fmat, gf, reorder = TRUE)
+  D <- as.numeric(rowsum(rn, gf, reorder = TRUE))
   list(S = S, D = D)
 }
 
