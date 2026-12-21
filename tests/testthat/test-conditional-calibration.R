@@ -126,6 +126,7 @@ test_that("below the checked sample size the verdict abstains", {
                                       stats::rnorm(50L), type = "pit",
                                       n_boot = 19L, seed = 1L)
   expect_identical(res$verdict, "undetermined")
+  expect_identical(res$reject, NA)
   expect_true(inherits(res, "kernR_abstention"))
   expect_true(is.finite(res$p_value))
 })

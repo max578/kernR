@@ -234,7 +234,8 @@
 #'       `"not_rejected"` otherwise, and `"undetermined"` below the sample size
 #'       at which the test's size was checked (100). An `"undetermined"` result
 #'       also carries the `kernR_abstention` class.}
-#'     \item{reject}{Logical, `p_value <= alpha`.}
+#'     \item{reject}{Logical, `p_value <= alpha`, or `NA` when `verdict` is
+#'       `"undetermined"`.}
 #'     \item{pit}{The transform values used (a matrix for a multivariate
 #'       outcome), or for `type = "binary"` the residuals \eqn{y - \hat p}.}
 #'     \item{type, n, n_permutations, alpha}{Inputs and sizes.
@@ -467,7 +468,7 @@ conditional_calibration_test <- function(
       marginal = marginal,
       estimation_corrected = corr$corrected,
       verdict = verdict,
-      reject = main$p_value <= alpha,
+      reject = if (abstain) NA else main$p_value <= alpha,
       alpha = alpha,
       call = cl
     ),

@@ -77,7 +77,8 @@ passed.}
 \code{"not_rejected"} otherwise, and \code{"undetermined"} below the sample size
 at which the test's size was checked (100). An \code{"undetermined"} result
 also carries the \code{kernR_abstention} class.}
-\item{reject}{Logical, \code{p_value <= alpha}.}
+\item{reject}{Logical, \code{p_value <= alpha}, or \code{NA} when \code{verdict} is
+\code{"undetermined"}.}
 \item{pit}{The transform values used (a matrix for a multivariate
 outcome), or for \code{type = "binary"} the residuals \eqn{y - \hat p}.}
 \item{type, n, n_permutations, alpha}{Inputs and sizes.
