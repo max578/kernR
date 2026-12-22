@@ -23,48 +23,63 @@
 #'   the `proxymix` package (`>= 0.3.0`).
 #' @param n_permutations Integer. Number of permutations for the null
 #'   distribution. Default is 500.
-#' @param n_clusters Integer or `"auto"`. Number of *propensity* clusters
-#'   for valid permutation when `cluster_id = NULL`. Default is `"auto"`.
-#' @param split_ratio Numeric in (0, 1). Proportion of data for training
-#'   the density ratio estimator. Default is 0.5.
+#' @param n_clusters Integer. Largest number of propensity bins, in each
+#'   cluster when `cluster_id` is supplied. Default is 40. A bin holds at
+#'   least 5 rows, or 2 inside a cluster, so small samples get fewer bins.
+#' @param split_ratio Deprecated and ignored with a warning since 0.14.0: all
+#'   rows are used for the fit and for the test.
 #' @param alpha Numeric. Significance level. Default is 0.05.
 #' @param seed Integer or `NULL`. Random seed for reproducibility.
 #' @param verbose Logical. Print progress. Default is `FALSE`.
 #' @param cluster_id Optional vector of length `nrow(x)` identifying
-#'   external clusters (e.g. site, season, paddock, farm). When supplied,
-#'   the permutation null is built by within-cluster reshuffling of `y`,
-#'   which preserves cluster-level effects in the null. Coerced to
-#'   factor; the test split inherits the cluster assignment. The result
-#'   then carries a per-cluster stratified bd-HSIC alongside the pooled
-#'   statistic.
-#' @param permutation Character. Permutation scheme:
-#'   * `"auto"` (default) -- when `cluster_id` is supplied, equivalent to
-#'     `"within_cluster"`; otherwise falls back to k-means clustering on
-#'     propensity weights (the original Hu/Sejdinovic/Evans scheme).
-#'   * `"within_cluster"` -- requires `cluster_id`. Permutes `y` indices
-#'     only within clusters; preserves cluster-level effects.
-#'   * `"naive"` -- unrestricted permutation across all observations.
-#'     Use only when independence within clusters is plausible (rarely
-#'     true in ag-systems data).
+#'   design clusters (e.g. site, season, paddock, farm). Rows are then never
+#'   permuted across clusters, and the propensity model gets a random intercept
+#'   for them. For nested designs pass the innermost level. The result also
+#'   carries a bd-HSIC computed inside each cluster.
+#' @param permutation Character. Rows among which `y` is permuted:
+#'   * `"auto"` (default): bins of the propensity score, inside each cluster
+#'     when `cluster_id` is supplied. Needs `x` with one column.
+#'   * `"within_cluster"`: whole clusters. Requires `cluster_id`. Use it when
+#'     treatment was randomised inside the clusters.
+#'   * `"naive"`: all rows. Use it only when `x` does not depend on `z`.
 #' @param min_ess_fraction Numeric in `(0, 1)` or `0` / non-finite to
 #'   disable. ESS-floor reliability gate (added 0.0.0.9013): if the
 #'   weighted-HSIC effective sample size is below
-#'   `min_ess_fraction * n_test`, a warning is emitted and
+#'   `min_ess_fraction * n`, a warning is emitted and
 #'   `result$ess_warning` is `TRUE`. The default `0.1` (10%) is a
 #'   conservative floor; tighten it for studies with strict reliability
 #'   requirements.
 #'
-#' @section Train/test split (0.0.0.9014):
-#' The density-ratio estimator is now **fit on the train split and
-#' predicted on the held-out test split** via [fit_density_ratio()] +
-#' [predict_density_ratio()]. The documented `split_ratio` is honoured
-#' end-to-end for all four classifier / proxymix backends. The 0.0.0.9013
-#' sample-split leak warning is therefore retired.
+#' @section Permutation groups:
+#' Under the null hypothesis `y` may be permuted only among rows with the same
+#' distribution of `x` given `z`. The default groups rows by a propensity score,
+#' the fitted value of `x` given `z` on the scale of the linear predictor. The
+#' model is additive with one smooth per column of `z` ([mgcv::gam()], logistic
+#' when `x` has two values). Below 100 rows it is linear.
 #'
-#' The fitted density-ratio model is preserved on
-#' `result$density_ratio_fit` for callers that want backend
-#' diagnostics (see `?fit_density_ratio` Value; proxymix exposes BIC,
-#' AIC, log-likelihood, convergence per GMM).
+#' Score and weights are fitted on all rows, and all rows are tested (up to
+#' 0.13.0 one half was used for each). The fits never use `y`. The weight is
+#' `p*(x) / p(x | score)`, whatever the permutation scheme. For `x` with several
+#' columns no score exists: the weight is `p*(x) / p(x | z)` and `permutation`
+#' must be `"within_cluster"` or `"naive"`.
+#'
+#' With 100 rows or more, two checks look at the residuals of `x` from a
+#' cross-fitted propensity model:
+#'
+#' * their mean must not depend on `z`, which fails for example when the model
+#'   misses an interaction;
+#' * their spread must not depend on `z` beyond the score (not checked for `x`
+#'   with two values).
+#'
+#' When either p-value is 0.05 or less, the bins do not group exchangeable rows.
+#' The test then gives no verdict: `p_value` is `NA`, a warning of class
+#' `kernR_propensity_refused` says why, and [is_kernR_abstention()] returns
+#' `TRUE`. Each check can refuse a correct model, the second in about 5% of data
+#' sets. The checks are not run for `"within_cluster"` and `"naive"`, whose
+#' validity rests on the design.
+#'
+#' The fitted density-ratio model is in `result$density_ratio_fit` (see
+#' [fit_density_ratio()]).
 #'
 #' @section proxymix fit-quality gate:
 #' For `density_ratio = "proxymix"`, the backend surfaces a single
@@ -78,33 +93,38 @@
 #' @return An object of class `"kernel_test_result"`. When `cluster_id`
 #'   is supplied, the result additionally carries:
 #'   \describe{
-#'     \item{permutation_scheme}{Character: which scheme was used.}
-#'     \item{cluster_id}{Integer cluster assignment on the test split.}
+#'     \item{cluster_id}{Integer cluster assignment.}
 #'     \item{cluster_levels}{Character cluster labels.}
 #'     \item{per_cluster_statistic}{Per-cluster weighted HSIC (stratified
-#'       contributions); `NA` for clusters with `< 2` test observations.}
+#'       contributions); `NA` for clusters with one row.}
 #'   }
 #'   Every result carries `p_star_scale`, `p_star_fallback` and
 #'   `r2_x_given_z` from the density-ratio fit: the scale of the
 #'   reference density `p*`, the reason it was set to 1 if it was, and
-#'   the `R^2` of `x` given `z` on the training split (see
-#'   [fit_density_ratio()]). It also carries `weight_tail_k`, the Pareto
-#'   shape of the largest held-out weights (`NA` with fewer than 26 held-out
-#'   weights), and `weight_tail_warning`, `TRUE` when the heavy-tail warning
-#'   was raised (see the section Strong confounding).
+#'   the squared correlation of `x` with its propensity score (with `z`, for
+#'   several columns of `x`; see [fit_density_ratio()]). It also carries
+#'   `weight_tail_k`, the Pareto shape of the largest weights (`NA` with fewer
+#'   than 26 rows), and `weight_tail_warning`, `TRUE` when the heavy-tail
+#'   warning was raised (see the section Strong confounding).
+#'
+#'   `p_value` is upper-tailed; `p_value_two_sided` doubles the smaller tail.
+#'   `permutation_scheme` names the scheme used and `n_groups` counts its
+#'   groups. `propensity_check` is `"accepted"`, `"refused"` or, below 100
+#'   rows, `"not_checked"`, with `propensity_check_p_value` (mean),
+#'   `propensity_spread_p_value` (spread) and `propensity_reason`; they are
+#'   `NULL` when no propensity bins were formed.
 #'
 #' @section Strong confounding:
-#' When `x` is largely predictable from `z`, a few rows can carry most of
-#' the weight. For jointly Gaussian `x` and `z`, the weights have infinite
-#' variance once `R^2(x | z)` reaches 0.25 if the reference density `p*` is
-#' the marginal of `x`. The `"ranger"` and `"xgboost"` backends and binary
-#' `x` use the marginal (`p_star_scale = 1`). The `"logistic"` and
-#' `"proxymix"` backends rescale `p*` by a constant `c` estimated on the
-#' training split. A suitable `c` gives finite variance while
-#' `R^2(x | z) < 0.5`. From 0.5 on no `c` does: `c` is then set to 1 and
-#' `p_star_fallback` is `"r2_ge_half"`.
+#' When `x` is largely predictable from `z`, a few rows can carry most of the
+#' weight. For jointly Gaussian `x` and `z`, the weights have infinite variance
+#' once `R^2(x | z)` reaches 0.25 if the reference density `p*` is the marginal
+#' of `x`. The `"ranger"` and `"xgboost"` backends and binary `x` use the
+#' marginal (`p_star_scale = 1`). The `"logistic"` and `"proxymix"` backends
+#' rescale `p*` by an estimated constant `c`. A suitable `c` gives finite
+#' variance while `R^2(x | z) < 0.5`. From 0.5 on no `c` does: `c` is then set
+#' to 1 and `p_star_fallback` is `"r2_ge_half"`.
 #'
-#' `weight_tail_k` is the Pareto k-hat of the held-out weights, computed as
+#' `weight_tail_k` is the Pareto k-hat of the weights, computed as
 #' in `loo::psis()` (Vehtari et al., 2024; Zhang and Stephens, 2009) from
 #' the largest `ceiling(min(0.2 S, 3 sqrt(S)))` of the `S` weights. A tail
 #' shape below 0.5 means finite variance. `weight_tail_k` is `NA` when
@@ -119,21 +139,21 @@
 #'
 #' * `weight_tail_k` is above 0.7, beyond which weighted estimates converge
 #'   too slowly to be useful (Vehtari et al., 2024, section 3);
-#' * `R^2(x | z)` on the training split is 0.5 or more, so the reference
+#' * `R^2(x | z)` is 0.5 or more, so the reference
 #'   could not be rescaled (`p_star_fallback = "r2_ge_half"`);
 #' * the upper one-sided 95% bound of `R^2(x | z)` is at least 0.5 when
 #'   `p_star_scale < 1`, or at least 0.25 when `p_star_scale = 1`. The bound
-#'   is `tanh(atanh(r) + qnorm(0.95) / sqrt(n_train - ncol(z) - 2))^2`, with
-#'   `r` the square root of `r2_x_given_z` and `n_train` the number of
-#'   training rows: Fisher's z, an approximation when `z` has several
-#'   columns. If `n_train <= ncol(z) + 2` the bound is 1. Binary `x` has no
+#'   is `tanh(atanh(r) + qnorm(0.95) / sqrt(n - ncol(z) - 2))^2`, with `r` the
+#'   square root of `r2_x_given_z` and `n` the number of rows: Fisher's z, an
+#'   approximation when `z` has several columns. If `n <= ncol(z) + 2` the
+#'   bound is 1. Binary `x` has no
 #'   bound, so only the first two conditions apply to it.
 #'
-#' The p-value is still returned but should not be trusted. `R^2(x | z)`
-#' here is that of the linear regression of `x` on `z`, and the limits 0.25
-#' and 0.5 hold for Gaussian `x` and `z`. `conditional_hsic_test()` tests
-#' whether `y` depends on `x` given `z`. It needs `x` to vary among rows with
-#' similar `z`, which fails when `z` almost determines `x`.
+#' The p-value is still returned but should not be trusted. `R^2(x | z)` here
+#' is `r2_x_given_z` of the result, and the limits 0.25 and 0.5 hold for
+#' Gaussian `x` and `z`. `conditional_hsic_test()` tests whether `y` depends on
+#' `x` given `z`. It needs `x` to vary among rows with similar `z`, which fails
+#' when `z` almost determines `x`.
 #'
 #' The effective sample size check (`min_ess_fraction`) is separate. With
 #' infinite-variance weights the effective sample size is itself unstable,
@@ -145,32 +165,28 @@
 #' confounders Z via the backdoor criterion.
 #'
 #' The test works by:
-#' 1. Estimating density ratios w(x, z) = p*(x) / p(x|z) to reweight
+#' 1. Estimating density ratios `w = p*(x) / p(x | z)` to reweight
 #'    observational samples to the interventional distribution.
 #' 2. Computing a weighted HSIC statistic between X and Y.
-#' 3. Obtaining p-values via permutation of Y within exchangeability
-#'    clusters -- propensity-similarity clusters by default, or external
-#'    design clusters (site / season / paddock) when `cluster_id` is
-#'    supplied.
+#' 3. Obtaining p-values by permuting Y inside groups of rows with similar
+#'    `p(x | z)` (see the section Permutation groups).
 #'
-#' **Hierarchical extension.** When the design is naturally clustered
-#' (multi-site agricultural trials, paddock x season factorial designs,
-#' patient x hospital data), supplying `cluster_id` activates
-#' within-cluster permutation: indices of `y` are reshuffled only within
-#' each cluster, preserving cluster-level effects in the null. This is
-#' the safer default for clustered data; naive permutation across
-#' clusters can inflate Type I error when cluster effects exist.
+#' **Clustered designs.** In multi-site trials, paddock x season designs or
+#' patient x hospital data, supplying `cluster_id` keeps cluster-level effects
+#' in the null. Permuting across clusters can inflate the type I error when
+#' cluster effects exist.
 #'
 #' Unlike PDS or Double ML, bd-HSIC can detect non-linear causal effects
 #' (e.g., U-shaped relationships) where the treatment affects higher
 #' moments of the outcome but not necessarily the mean.
 #'
-#' **Small samples.** The minimum sample size is `6` (the train/test split
-#' must leave at least two test observations for the weighted HSIC and two
-#' propensity clusters). Small-N field trials are supported, but reliability
-#' is not guaranteed by size alone: the ESS-floor gate (`min_ess_fraction`)
-#' will warn when a small or poorly-overlapping sample yields a weighted
-#' statistic dominated by a handful of high-weight points.
+#' **Small samples.** The minimum sample size is 6. Below 100 rows the
+#' propensity model is linear and is not checked, and below 10 rows without
+#' `cluster_id` there is a single permutation group. Small-N field trials are
+#' supported, but reliability is not guaranteed by size alone: the ESS-floor
+#' gate (`min_ess_fraction`) will warn when a small or poorly-overlapping
+#' sample yields a weighted statistic dominated by a handful of high-weight
+#' points.
 #'
 #' @references
 #' Hu, R., Sejdinovic, D., & Evans, R. J. (2024). A kernel test for
@@ -202,8 +218,8 @@ bd_hsic_test <- function(x, y, z,
                          density_ratio = c("logistic", "ranger", "xgboost",
                                            "proxymix"),
                          n_permutations = 500L,
-                         n_clusters = "auto",
-                         split_ratio = 0.5,
+                         n_clusters = 40L,
+                         split_ratio = NULL,
                          alpha = 0.05,
                          seed = NULL,
                          verbose = FALSE,
@@ -223,14 +239,17 @@ bd_hsic_test <- function(x, y, z,
   density_ratio <- match.arg(density_ratio)
   permutation <- match.arg(permutation)
   n_permutations <- as.integer(n_permutations)
+  if (!is.numeric(n_clusters) || length(n_clusters) != 1L ||
+        !isTRUE(n_clusters >= 1)) {
+    stop("`n_clusters` must be a single number, the largest number of ",
+         "propensity bins.", call. = FALSE)
+  }
 
   # Small-N floor (A2). The earlier hard floor of 20 observations blocked
   # legitimate small-N field trials (a handful of paddocks x seasons). The
-  # genuine mathematical floor is the train/test split needing at least two
-  # test observations for a weighted HSIC and two propensity clusters; we keep
-  # a conservative floor of 6 so the kernel and clustering machinery is well
-  # posed, and let the ESS-floor reliability gate (below) surface the
-  # statistical risk a small sample carries rather than refuse it outright.
+  # floor of 6 keeps the kernel machinery well posed; the ESS-floor reliability
+  # gate (below) surfaces the statistical risk a small sample carries rather
+  # than refuse it outright.
   x <- validate_input(x, "x", min_n = 6)
   y <- validate_input(y, "y", min_n = 6)
   z <- validate_input(z, "z", min_n = 6)
@@ -245,7 +264,7 @@ bd_hsic_test <- function(x, y, z,
     if (length(cluster_id) != n) {
       stop("`cluster_id` length must match `nrow(x)`.", call. = FALSE)
     }
-    cluster_id <- as.factor(cluster_id)
+    cluster_id <- droplevels(as.factor(cluster_id))
     if (nlevels(cluster_id) < 2L) {
       stop("`cluster_id` must define at least 2 distinct clusters.",
            call. = FALSE)
@@ -255,27 +274,39 @@ bd_hsic_test <- function(x, y, z,
     stop("permutation = \"within_cluster\" requires `cluster_id`.",
          call. = FALSE)
   }
+  # A test without permutations returns the statistic only and needs no groups
+  use_propensity <- permutation == "auto" && n_permutations > 0L
+  if (use_propensity && ncol(x) > 1L) {
+    stop(errorCondition(paste0(
+      "bd_hsic_test(): `x` has ", ncol(x), " columns, and the default ",
+      "permutation groups need a propensity score, which exists for one ",
+      "column only. If rows are exchangeable within design clusters, supply ",
+      "`cluster_id` with permutation = \"within_cluster\"; if they are ",
+      "exchangeable throughout, use permutation = \"naive\"."
+    ), class = "kernR_propensity_multicolumn_x"))
+  }
+
+  if (!is.null(split_ratio)) {
+    warning(warningCondition(paste0(
+      "bd_hsic_test(): `split_ratio` is deprecated and ignored since kernR ",
+      "0.14.0. The density ratio is fitted on all rows, from `x` and `z` ",
+      "alone, and all rows are tested."
+    ), class = c("kernR_split_ratio_deprecated", "deprecatedWarning")))
+  }
 
   if (!is.null(seed)) set.seed(seed)
 
-  # Split data: train density ratio on one half, test on the other
-  n_train <- floor(n * split_ratio)
-  idx_train <- sample.int(n, n_train)
-  idx_test <- setdiff(seq_len(n), idx_train)
-  n_test <- length(idx_test)
-
-  if (verbose) message("Training density ratio estimator on ", n_train, " obs...")
-
-  # Train/test split (kernR 0.0.0.9014): fit the density-ratio
-  # estimator on the training split, predict on the held-out test
-  # split. Closes the P0 #2 sample-split leak surfaced by the
-  # 2026-05-16 critical review.
+  # The weight is p*(x) / p(x | score). For one column of x the propensity score
+  # carries all that z tells about x; several columns have no such score. The
+  # fits never see y, so they use the rows that are tested.
+  adjust_for <- if (ncol(x) == 1L) {
+    matrix(.propensity_score(x[, 1L], z, cluster_id))
+  } else {
+    z
+  }
+  if (verbose) message("Fitting the density ratio on ", n, " obs...")
   dr_quality_warning <- FALSE
-  dr_fit <- fit_density_ratio(
-    x = x[idx_train, , drop = FALSE],
-    z = z[idx_train, , drop = FALSE],
-    method = density_ratio
-  )
+  dr_fit <- fit_density_ratio(x = x, z = adjust_for, method = density_ratio)
   # an unconverged mixture proxy makes the weights unreliable
   if (density_ratio == "proxymix" &&
       !is.null(dr_fit$fit_quality) && !isTRUE(dr_fit$fit_quality$ok)) {
@@ -288,27 +319,23 @@ bd_hsic_test <- function(x, y, z,
     )
     dr_quality_warning <- TRUE
   }
-  weights <- predict_density_ratio(
-    dr_fit,
-    new_x = x[idx_test, , drop = FALSE],
-    new_z = z[idx_test, , drop = FALSE],
-    type  = "weight"
-  )
+  weights <- predict_density_ratio(dr_fit, new_x = x, new_z = adjust_for,
+                                   type = "weight")
 
   ess <- effective_sample_size(weights)
 
-  if (verbose) message("ESS: ", round(ess, 1), " / ", n_test)
+  if (verbose) message("ESS: ", round(ess, 1), " / ", n)
 
   # ESS-floor reliability gate (0.0.0.9013). When ESS collapses
   # the weighted statistic is effectively driven by a handful of
   # points; surface this loudly rather than reporting a finite-but-
   # noisy p-value as if it were trustworthy.
   if (is.finite(min_ess_fraction) && min_ess_fraction > 0 &&
-      ess < min_ess_fraction * n_test) {
+      ess < min_ess_fraction * n) {
     warning(
       "bd_hsic_test(): ESS (", round(ess, 1L), ") is below ",
       formatC(100 * min_ess_fraction, digits = 0, format = "f"),
-      "% of n_test (", n_test, "). The weighted test statistic ",
+      "% of n (", n, "). The weighted test statistic ",
       "is dominated by a small number of high-weight observations; ",
       "the resulting p-value is not a reliable verdict. Increase ",
       "n, switch density_ratio backend, or tighten the design.",
@@ -336,82 +363,101 @@ bd_hsic_test <- function(x, y, z,
                      r2_boundary, dr_fit$p_star_fallback)
   }
 
-  # Compute kernel matrices on test data
-  kernel_x <- resolve_bandwidth(kernel_x, x[idx_test, , drop = FALSE])
-  kernel_y <- resolve_bandwidth(kernel_y, y[idx_test, , drop = FALSE])
-
-  Kx <- kernel_matrix(x[idx_test, , drop = FALSE], kernel = kernel_x)
-  Ky <- kernel_matrix(y[idx_test, , drop = FALSE], kernel = kernel_y)
+  kernel_x <- resolve_bandwidth(kernel_x, x)
+  kernel_y <- resolve_bandwidth(kernel_y, y)
+  Kx <- kernel_matrix(x, kernel = kernel_x)
+  Ky <- kernel_matrix(y, kernel = kernel_y)
 
   # Observed weighted HSIC
   stat_obs <- weighted_hsic_stat_cpp(Kx, Ky, weights)
 
   if (verbose) message("Computing ", n_permutations, " permutations...")
 
-  # Choose permutation scheme
+  # Permutation groups: the design first, propensity bins inside it
+  cluster_int <- NULL
+  per_cluster <- NULL
   if (!is.null(cluster_id)) {
-    cluster_test_int <- as.integer(cluster_id[idx_test])
-    cluster_test_int <- match(cluster_test_int, sort(unique(cluster_test_int)))
-    if (length(unique(cluster_test_int)) < 2L) {
-      stop("`cluster_id` must define at least 2 distinct clusters in the test split.",
-           call. = FALSE)
-    }
-    if (permutation == "naive") {
-      clusters <- rep(1L, n_test)
-      permutation_scheme <- "naive"
-    } else {
-      clusters <- cluster_test_int
-      permutation_scheme <- "within_cluster"
-    }
-    K <- max(cluster_test_int)
-    per_cluster <- vapply(seq_len(K), function(k) {
-      idx <- which(cluster_test_int == k)
-      if (length(idx) < 2L) return(NA_real_)
+    cluster_int <- as.integer(cluster_id)
+    per_cluster <- vapply(split(seq_len(n), cluster_id), function(rows) {
+      if (length(rows) < 2L) return(NA_real_)
       weighted_hsic_stat_cpp(
-        Kx[idx, idx, drop = FALSE],
-        Ky[idx, idx, drop = FALSE],
-        weights[idx]
+        Kx[rows, rows, drop = FALSE],
+        Ky[rows, rows, drop = FALSE],
+        weights[rows]
       )
     }, numeric(1L))
-    cluster_levels_test <- levels(cluster_id)[
-      sort(unique(as.integer(cluster_id[idx_test])))
-    ]
-    names(per_cluster) <- cluster_levels_test
-  } else {
-    if (permutation == "naive") {
-      clusters <- rep(1L, n_test)
-      permutation_scheme <- "naive"
-    } else {
-      clusters <- cluster_observations(
-        weights,
-        z[idx_test, , drop = FALSE],
-        n_clusters = n_clusters
-      )
-      permutation_scheme <- "propensity"
-    }
-    cluster_test_int <- NULL
-    cluster_levels_test <- NULL
-    per_cluster <- NULL
   }
-
-  # Permutation null distribution
-  null_dist <- cluster_permutation_hsic(
-    Kx, Ky, weights, clusters, n_permutations
+  permutation_scheme <- if (permutation != "auto") {
+    permutation
+  } else if (is.null(cluster_id)) {
+    "propensity"
+  } else {
+    "propensity_within_cluster"
+  }
+  propensity <- if (use_propensity) {
+    .propensity_groups(x[, 1L], z, adjust_for[, 1L], cluster_id,
+                       max_bins = as.integer(n_clusters))
+  }
+  clusters <- switch(permutation,
+    auto = propensity$groups,
+    within_cluster = cluster_int,
+    naive = rep(1L, n)
   )
+  propensity_refused <- identical(propensity$verdict, "refused")
 
-  # p-value
-  p_value <- .permutation_p_value(null_dist, stat_obs)
+  # Permutation null distribution and p-value, or no verdict
+  if (propensity_refused) {
+    null_dist <- numeric(0)
+    p_value <- NA_real_
+    p_value_two_sided <- NA_real_
+    mean_failed <- propensity$check_p_value <= .propensity_check_level
+    propensity_reason <- paste0(
+      if (mean_failed) {
+        "the residuals of `x` given `z` from the propensity model still depend "
+      } else {
+        "the spread of `x` around its propensity model changes with `z`, "
+      },
+      if (mean_failed) "on `z`" else "which the score does not show",
+      " (p = ",
+      formatC(if (mean_failed) {
+        propensity$check_p_value
+      } else {
+        propensity$spread_p_value
+      }, digits = 3L, format = "f"),
+      "), so its bins do not group exchangeable rows"
+    )
+    warning(warningCondition(paste0(
+      "bd_hsic_test(): no verdict, `p_value` is NA: ", propensity_reason,
+      ". ", if (mean_failed) {
+        "Add interactions or transformed confounders as columns of `z`."
+      } else {
+        "A transformation of `x` that evens out its spread may help."
+      }
+    ), class = "kernR_propensity_refused"))
+  } else {
+    propensity_reason <- NULL
+    null_dist <- if (n_permutations > 0L) {
+      cluster_permutation_hsic(Kx, Ky, weights, clusters, n_permutations)
+    } else {
+      numeric(0)
+    }
+    p_value <- .permutation_p_value(null_dist, stat_obs)
+    p_value_two_sided <- min(
+      1, 2 * min(p_value, .permutation_p_value(-null_dist, -stat_obs))
+    )
+  }
 
   result <- structure(
     list(
       statistic = stat_obs,
       p_value = p_value,
+      p_value_two_sided = p_value_two_sided,
       method = "bd-HSIC",
-      n = n_test,
+      n = n,
       n_permutations = n_permutations,
       null_distribution = null_dist,
       ess = ess,
-      ess_fraction = ess / n_test,
+      ess_fraction = ess / n,
       ess_warning = ess_warning,
       min_ess_fraction = min_ess_fraction,
       density_ratio_fit = dr_fit,
@@ -425,8 +471,13 @@ bd_hsic_test <- function(x, y, z,
       kernel_x = kernel_x,
       kernel_y = kernel_y,
       permutation_scheme = permutation_scheme,
-      cluster_id = cluster_test_int,
-      cluster_levels = cluster_levels_test,
+      n_groups = if (is.null(clusters)) NA_integer_ else max(clusters),
+      propensity_check = propensity$verdict,
+      propensity_check_p_value = propensity$check_p_value,
+      propensity_spread_p_value = propensity$spread_p_value,
+      propensity_reason = propensity_reason,
+      cluster_id = cluster_int,
+      cluster_levels = levels(cluster_id),
       per_cluster_statistic = per_cluster,
       call = cl
     ),
@@ -436,7 +487,8 @@ bd_hsic_test <- function(x, y, z,
   # K4 residual: stamp the typed abstention marker when any reliability
   # gate tripped, so a cross-member gate recognises this as a decline
   # without knowing kernR's field names (see R/abstention.R).
-  if (ess_warning || dr_quality_warning || weight_tail_warning) {
+  if (ess_warning || dr_quality_warning || weight_tail_warning ||
+        propensity_refused) {
     result <- .mark_kernR_abstention(result)
   }
   result

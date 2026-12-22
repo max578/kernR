@@ -57,9 +57,9 @@ and `fit_density_ratio()` expose that step on its own, with four
 interchangeable backends. Second it computes HSIC between treatment and
 outcome under those weights, so any dependence the kernel can represent
 counts, curved or otherwise. Third it builds the null by permuting the
-outcome *within clusters of similar conditional density*
-$p(x \mid z)$, so the permutation respects the confounding structure
-instead of destroying it.
+outcome among plots with a similar propensity score, the treatment
+expected from the confounders. If the score misses part of how treatment
+depends on the confounders, the test returns no p-value.
 
 `kernel_causal_test()` is the formula front door to the same machinery:
 `y ~ x | z1 + z2` names outcome, treatment and adjustment set in one
@@ -171,7 +171,7 @@ ggplot2::ggplot(null_df, ggplot2::aes(x = statistic, fill = design)) +
   ggplot2::scale_colour_viridis_d(name = "design", end = 0.85) +
   ggplot2::labs(
     x = "weighted HSIC statistic (unitless)",
-    y = "cluster permutations",
+    y = "permutations",
     title = "Where the observed statistic falls in its own null"
   ) +
   ggplot2::theme_minimal()
@@ -198,10 +198,10 @@ verdicts <- data.frame(
 )
 knitr::kable(
   verdicts, digits = c(0L, 4L, 4L, 1L, 0L),
-  col.names = c("Design", "Statistic", "p-value", "ESS", "Test n"),
+  col.names = c("Design", "Statistic", "p-value", "ESS", "n"),
   caption = paste0(
     "bd-HSIC verdicts on the three synthetic designs, each against a ",
-    fit_linear$n_permutations, "-draw cluster-permutation null."
+    fit_linear$n_permutations, "-draw permutation null."
   )
 )
 ```
@@ -276,19 +276,19 @@ same verdict on the same data, statistic
 
 The figure carries the part the table cannot. The two permutation nulls
 are almost the same distribution: the null does not know which design
-produced it, because within-cluster permutation preserves the
+produced it, because permuting among plots with a similar score keeps the
 confounding structure in both cases. What differs is where the observed
 statistic lands, and that is what the p-values report.
 
 The last design is the one an analyst most needs to recognise. With 24
-covariates and `r fit_thin$n` training rows, a linear model of the
-management variable on the covariates fits the training split almost
-exactly ($R^2$ `r round(fit_thin$r2_x_given_z, 2)`, against a true value
+covariates and `r fit_thin$n` rows, a linear model of the
+management variable on the covariates fits the sample too
+well ($R^2$ `r round(fit_thin$r2_x_given_z, 2)`, against a true value
 of 0.5).
 At that strength of confounding no reference density gives the weights
 a finite variance, so the tail check fires, although the effective
 sample size, `r round(fit_thin$ess, 1)` out of `r fit_thin$n`, is above
-its floor of `r fit_thin$min_ess_fraction` of the test rows. The test
+its floor of `r fit_thin$min_ess_fraction` of the rows. The test
 still returns a p-value -- `r round(fit_thin$p_value, 3)` on this run --
 and that number should not be used. `is_kernR_abstention()` is
 `r is_kernR_abstention(fit_thin)` and the result carries the class
@@ -352,11 +352,11 @@ assumes the backdoor criterion holds for the covariates you supplied, and
 an omitted confounder produces a confident wrong answer with a healthy
 ESS. The density-ratio step is a fitted model too, so a badly specified
 ratio biases the weighted statistic even when the ESS looks acceptable;
-the ESS floor catches collapse, not misspecification. The cluster
-permutation assumes exchangeability within its propensity-similarity
-clusters, which is a weaker assumption than independence but not a free
-one, and it is the wrong assumption when the design has its own
-hierarchy. Finally the p-values above are permutation p-values and cannot
+the ESS floor catches collapse, not misspecification. The
+permutation assumes that plots with a similar propensity score are
+exchangeable. Two checks of the propensity model guard that assumption
+from 100 rows on, but they see only the covariates supplied. When the
+design has sites or blocks, pass them as `cluster_id`. Finally the p-values above are permutation p-values and cannot
 fall below `1 / (n_permutations + 1)`.
 
 ## What to read next
@@ -364,9 +364,8 @@ fall below `1 / (n_permutations + 1)`.
 *Choosing a density-ratio backend* compares the four backends behind the
 adjustment step on one confounded design, and is the place to go when the
 ESS diagnostic above is unsatisfactory. *Multi-site trials and the
-permutation null* replaces the propensity-similarity clustering used here
-with the design's own sites, which is the right choice whenever the
-design tells you who is exchangeable with whom. *A treatment that changes
+permutation null* keeps the permutation inside the design's own sites,
+which is the right choice whenever the design has them. *A treatment that changes
 the spread and not the mean* asks the distributional version of the same
 causal question for a binary treatment.
 

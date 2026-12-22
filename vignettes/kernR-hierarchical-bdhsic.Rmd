@@ -43,20 +43,18 @@ removed.
 ## What
 
 `bd_hsic_test()` builds its permutation null by shuffling the outcome
-within clusters of observations that are exchangeable. Which
-observations those are is the whole question, and the function offers
-three answers.
+among observations that are exchangeable. The default without a
+`cluster_id` shuffles among plots with a similar propensity score, the
+treatment expected from the confounders. It is the right choice when the
+design has no natural grouping, and the vignette *Does the treatment
+cause the outcome, or do they share a cause?* uses it throughout.
 
-The default, `permutation = "auto"` with no `cluster_id`, clusters on
-similarity in the estimated conditional density of treatment given the
-confounders, following Hu, Sejdinovic and Evans (2024); it is the right
-choice when the design has no natural grouping, and the vignette *Does
-the treatment cause the outcome, or do they share a cause?* uses it
-throughout. `permutation = "naive"` shuffles across the whole sample,
-which assumes every observation is exchangeable with every other.
-Supplying `cluster_id` activates within-cluster permutation on the
-design's own groups, so site-level effects are held fixed in the null
-rather than being shuffled into it.
+With a `cluster_id` the outcome never leaves its site: the shuffle runs
+among plots of one site with a similar propensity score, so site-level
+effects are held fixed in the null. Two more schemes are for randomised
+treatment. `permutation = "within_cluster"` shuffles over the whole site,
+for treatment randomised inside sites, and `permutation = "naive"` over
+the whole sample, for treatment unrelated to site and confounders.
 
 Supplying `cluster_id` also turns on a stratified breakdown:
 `per_cluster_statistic` carries the weighted bd-HSIC computed inside each
@@ -94,7 +92,7 @@ y_yield <- 0.6 * x_manage + 0.5 * z_conf[, "soil_n"] + site_effect +
 
 ```{r compare-schemes}
 fit_naive <- bd_hsic_test(
-  x_manage, y_yield, z_conf, permutation = "naive",
+  x_manage, y_yield, z_conf, cluster_id = site, permutation = "naive",
   n_permutations = 299L, seed = 1L
 )
 fit_site <- bd_hsic_test(
@@ -113,7 +111,7 @@ the site effect and the confounders.
 ```{r null-case}
 y_null <- 0.5 * z_conf[, "soil_n"] + site_effect + rnorm(n_obs, sd = 0.5)
 fit_naive_null <- bd_hsic_test(
-  x_manage, y_null, z_conf, permutation = "naive",
+  x_manage, y_null, z_conf, cluster_id = site, permutation = "naive",
   n_permutations = 299L, seed = 1L
 )
 fit_site_null <- bd_hsic_test(
@@ -243,13 +241,13 @@ standard deviation of
 `r formatC(scheme_tab$null_sd[scheme_tab$panel == "real effect" &
   scheme_tab$scheme == "naive"], format = "f", digits = 5L)` against
 `r formatC(scheme_tab$null_sd[scheme_tab$panel == "real effect" &
-  scheme_tab$scheme == "within_cluster"], format = "f", digits = 5L)`
-for the within-site null, and a mean of
+  scheme_tab$scheme == fit_site$permutation_scheme], format = "f",
+  digits = 5L)` for the within-site null, and a mean of
 `r formatC(scheme_tab$null_mean[scheme_tab$panel == "real effect" &
   scheme_tab$scheme == "naive"], format = "f", digits = 5L)` against
 `r formatC(scheme_tab$null_mean[scheme_tab$panel == "real effect" &
-  scheme_tab$scheme == "within_cluster"], format = "f", digits = 5L)`:
-holding the site effects fixed shifts the whole null upward and widens
+  scheme_tab$scheme == fit_site$permutation_scheme], format = "f",
+  digits = 5L)`: holding the site effects fixed shifts the whole null upward and widens
 it.
 
 On the panel with the effect removed the two schemes give p-values of
@@ -268,8 +266,7 @@ that would need the whole panel regenerated many times over, which is a
 simulation study and not a vignette.
 
 The stratified breakdown is the diagnostic worth keeping. Across the
-`r sum(!is.na(fit_site$per_cluster_statistic))` sites with enough test
-observations to score, the within-site statistic runs from
+`r sum(!is.na(fit_site$per_cluster_statistic))` sites, the within-site statistic runs from
 `r signif(min(fit_site$per_cluster_statistic, na.rm = TRUE), 3)` to
 `r signif(max(fit_site$per_cluster_statistic, na.rm = TRUE), 3)`, a
 factor of
@@ -283,18 +280,16 @@ there, or that site's data need looking at.
 ## Limits
 
 This is a synthetic panel with balanced sites and one level of nesting,
-and every result above is a single run. The within-site scheme needs at
-least two test observations per cluster, and the test split takes only
-part of the sample, so small clusters are reported as `NA` in
-`per_cluster_statistic` and contribute the identity permutation to the
-null; a design of paddocks with three to five plots each has little
-within-cluster permutation power and is usually better pooled to the
-site. The per-cluster statistics are reported on the raw scale and are
+and every result above is a single run. A site with fewer than four plots
+is shuffled as a whole, and a site with one plot is not shuffled at all
+and is `NA` in `per_cluster_statistic`. A design of paddocks with three
+to five plots each has little power inside the paddock. The per-cluster statistics are reported on the raw scale and are
 not weighted by cluster size, so an unbalanced panel needs a size-weighted
 summary computed outside the function before the sites are compared. The
 choice of clustering level is an assumption about exchangeability, not a
-fact the data can supply: within-site permutation assumes plots inside a
-site are exchangeable, which a systematic within-site layout would break.
+fact the data can supply: the shuffle assumes that plots of one site with
+a similar propensity score are exchangeable, which a systematic
+within-site layout would break.
 Finally, everything the vignette *Does the treatment cause the outcome,
 or do they share a cause?* says about the density-ratio step applies
 unchanged here, including the effective-sample-size floor.
@@ -302,25 +297,20 @@ unchanged here, including the effective-sample-size floor.
 ## Choosing the scheme
 
 Where the observations are genuinely independent and the design has no
-grouping, leave `permutation` at `"auto"` and supply no `cluster_id`: the
-propensity-similarity clustering is the intended default. Where the
-design has sites, seasons or paddocks that the covariates do not fully
-explain, supply `cluster_id` at the level you are willing to call
-exchangeable, and take the within-cluster scheme it activates.
-`permutation = "naive"` is for the case where within-cluster
-independence is plausible on other grounds and maximum power matters
-more, which is rare in a field trial.
+grouping, leave `permutation` at `"auto"` and supply no `cluster_id`.
+Where the design has sites, seasons or paddocks that the covariates do
+not fully explain, supply `cluster_id`, and for nested designs its
+innermost level. Add `permutation = "within_cluster"` only when treatment
+was randomised inside those clusters: if it depends on covariates there,
+that scheme rejects true nulls far too often. `permutation = "naive"` is
+for treatment randomised over the whole sample.
 
 ## Notes on practice
 
-**Cluster size.** Within-cluster permutation needs at least two test
-observations per cluster, where the test split is one minus
-`split_ratio` of the sample. Clusters below that appear as `NA` in the
-stratified breakdown.
-
-**Many small clusters.** Permutation power falls with cluster size.
-Pooling to a coarser level, site rather than paddock, is usually the
-better trade.
+**Many small clusters.** Power falls as clusters get smaller, because
+each site is divided into bins of at least two plots. Pooling to a
+coarser level regains power only if the finer clusters have no effect of
+their own on the outcome.
 
 **Imbalanced designs.** Combine the per-cluster statistics with the
 cluster sizes yourself if a size-weighted summary is what the report
@@ -334,7 +324,7 @@ the place to start if bd-HSIC is new. *When plots sit inside farms*
 applies the same clustering idea to the doubly robust distributional
 tests, with a within-cluster and between-cluster decomposition this
 vignette does not compute. *Choosing a density-ratio backend* covers the
-adjustment step whose weights also determine the default clustering.
+adjustment step.
 
 ## References
 

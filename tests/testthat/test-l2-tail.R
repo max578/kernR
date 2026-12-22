@@ -97,7 +97,7 @@ test_that("strong confounding warns once, naming R^2 and the alternative", {
                   run$warnings)
   expect_length(heavy, 1L)
   msg <- conditionMessage(heavy[[1L]])
-  expect_match(msg, sprintf("R^2(x | z) on the training split is %.2f",
+  expect_match(msg, sprintf("R^2(x | z) is %.2f",
                             run$value$r2_x_given_z), fixed = TRUE)
   expect_match(msg, "conditional_hsic_test()", fixed = TRUE)
   expect_true(run$value$weight_tail_warning)
@@ -106,7 +106,7 @@ test_that("strong confounding warns once, naming R^2 and the alternative", {
   expect_true(is_kernR_abstention(run$value))
 })
 
-test_that("weak confounding, 500 held-out rows: no heavy-tail warning", {
+test_that("weak confounding, 1000 rows: no heavy-tail warning", {
   set.seed(43L)
   d <- strong_design(1000L, 0.3)
   expect_no_warning(
@@ -203,10 +203,10 @@ test_that("weight_tail_k is NA below 26 weights or with tied top weights", {
   expect_true(is.finite(.weight_tail_k(stats::rexp(26L))))
   expect_true(is.na(.weight_tail_k(c(rep(1, 30L), rep(2, 10L)))))
 
-  z <- matrix(stats::rnorm(52L), 52L, 1L)
-  x <- 0.3 * z[, 1L] + stats::rnorm(52L)
-  y <- stats::rnorm(52L)
-  res_25 <- bd_hsic_test(x[1:50], y[1:50], z[1:50, , drop = FALSE],
+  z <- matrix(stats::rnorm(26L), 26L, 1L)
+  x <- 0.3 * z[, 1L] + stats::rnorm(26L)
+  y <- stats::rnorm(26L)
+  res_25 <- bd_hsic_test(x[1:25], y[1:25], z[1:25, , drop = FALSE],
                          n_permutations = 19L, seed = 1L)
   expect_identical(res_25$n, 25L)
   expect_true(is.na(res_25$weight_tail_k))

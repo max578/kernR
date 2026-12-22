@@ -32,6 +32,14 @@ print.kernel_test_result <- function(x, ...) {
         if (length(notes) > 0L) paste0("(", paste(notes, collapse = ", "), ")"),
         "\n")
   }
+  if (!is.null(x$propensity_check)) {
+    note <- switch(x$propensity_check,
+      accepted = "model of x given z accepted",
+      refused = "model of x given z refused, no verdict",
+      not_checked = "model of x given z not checked, below 100 rows"
+    )
+    cat("Groups:   ", x$n_groups, paste0("(", note, ")"), "\n")
+  }
   cat("\n")
   invisible(x)
 }
@@ -85,6 +93,9 @@ summary.kernel_test_result <- function(object, ...) {
 plot.kernel_test_result <- function(x, ...) {
   nd <- x$null_distribution
   obs <- x$statistic
+  if (length(nd) == 0L) {
+    stop("The result holds no null distribution to plot.", call. = FALSE)
+  }
 
   hist(nd,
     breaks = 30,

@@ -24,8 +24,7 @@
 
 #' Cluster-Based Permutation for bd-HSIC
 #'
-#' Permutes Y indices within clusters of similar conditional densities
-#' p(x|z), ensuring valid exchangeability under the null.
+#' Permutes Y indices within the given groups of rows.
 #'
 #' @param Kx n x n kernel matrix for X.
 #' @param Ky n x n kernel matrix for Y.
@@ -77,45 +76,4 @@ bin_permute_treatment <- function(treatment, propensity_scores, n_bins = 10L) {
   perm_idx <- stratified_permute_cpp(bins, n_bins)
   # C++ returns 0-indexed
   treatment[perm_idx + 1L]
-}
-
-#' Simple K-Means Clustering for Permutation Groups
-#'
-#' Clusters observations based on conditional density embeddings
-#' using standard k-means on the density ratio weight space.
-#'
-#' @param weights Weight vector (density ratios or propensity scores).
-#' @param z Confounder matrix.
-#' @param n_clusters Number of clusters. If `"auto"`, selects by
-#'   silhouette score (2 to 10 clusters).
-#'
-#' @return Integer vector of cluster assignments.
-#' @keywords internal
-cluster_observations <- function(weights, z, n_clusters = "auto") {
-  z <- as.matrix(z)
-  # Cluster on (weights, z) jointly
-  features <- cbind(scale(weights), scale(z))
-
-  if (identical(n_clusters, "auto")) {
-    # Try 2 to min(10, n/5) clusters, pick by within-SS
-    max_k <- min(10L, as.integer(nrow(features) / 5))
-    max_k <- max(max_k, 2L)
-
-    best_k <- 2L
-    best_ratio <- Inf
-    for (k in 2:max_k) {
-      km <- stats::kmeans(features, centers = k, nstart = 5, iter.max = 50)
-      ratio <- km$tot.withinss / km$totss
-      if (ratio < best_ratio) {
-        best_ratio <- ratio
-        best_k <- k
-      }
-    }
-    n_clusters <- best_k
-  }
-
-  km <- stats::kmeans(features, centers = as.integer(n_clusters),
-    nstart = 10, iter.max = 100
-  )
-  km$cluster
 }

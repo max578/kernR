@@ -592,14 +592,14 @@ predict_density_ratio <- function(object, new_x, new_z,
               k_hat, .weight_tail_k_max)
     },
     if (identical(fallback, "r2_ge_half")) {
-      sprintf(paste0("x is largely predictable from z: the linear ",
-                     "R^2(x | z) on the training split is %.2f. From 0.5 ",
+      sprintf(paste0("x is largely predictable from z: ",
+                     "R^2(x | z) is %.2f. From 0.5 ",
                      "on, the weights have infinite variance for any ",
                      "rescaling of the reference density (Gaussian x and ",
                      "z), and p_star_scale was set to 1. "), r2)
     } else if (isTRUE(r2_upper >= boundary)) {
-      sprintf(paste0("x depends strongly on z: the linear R^2(x | z) on ",
-                     "the training split is %.2f, with upper 95%% bound ",
+      sprintf(paste0("x depends strongly on z: R^2(x | z) ",
+                     "is %.2f, with upper 95%% bound ",
                      "%.2f. From %s on, %s (Gaussian x and z). "),
               r2, r2_upper, format(boundary),
               if (boundary == 0.5) {
@@ -612,8 +612,7 @@ predict_density_ratio <- function(object, new_x, new_z,
     } else {
       sprintf(paste0("Heavy tails come from x being largely predictable ",
                      "from z, or from a density ratio fitted on few rows. ",
-                     "The linear R^2(x | z) on the training split is ",
-                     "%.2f. "), r2)
+                     "R^2(x | z) is %.2f. "), r2)
     },
     "The p-value is still returned but should not be trusted. See 'Strong ",
     "confounding' in ?bd_hsic_test. To test whether y depends on x given z, ",

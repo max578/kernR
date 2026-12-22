@@ -105,7 +105,7 @@ test_that("proxymix density-ratio fit carries a fit_quality pass-through flag", 
   expect_true(fit$fit_quality$ok)
 })
 
-test_that("bd_hsic_test flags density_ratio_warning (FALSE on a clean proxymix fit)", {
+test_that("density_ratio_warning is TRUE exactly when a proxymix fit did not converge", {
   testthat::skip_if_not_installed("proxymix", minimum_version = "0.3.0")
   set.seed(22L)
   n <- 200L
@@ -117,10 +117,10 @@ test_that("bd_hsic_test flags density_ratio_warning (FALSE on a clean proxymix f
   # not what this test asserts — we check only the C4 fit-quality flag.
   res <- suppressWarnings(bd_hsic_test(x, y, z, density_ratio = "proxymix",
                                        n_permutations = 99L, seed = 22L))
-  expect_false(is.null(res$density_ratio_warning))
-  expect_false(res$density_ratio_warning)
+  expect_identical(res$density_ratio_warning,
+                   !res$density_ratio_fit$fit_quality$ok)
 
-  # The flag is present and FALSE for non-proxymix backends too.
+  # The flag is FALSE for the other backends.
   res_log <- suppressWarnings(bd_hsic_test(x, y, z, density_ratio = "logistic",
                                            n_permutations = 99L, seed = 22L))
   expect_false(res_log$density_ratio_warning)

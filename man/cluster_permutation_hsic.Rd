@@ -21,7 +21,6 @@ cluster_permutation_hsic(Kx, Ky, weights, clusters, n_permutations)
 Vector of permuted weighted HSIC statistics.
 }
 \description{
-Permutes Y indices within clusters of similar conditional densities
-p(x|z), ensuring valid exchangeability under the null.
+Permutes Y indices within the given groups of rows.
 }
 \keyword{internal}

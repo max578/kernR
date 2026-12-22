@@ -51,15 +51,9 @@ test_that("HSIC detects the marginal treatment-outcome association and respects 
 
 # Corner 2: backdoor-adjusted causal association ------------------------------
 # The defining claim of bd-HSIC: a purely confounder-induced association is
-# removed by the adjustment, while a genuine causal effect survives it. The
-# split-sample density-ratio test is low-power, so the genuine regime uses a
-# larger n; this is the slow corner and is skipped on CRAN.
-#
-# Permutation uses explicit confounder-decile clusters with within-cluster
-# permutation rather than the default `n_clusters = "auto"`. The "auto" path
-# k-means-clusters the propensity scores, and its cluster assignment -- hence
-# the permutation null and the p-value -- depends on the platform BLAS;
-# deterministic `cluster_id` makes the verdict reproducible across platforms.
+# removed by the adjustment, while a genuine causal effect survives it. This is
+# the slow corner and is skipped on CRAN. The permutation groups are deciles of
+# the true propensity, so the verdict does not rest on a fitted score.
 
 # Deterministic exchangeability blocks: deciles of the true propensity.
 confounder_blocks <- function(e_true) {

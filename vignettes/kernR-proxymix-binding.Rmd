@@ -222,11 +222,11 @@ bd_tab <- do.call(rbind, lapply(names(bd_fits), function(nm) {
 }))
 knitr::kable(
   bd_tab, digits = c(0L, 4L, 4L, 1L, 2L, 0L), row.names = FALSE,
-  col.names = c("Backend", "Statistic", "p-value", "ESS on the test split",
+  col.names = c("Backend", "Statistic", "p-value", "ESS",
                 "Tail k", "Declined"),
   caption = paste0(
     "bd-HSIC on the same design under each available backend, ",
-    bd_fits[[1L]]$n_permutations, " cluster permutations."
+    bd_fits[[1L]]$n_permutations, " permutations."
   )
 )
 ```
@@ -248,8 +248,8 @@ a tight cloud around the unit weight, and
 `r weight_tab$backend[which.min(weight_tab$ess)]` a cloud spanning
 orders of magnitude.
 
-The linear $R^2$ of the treatment on the confounders is
-`r round(bd_fits[[1L]]$r2_x_given_z, 2)` on the training split. The
+The $R^2$ of the treatment on the confounders is
+`r round(bd_fits[[1L]]$r2_x_given_z, 2)`. The
 `ranger` and `xgboost` backends weight against the marginal law of the
 treatment, and those weights have infinite variance once $R^2$ reaches
 0.25. The `logistic` and `proxymix` backends weight against a narrower
@@ -273,12 +273,9 @@ built into it. The statistics sit between
 `r signif(min(bd_tab$statistic), 3)` and
 `r signif(max(bd_tab$statistic), 3)`, within a factor of
 `r round(max(bd_tab$statistic) / min(bd_tab$statistic), 1)` of each
-other, and the *null* changes with them. Without an explicit
-`cluster_id`, `bd_hsic_test()` builds its permutation clusters from the
-density-ratio weights themselves, so a
-backend that produces different weights is scored against a different
-null distribution. Two backends can therefore agree on what they measured
-and disagree on what it means.
+other. The permutation groups come from the propensity score and are the
+same under every backend, but the weights enter every permuted statistic,
+so the null distribution differs between backends as well.
 
 *Does the treatment cause the outcome, or do they share a cause?* shows
 the same checks firing on a design with too many covariates for its

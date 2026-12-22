@@ -12,25 +12,29 @@ make_clustered_design <- function(seed = 1L, n_clust = 6L, n_per = 30L,
 }
 
 # R^2(x | z) is about 0.45 in this design, so bd_hsic_test() can warn of
-# heavy-tailed weights; these tests are about the permutation scheme.
+# heavy-tailed weights and glm() of fitted probabilities near 0 or 1; these
+# tests are about the permutation scheme.
 quiet_heavy_tail <- function(expr) {
-  withCallingHandlers(expr, kernR_weights_heavy_tail = function(w) {
-    invokeRestart("muffleWarning")
+  withCallingHandlers(expr, warning = function(w) {
+    if (inherits(w, "kernR_weights_heavy_tail") ||
+          startsWith(conditionMessage(w), "glm.fit: fitted probabilities")) {
+      invokeRestart("muffleWarning")
+    }
   })
 }
 
 
-test_that("cluster_id activates within-cluster permutation by default", {
+test_that("cluster_id gives propensity bins inside each cluster by default", {
   d <- make_clustered_design(seed = 11L)
-  res <- bd_hsic_test(
+  res <- quiet_heavy_tail(bd_hsic_test(
     d$x, d$y, d$z,
     cluster_id     = d$cluster_id,
     n_permutations = 99L,
     seed           = 11L
-  )
+  ))
   expect_s3_class(res, "kernel_test_result")
   expect_equal(res$method, "bd-HSIC")
-  expect_equal(res$permutation_scheme, "within_cluster")
+  expect_equal(res$permutation_scheme, "propensity_within_cluster")
   expect_true(is.integer(res$cluster_id))
   expect_true(is.character(res$cluster_levels))
   expect_true(length(res$cluster_levels) >= 2L)

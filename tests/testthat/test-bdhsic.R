@@ -8,7 +8,12 @@ test_that("bd-HSIC detects causal association", {
   # R^2(x | z) is 0.5: the heavy-tail warning is tested in test-l2-tail.R
   result <- withCallingHandlers(
     bd_hsic_test(x, y, z, n_permutations = 100, seed = 1),
-    kernR_weights_heavy_tail = function(w) invokeRestart("muffleWarning")
+    warning = function(w) {
+      if (inherits(w, "kernR_weights_heavy_tail") ||
+            startsWith(conditionMessage(w), "glm.fit: fitted probabilities")) {
+        invokeRestart("muffleWarning")
+      }
+    }
   )
 
   expect_s3_class(result, "kernel_test_result")
@@ -27,7 +32,12 @@ test_that("bd-HSIC does not reject under null", {
   # R^2(x | z) is 0.5: the heavy-tail warning is tested in test-l2-tail.R
   result <- withCallingHandlers(
     bd_hsic_test(x, y, z, n_permutations = 100, seed = 1),
-    kernR_weights_heavy_tail = function(w) invokeRestart("muffleWarning")
+    warning = function(w) {
+      if (inherits(w, "kernR_weights_heavy_tail") ||
+            startsWith(conditionMessage(w), "glm.fit: fitted probabilities")) {
+        invokeRestart("muffleWarning")
+      }
+    }
   )
   # Under null, p-value should be > 0.05 most of the time
   # We just check it runs without error

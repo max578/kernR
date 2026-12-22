@@ -12,8 +12,8 @@ bd_hsic_test(
   kernel_y = kernel_spec(),
   density_ratio = c("logistic", "ranger", "xgboost", "proxymix"),
   n_permutations = 500L,
-  n_clusters = "auto",
-  split_ratio = 0.5,
+  n_clusters = 40L,
+  split_ratio = NULL,
   alpha = 0.05,
   seed = NULL,
   verbose = FALSE,
@@ -48,11 +48,12 @@ the \code{proxymix} package (\verb{>= 0.3.0}).}
 \item{n_permutations}{Integer. Number of permutations for the null
 distribution. Default is 500.}
 
-\item{n_clusters}{Integer or \code{"auto"}. Number of \emph{propensity} clusters
-for valid permutation when \code{cluster_id = NULL}. Default is \code{"auto"}.}
+\item{n_clusters}{Integer. Largest number of propensity bins, in each
+cluster when \code{cluster_id} is supplied. Default is 40. A bin holds at
+least 5 rows, or 2 inside a cluster, so small samples get fewer bins.}
 
-\item{split_ratio}{Numeric in (0, 1). Proportion of data for training
-the density ratio estimator. Default is 0.5.}
+\item{split_ratio}{Deprecated and ignored with a warning since 0.14.0: all
+rows are used for the fit and for the test.}
 
 \item{alpha}{Numeric. Significance level. Default is 0.05.}
 
@@ -61,29 +62,24 @@ the density ratio estimator. Default is 0.5.}
 \item{verbose}{Logical. Print progress. Default is \code{FALSE}.}
 
 \item{cluster_id}{Optional vector of length \code{nrow(x)} identifying
-external clusters (e.g. site, season, paddock, farm). When supplied,
-the permutation null is built by within-cluster reshuffling of \code{y},
-which preserves cluster-level effects in the null. Coerced to
-factor; the test split inherits the cluster assignment. The result
-then carries a per-cluster stratified bd-HSIC alongside the pooled
-statistic.}
+design clusters (e.g. site, season, paddock, farm). Rows are then never
+permuted across clusters, and the propensity model gets a random intercept
+for them. For nested designs pass the innermost level. The result also
+carries a bd-HSIC computed inside each cluster.}
 
-\item{permutation}{Character. Permutation scheme:
+\item{permutation}{Character. Rows among which \code{y} is permuted:
 \itemize{
-\item \code{"auto"} (default) -- when \code{cluster_id} is supplied, equivalent to
-\code{"within_cluster"}; otherwise falls back to k-means clustering on
-propensity weights (the original Hu/Sejdinovic/Evans scheme).
-\item \code{"within_cluster"} -- requires \code{cluster_id}. Permutes \code{y} indices
-only within clusters; preserves cluster-level effects.
-\item \code{"naive"} -- unrestricted permutation across all observations.
-Use only when independence within clusters is plausible (rarely
-true in ag-systems data).
+\item \code{"auto"} (default): bins of the propensity score, inside each cluster
+when \code{cluster_id} is supplied. Needs \code{x} with one column.
+\item \code{"within_cluster"}: whole clusters. Requires \code{cluster_id}. Use it when
+treatment was randomised inside the clusters.
+\item \code{"naive"}: all rows. Use it only when \code{x} does not depend on \code{z}.
 }}
 
 \item{min_ess_fraction}{Numeric in \verb{(0, 1)} or \code{0} / non-finite to
 disable. ESS-floor reliability gate (added 0.0.0.9013): if the
 weighted-HSIC effective sample size is below
-\code{min_ess_fraction * n_test}, a warning is emitted and
+\code{min_ess_fraction * n}, a warning is emitted and
 \code{result$ess_warning} is \code{TRUE}. The default \code{0.1} (10\%) is a
 conservative floor; tighten it for studies with strict reliability
 requirements.}
@@ -92,20 +88,26 @@ requirements.}
 An object of class \code{"kernel_test_result"}. When \code{cluster_id}
 is supplied, the result additionally carries:
 \describe{
-\item{permutation_scheme}{Character: which scheme was used.}
-\item{cluster_id}{Integer cluster assignment on the test split.}
+\item{cluster_id}{Integer cluster assignment.}
 \item{cluster_levels}{Character cluster labels.}
 \item{per_cluster_statistic}{Per-cluster weighted HSIC (stratified
-contributions); \code{NA} for clusters with \verb{< 2} test observations.}
+contributions); \code{NA} for clusters with one row.}
 }
 Every result carries \code{p_star_scale}, \code{p_star_fallback} and
 \code{r2_x_given_z} from the density-ratio fit: the scale of the
 reference density \verb{p*}, the reason it was set to 1 if it was, and
-the \code{R^2} of \code{x} given \code{z} on the training split (see
-\code{\link[=fit_density_ratio]{fit_density_ratio()}}). It also carries \code{weight_tail_k}, the Pareto
-shape of the largest held-out weights (\code{NA} with fewer than 26 held-out
-weights), and \code{weight_tail_warning}, \code{TRUE} when the heavy-tail warning
-was raised (see the section Strong confounding).
+the squared correlation of \code{x} with its propensity score (with \code{z}, for
+several columns of \code{x}; see \code{\link[=fit_density_ratio]{fit_density_ratio()}}). It also carries
+\code{weight_tail_k}, the Pareto shape of the largest weights (\code{NA} with fewer
+than 26 rows), and \code{weight_tail_warning}, \code{TRUE} when the heavy-tail
+warning was raised (see the section Strong confounding).
+
+\code{p_value} is upper-tailed; \code{p_value_two_sided} doubles the smaller tail.
+\code{permutation_scheme} names the scheme used and \code{n_groups} counts its
+groups. \code{propensity_check} is \code{"accepted"}, \code{"refused"} or, below 100
+rows, \code{"not_checked"}, with \code{propensity_check_p_value} (mean),
+\code{propensity_spread_p_value} (spread) and \code{propensity_reason}; they are
+\code{NULL} when no propensity bins were formed.
 }
 \description{
 Tests the do-null hypothesis H_0: p(y | do(x)) = p*(y) using a
@@ -120,46 +122,62 @@ confounders Z via the backdoor criterion.
 
 The test works by:
 \enumerate{
-\item Estimating density ratios w(x, z) = p*(x) / p(x|z) to reweight
+\item Estimating density ratios \code{w = p*(x) / p(x | z)} to reweight
 observational samples to the interventional distribution.
 \item Computing a weighted HSIC statistic between X and Y.
-\item Obtaining p-values via permutation of Y within exchangeability
-clusters -- propensity-similarity clusters by default, or external
-design clusters (site / season / paddock) when \code{cluster_id} is
-supplied.
+\item Obtaining p-values by permuting Y inside groups of rows with similar
+\code{p(x | z)} (see the section Permutation groups).
 }
 
-\strong{Hierarchical extension.} When the design is naturally clustered
-(multi-site agricultural trials, paddock x season factorial designs,
-patient x hospital data), supplying \code{cluster_id} activates
-within-cluster permutation: indices of \code{y} are reshuffled only within
-each cluster, preserving cluster-level effects in the null. This is
-the safer default for clustered data; naive permutation across
-clusters can inflate Type I error when cluster effects exist.
+\strong{Clustered designs.} In multi-site trials, paddock x season designs or
+patient x hospital data, supplying \code{cluster_id} keeps cluster-level effects
+in the null. Permuting across clusters can inflate the type I error when
+cluster effects exist.
 
 Unlike PDS or Double ML, bd-HSIC can detect non-linear causal effects
 (e.g., U-shaped relationships) where the treatment affects higher
 moments of the outcome but not necessarily the mean.
 
-\strong{Small samples.} The minimum sample size is \code{6} (the train/test split
-must leave at least two test observations for the weighted HSIC and two
-propensity clusters). Small-N field trials are supported, but reliability
-is not guaranteed by size alone: the ESS-floor gate (\code{min_ess_fraction})
-will warn when a small or poorly-overlapping sample yields a weighted
-statistic dominated by a handful of high-weight points.
+\strong{Small samples.} The minimum sample size is 6. Below 100 rows the
+propensity model is linear and is not checked, and below 10 rows without
+\code{cluster_id} there is a single permutation group. Small-N field trials are
+supported, but reliability is not guaranteed by size alone: the ESS-floor
+gate (\code{min_ess_fraction}) will warn when a small or poorly-overlapping
+sample yields a weighted statistic dominated by a handful of high-weight
+points.
 }
-\section{Train/test split (0.0.0.9014)}{
+\section{Permutation groups}{
 
-The density-ratio estimator is now \strong{fit on the train split and
-predicted on the held-out test split} via \code{\link[=fit_density_ratio]{fit_density_ratio()}} +
-\code{\link[=predict_density_ratio]{predict_density_ratio()}}. The documented \code{split_ratio} is honoured
-end-to-end for all four classifier / proxymix backends. The 0.0.0.9013
-sample-split leak warning is therefore retired.
+Under the null hypothesis \code{y} may be permuted only among rows with the same
+distribution of \code{x} given \code{z}. The default groups rows by a propensity score,
+the fitted value of \code{x} given \code{z} on the scale of the linear predictor. The
+model is additive with one smooth per column of \code{z} (\code{\link[mgcv:gam]{mgcv::gam()}}, logistic
+when \code{x} has two values). Below 100 rows it is linear.
 
-The fitted density-ratio model is preserved on
-\code{result$density_ratio_fit} for callers that want backend
-diagnostics (see \code{?fit_density_ratio} Value; proxymix exposes BIC,
-AIC, log-likelihood, convergence per GMM).
+Score and weights are fitted on all rows, and all rows are tested (up to
+0.13.0 one half was used for each). The fits never use \code{y}. The weight is
+\code{p*(x) / p(x | score)}, whatever the permutation scheme. For \code{x} with several
+columns no score exists: the weight is \code{p*(x) / p(x | z)} and \code{permutation}
+must be \code{"within_cluster"} or \code{"naive"}.
+
+With 100 rows or more, two checks look at the residuals of \code{x} from a
+cross-fitted propensity model:
+\itemize{
+\item their mean must not depend on \code{z}, which fails for example when the model
+misses an interaction;
+\item their spread must not depend on \code{z} beyond the score (not checked for \code{x}
+with two values).
+}
+
+When either p-value is 0.05 or less, the bins do not group exchangeable rows.
+The test then gives no verdict: \code{p_value} is \code{NA}, a warning of class
+\code{kernR_propensity_refused} says why, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns
+\code{TRUE}. Each check can refuse a correct model, the second in about 5\% of data
+sets. The checks are not run for \code{"within_cluster"} and \code{"naive"}, whose
+validity rests on the design.
+
+The fitted density-ratio model is in \code{result$density_ratio_fit} (see
+\code{\link[=fit_density_ratio]{fit_density_ratio()}}).
 }
 
 \section{proxymix fit-quality gate}{
@@ -175,17 +193,16 @@ an untrustworthy verdict is flagged, never reported silently.
 
 \section{Strong confounding}{
 
-When \code{x} is largely predictable from \code{z}, a few rows can carry most of
-the weight. For jointly Gaussian \code{x} and \code{z}, the weights have infinite
-variance once \code{R^2(x | z)} reaches 0.25 if the reference density \verb{p*} is
-the marginal of \code{x}. The \code{"ranger"} and \code{"xgboost"} backends and binary
-\code{x} use the marginal (\code{p_star_scale = 1}). The \code{"logistic"} and
-\code{"proxymix"} backends rescale \verb{p*} by a constant \code{c} estimated on the
-training split. A suitable \code{c} gives finite variance while
-\code{R^2(x | z) < 0.5}. From 0.5 on no \code{c} does: \code{c} is then set to 1 and
-\code{p_star_fallback} is \code{"r2_ge_half"}.
+When \code{x} is largely predictable from \code{z}, a few rows can carry most of the
+weight. For jointly Gaussian \code{x} and \code{z}, the weights have infinite variance
+once \code{R^2(x | z)} reaches 0.25 if the reference density \verb{p*} is the marginal
+of \code{x}. The \code{"ranger"} and \code{"xgboost"} backends and binary \code{x} use the
+marginal (\code{p_star_scale = 1}). The \code{"logistic"} and \code{"proxymix"} backends
+rescale \verb{p*} by an estimated constant \code{c}. A suitable \code{c} gives finite
+variance while \code{R^2(x | z) < 0.5}. From 0.5 on no \code{c} does: \code{c} is then set
+to 1 and \code{p_star_fallback} is \code{"r2_ge_half"}.
 
-\code{weight_tail_k} is the Pareto k-hat of the held-out weights, computed as
+\code{weight_tail_k} is the Pareto k-hat of the weights, computed as
 in \code{loo::psis()} (Vehtari et al., 2024; Zhang and Stephens, 2009) from
 the largest \verb{ceiling(min(0.2 S, 3 sqrt(S)))} of the \code{S} weights. A tail
 shape below 0.5 means finite variance. \code{weight_tail_k} is \code{NA} when
@@ -200,22 +217,22 @@ sets \code{weight_tail_warning = TRUE}, and \code{\link[=is_kernR_abstention]{is
 \itemize{
 \item \code{weight_tail_k} is above 0.7, beyond which weighted estimates converge
 too slowly to be useful (Vehtari et al., 2024, section 3);
-\item \code{R^2(x | z)} on the training split is 0.5 or more, so the reference
+\item \code{R^2(x | z)} is 0.5 or more, so the reference
 could not be rescaled (\code{p_star_fallback = "r2_ge_half"});
 \item the upper one-sided 95\% bound of \code{R^2(x | z)} is at least 0.5 when
 \code{p_star_scale < 1}, or at least 0.25 when \code{p_star_scale = 1}. The bound
-is \code{tanh(atanh(r) + qnorm(0.95) / sqrt(n_train - ncol(z) - 2))^2}, with
-\code{r} the square root of \code{r2_x_given_z} and \code{n_train} the number of
-training rows: Fisher's z, an approximation when \code{z} has several
-columns. If \code{n_train <= ncol(z) + 2} the bound is 1. Binary \code{x} has no
+is \code{tanh(atanh(r) + qnorm(0.95) / sqrt(n - ncol(z) - 2))^2}, with \code{r} the
+square root of \code{r2_x_given_z} and \code{n} the number of rows: Fisher's z, an
+approximation when \code{z} has several columns. If \code{n <= ncol(z) + 2} the
+bound is 1. Binary \code{x} has no
 bound, so only the first two conditions apply to it.
 }
 
-The p-value is still returned but should not be trusted. \code{R^2(x | z)}
-here is that of the linear regression of \code{x} on \code{z}, and the limits 0.25
-and 0.5 hold for Gaussian \code{x} and \code{z}. \code{conditional_hsic_test()} tests
-whether \code{y} depends on \code{x} given \code{z}. It needs \code{x} to vary among rows with
-similar \code{z}, which fails when \code{z} almost determines \code{x}.
+The p-value is still returned but should not be trusted. \code{R^2(x | z)} here
+is \code{r2_x_given_z} of the result, and the limits 0.25 and 0.5 hold for
+Gaussian \code{x} and \code{z}. \code{conditional_hsic_test()} tests whether \code{y} depends on
+\code{x} given \code{z}. It needs \code{x} to vary among rows with similar \code{z}, which fails
+when \code{z} almost determines \code{x}.
 
 The effective sample size check (\code{min_ess_fraction}) is separate. With
 infinite-variance weights the effective sample size is itself unstable,
