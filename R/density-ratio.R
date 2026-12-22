@@ -326,10 +326,12 @@ fit_density_ratio <- function(x, z,
   target_marg  <- proxymix::gmm_target_from_samples(marg)
   fit_joint <- proxymix::fit_proxymix(target_joint,
                                       N = as.integer(n_components),
-                                      regime = "sample")
+                                      regime = "sample",
+                                      max_iter = 1000L)
   fit_marg  <- proxymix::fit_proxymix(target_marg,
                                       N = as.integer(n_components),
-                                      regime = "sample")
+                                      regime = "sample",
+                                      max_iter = 1000L)
   diagnostics <- list(
     method            = "proxymix",
     n_components      = as.integer(n_components),
