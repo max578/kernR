@@ -48,7 +48,8 @@
 #'   fitted values and residual sum of squares of `x`. When the model is
 #'   right, the test is then exact whatever its coefficients and variance.
 #'   When the mean of `x` given `z` is not quadratic in `z`, the test rejects
-#'   too often, and more data makes it worse. See the next section. When `x` takes exactly two
+#'   too often, and more data makes it worse. The same holds when the spread
+#'   of `x` changes with `z`. See the next section. When `x` takes exactly two
 #'   values, the model is a logistic regression on the same terms and the
 #'   copies are Bernoulli draws from the fitted probabilities. This test is
 #'   approximate: with two normal confounders, its type I error at the 5%
@@ -65,7 +66,20 @@
 #' @section When the model of x given z is wrong:
 #' The test holds its level only if the model of `x` given `z` is right. The
 #' statistic contains `z`, so a part of the mean of `x` that the model misses
-#' looks like an effect. In 1000 simulated data sets per setting with no
+#' looks like an effect. So does a spread of `x` that changes with `z`: with a
+#' standard deviation proportional to `exp(0.2 z_2)` and no effect of `x`, the
+#' unchecked test rejected in 78 of 100 data sets at `n = 500`.
+#'
+#' With `x_model = "gaussian"` the model is therefore checked first. The
+#' residuals of `x` are compared with those of 200 copies of `x` drawn from the
+#' model, once for a mean and once for a spread that depends on `z`, each at the
+#' 2.5% level. When either check fails there is no verdict: `p_value` is `NA`,
+#' with a warning of class `kernR_x_model_refused`. A right normal model is
+#' refused in at most 5% of data sets. For a two-valued `x` only the mean is
+#' checked. The checks do not see a spread that differs between clusters but
+#' not with `z`, and they can miss a small departure.
+#'
+#' Without the check, in 1000 simulated data sets per setting with no
 #' effect of `x`, and the mean of `x` proportional to `sin(2 z_1) + z_2^2`,
 #' the test with `x_model = "gaussian"` rejected at the 5% level in:
 #'
@@ -74,9 +88,9 @@
 #' | `n = 200` | 5% | 6% | 8% | 14% | 51% | 99.7% |
 #' | `n = 500` | 6% | 9% | 18% | 50% | 99.5% | 100% |
 #'
-#' The test does not detect this. Plot the residual of `x` against each
-#' column of `z` before reading a rejection as an effect, or pass a function
-#' as `x_model` when the allocation of `x` is known.
+#' After a refusal, plot the residual of `x` against each column of `z` and add
+#' the missing terms as columns of `z`, or pass a function as `x_model` when the
+#' allocation of `x` is known. A function is not checked.
 #'
 #' @section No variation of x within z:
 #' When `x` is a function of `z`, the data cannot show an effect of `x` at
@@ -124,7 +138,7 @@
 #'     \item{statistic}{HSIC between the residual of `x` and the pair of `z`
 #'       and the residual of `y` (see the section on the statistic).}
 #'     \item{p_value}{(1 + number of null values at least `statistic`) /
-#'       (1 + `n_permutations`).}
+#'       (1 + `n_permutations`), or `NA` when the model of `x` is refused.}
 #'     \item{method}{`"conditional HSIC"`.}
 #'     \item{n}{Number of rows.}
 #'     \item{n_permutations}{Number of null copies.}
@@ -136,6 +150,11 @@
 #'       `x_model`.}
 #'     \item{n_strata}{Number of strata with at least two rows when
 #'       `x_model = "strata"`, and `NA` otherwise.}
+#'     \item{model_check}{`"accepted"`, `"refused"` or, unless `x_model` is
+#'       `"gaussian"`, `"not_checked"`.}
+#'     \item{model_check_p_value, model_spread_p_value}{p-values of the checks
+#'       of the mean and of the spread of `x` given `z`, `NA` when not made.}
+#'     \item{model_reason}{Why the model was refused, or `NULL`.}
 #'     \item{ess}{Effective sample size: `NA`, as the test is unweighted.}
 #'     \item{kernel_x, kernel_y, kernel_z}{Kernel specifications with the
 #'       bandwidths used. For `r_x`, the bandwidth of the observed data.}
@@ -222,6 +241,11 @@ conditional_hsic_test <- function(
     .cond_strata_model(x, z, cluster_id)
   }
 
+  check <- if (!user_model && x_model == "gaussian") {
+    .cond_model_check(x, .cond_standardise(z), model)
+  }
+  refused <- isTRUE(check$refused)
+
   # Observed statistic ---------------------------------------------------------
   u <- .cond_standardise(z)
   kernel_z <- resolve_bandwidth(kernel_z, u)
@@ -235,14 +259,27 @@ conditional_hsic_test <- function(
   stat_obs <- hsic_stat_cpp(K_rx, L)
 
   # Null distribution ----------------------------------------------------------
-  null_dist <- if (is.null(model$strata)) {
+  null_dist <- if (refused) {
+    numeric(0)
+  } else if (is.null(model$strata)) {
     .cond_draw_null(L, model, kernel_x, n_permutations)
   } else {
     .sens_binned_null(L, K_rx, model$strata, n_permutations)
   }
-  p_value <- .permutation_p_value(null_dist, stat_obs)
+  p_value <- if (refused) {
+    NA_real_
+  } else {
+    .permutation_p_value(null_dist, stat_obs)
+  }
+  if (refused) {
+    warning(warningCondition(paste0(
+      "conditional_hsic_test(): no verdict, `p_value` is NA: ", check$reason,
+      ". ", check$remedy, " If the allocation of `x` is known, pass it as a ",
+      "function `x_model`."
+    ), class = "kernR_x_model_refused"))
+  }
 
-  structure(
+  result <- structure(
     list(
       statistic = stat_obs,
       p_value = p_value,
@@ -253,6 +290,16 @@ conditional_hsic_test <- function(
       x_model = if (user_model) "user" else x_model,
       r2_x_given_z = model$r2,
       n_strata = model$n_strata,
+      model_check = if (is.null(check)) {
+        "not_checked"
+      } else if (refused) {
+        "refused"
+      } else {
+        "accepted"
+      },
+      model_check_p_value = if (is.null(check)) NA_real_ else check$mean_p,
+      model_spread_p_value = if (is.null(check)) NA_real_ else check$spread_p,
+      model_reason = check$reason,
       ess = NA_real_,
       kernel_x = kernel_x_obs,
       kernel_y = kernel_y,
@@ -261,6 +308,63 @@ conditional_hsic_test <- function(
     ),
     class = "kernel_test_result"
   )
+  if (refused) .mark_kernR_abstention(result) else result
+}
+
+# Level of each check of the model of x given z, 5% for the two together.
+.cond_check_level <- 0.025
+
+#' Check the gaussian (or logistic) model of x given z
+#'
+#' Compares the residuals of `x` with those of copies drawn from the model, on
+#' `r' K r` for the mean and, for `x` with more than two values, on `u' K u` for
+#' the spread, where `K` is an RBF kernel on `z` and `u` the centred ranks of
+#' `r^2`. Exact when the gaussian model is right.
+#'
+#' @param u Standardised columns of `z`.
+#' @returns A list: `mean_p`, `spread_p` (`NA` for two-valued `x`), `refused`
+#'   and, when refused, `reason` and `remedy`.
+#' @noRd
+#' @keywords internal
+.cond_model_check <- function(x, u, model, n_copies = 200L) {
+  n <- length(x)
+  copies <- vapply(seq_len(n_copies), function(b) {
+    as.numeric(model$residual(model$draw()))
+  }, numeric(n))
+  residuals <- cbind(as.numeric(model$residual(x)), copies)
+  p_of <- function(kernel, values) {
+    stats <- colSums(values * (kernel_matrix(u, kernel = kernel) %*% values))
+    .permutation_p_value(stats[-1L], stats[[1L]])
+  }
+  wide <- resolve_bandwidth(kernel_spec(), u)
+  narrow <- wide
+  narrow$bandwidth <- wide$bandwidth / 2
+  mean_p <- p_of(narrow, residuals)
+  spread_p <- if (length(unique(x)) > 2L) {
+    p_of(wide, apply(residuals^2, 2L, rank) - (n + 1) / 2)
+  } else {
+    NA_real_
+  }
+  mean_failed <- mean_p <= .cond_check_level
+  refused <- mean_failed || isTRUE(spread_p <= .cond_check_level)
+  out <- list(mean_p = mean_p, spread_p = spread_p, refused = refused)
+  if (refused) {
+    out$reason <- paste0(
+      if (mean_failed) {
+        "the mean of `x` given `z` is not the one the model fits"
+      } else {
+        "the spread of `x` around its fitted mean changes with `z`"
+      },
+      " (p = ", formatC(if (mean_failed) mean_p else spread_p, digits = 3L,
+                        format = "f"), ")"
+    )
+    out$remedy <- if (mean_failed) {
+      "Add transformed confounders as columns of `z`."
+    } else {
+      "A transformation of `x` that evens out its spread may help."
+    }
+  }
+  out
 }
 
 #' Treatment as a numeric vector with at least two distinct values

@@ -47,7 +47,7 @@ An object of class \code{"kernel_test_result"} with components:
 \item{statistic}{HSIC between the residual of \code{x} and the pair of \code{z}
 and the residual of \code{y} (see the section on the statistic).}
 \item{p_value}{(1 + number of null values at least \code{statistic}) /
-(1 + \code{n_permutations}).}
+(1 + \code{n_permutations}), or \code{NA} when the model of \code{x} is refused.}
 \item{method}{\code{"conditional HSIC"}.}
 \item{n}{Number of rows.}
 \item{n_permutations}{Number of null copies.}
@@ -59,6 +59,11 @@ with \code{x} coded 0 and 1 when binary. \code{NA} for a function
 \code{x_model}.}
 \item{n_strata}{Number of strata with at least two rows when
 \code{x_model = "strata"}, and \code{NA} otherwise.}
+\item{model_check}{\code{"accepted"}, \code{"refused"} or, unless \code{x_model} is
+\code{"gaussian"}, \code{"not_checked"}.}
+\item{model_check_p_value, model_spread_p_value}{p-values of the checks
+of the mean and of the spread of \code{x} given \code{z}, \code{NA} when not made.}
+\item{model_reason}{Why the model was refused, or \code{NULL}.}
 \item{ess}{Effective sample size: \code{NA}, as the test is unweighted.}
 \item{kernel_x, kernel_y, kernel_z}{Kernel specifications with the
 bandwidths used. For \code{r_x}, the bandwidth of the observed data.}
@@ -122,7 +127,8 @@ new draw of \code{x} for every row from this model, given the least-squares
 fitted values and residual sum of squares of \code{x}. When the model is
 right, the test is then exact whatever its coefficients and variance.
 When the mean of \code{x} given \code{z} is not quadratic in \code{z}, the test rejects
-too often, and more data makes it worse. See the next section. When \code{x} takes exactly two
+too often, and more data makes it worse. The same holds when the spread
+of \code{x} changes with \code{z}. See the next section. When \code{x} takes exactly two
 values, the model is a logistic regression on the same terms and the
 copies are Bernoulli draws from the fitted probabilities. This test is
 approximate: with two normal confounders, its type I error at the 5\%
@@ -142,7 +148,20 @@ randomised design whose allocation rule is known.
 
 The test holds its level only if the model of \code{x} given \code{z} is right. The
 statistic contains \code{z}, so a part of the mean of \code{x} that the model misses
-looks like an effect. In 1000 simulated data sets per setting with no
+looks like an effect. So does a spread of \code{x} that changes with \code{z}: with a
+standard deviation proportional to \verb{exp(0.2 z_2)} and no effect of \code{x}, the
+unchecked test rejected in 78 of 100 data sets at \code{n = 500}.
+
+With \code{x_model = "gaussian"} the model is therefore checked first. The
+residuals of \code{x} are compared with those of 200 copies of \code{x} drawn from the
+model, once for a mean and once for a spread that depends on \code{z}, each at the
+2.5\% level. When either check fails there is no verdict: \code{p_value} is \code{NA},
+with a warning of class \code{kernR_x_model_refused}. A right normal model is
+refused in at most 5\% of data sets. For a two-valued \code{x} only the mean is
+checked. The checks do not see a spread that differs between clusters but
+not with \code{z}, and they can miss a small departure.
+
+Without the check, in 1000 simulated data sets per setting with no
 effect of \code{x}, and the mean of \code{x} proportional to \verb{sin(2 z_1) + z_2^2},
 the test with \code{x_model = "gaussian"} rejected at the 5\% level in:\tabular{lllllll}{
    R^2 of \code{x} on \code{z} \tab 0.10 \tab 0.25 \tab 0.40 \tab 0.60 \tab 0.80 \tab 0.95 \cr
@@ -151,9 +170,9 @@ the test with \code{x_model = "gaussian"} rejected at the 5\% level in:\tabular{
 }
 
 
-The test does not detect this. Plot the residual of \code{x} against each
-column of \code{z} before reading a rejection as an effect, or pass a function
-as \code{x_model} when the allocation of \code{x} is known.
+After a refusal, plot the residual of \code{x} against each column of \code{z} and add
+the missing terms as columns of \code{z}, or pass a function as \code{x_model} when the
+allocation of \code{x} is known. A function is not checked.
 }
 
 \section{No variation of x within z}{

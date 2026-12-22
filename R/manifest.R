@@ -341,6 +341,8 @@ as_orchestra_manifest.kernel_test_result <- function(x, ..., run_id = NULL) {
     NA_character_
   } else if (identical(x$propensity_check, "refused")) {
     x$propensity_reason
+  } else if (identical(x$model_check, "refused")) {
+    x$model_reason
   } else if (ess_warn && dr_warn) {
     "effective sample size below floor and a poor density-ratio fit"
   } else if (ess_warn) {

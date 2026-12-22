@@ -4,7 +4,8 @@
 # kernR's reliability gates -- the ESS floor (`bd_hsic_test()`,
 # `dr_date_test()`, `dr_dett_test()`, `aggregate_downscale()`), the proxymix
 # density-ratio fit-quality gate, the weight-tail gate and the checks of the
-# propensity model (`bd_hsic_test()`),
+# propensity model (`bd_hsic_test()`), the check of the model of x given z
+# (`conditional_hsic_test()`),
 # and the mechanism-consistency
 # posterior-adequacy guard (`mechanism_consistency_test()`) -- already computed a reliability
 # flag (`ess_warning`, `density_ratio_warning`, `weight_tail_warning`,
@@ -51,7 +52,7 @@
 #'
 #' `TRUE` when a reliability gate failed (the ESS floor, the proxymix
 #' density-ratio fit-quality gate, the weight-tail gate or the propensity model
-#' checks of [bd_hsic_test()], or the mechanism-consistency posterior-adequacy guard) and
+#' checks of [bd_hsic_test()], the model check of [conditional_hsic_test()], or the mechanism-consistency posterior-adequacy guard) and
 #' the result was stamped with the typed `kernR_abstention` marker. This is
 #' kernR's local mirror of the federation's `is_orchestra_decline()`
 #' predicate (`ORCHESTRA_dev/integration/refusal_contract.R`), scoped to the

@@ -306,7 +306,9 @@ describes.
 management has no effect at any value of the covariates. It uses no
 weights. Its null comes from new draws of `x` from a model of `x` given
 `z`, so it needs only that `x` varies among plots with similar
-covariates. Here the management variable is largely predictable from two
+covariates. That model is checked first: when the mean or the spread of `x`
+still depends on the covariates in a way the model misses, the test gives no
+verdict. Here the management variable is largely predictable from two
 covariates, and it has a linear effect on yield.
 
 ```{r conditional}

@@ -40,6 +40,10 @@ print.kernel_test_result <- function(x, ...) {
     )
     cat("Groups:   ", x$n_groups, paste0("(", note, ")"), "\n")
   }
+  if (!is.null(x$model_check) && x$model_check != "not_checked") {
+    cat("Model:     x given z", x$model_check,
+        if (x$model_check == "refused") "(no verdict)", "\n")
+  }
   cat("\n")
   invisible(x)
 }

@@ -152,6 +152,10 @@ test_that("exact under H0 with the true law of x given z", {
 
 test_that("gaussian model is exact under H0 when x given z is normal", {
   skip_on_cran()
+  # The null is tested here, not the model check, which refuses 5% of these
+  local_mocked_bindings(.cond_model_check = function(...) {
+    list(mean_p = 1, spread_p = 1, refused = FALSE)
+  })
   # Coefficients and variance unknown, R^2(x | z) about 0.66
   B <- 19L
   pv <- vapply(seq_len(400L), function(r) {
@@ -185,6 +189,10 @@ test_that("gaussian copies keep the fitted values and the residual norm", {
 
 test_that("gaussian model with clusters is exact under cluster confounding", {
   skip_on_cran()
+  # The null is tested here, not the model check, which refuses 5% of these
+  local_mocked_bindings(.cond_model_check = function(...) {
+    list(mean_p = 1, spread_p = 1, refused = FALSE)
+  })
   # A cluster effect shared by x and y. Given z and the cluster, y does not
   # depend on x.
   B <- 19L
@@ -343,7 +351,7 @@ test_that("stops with kernR_no_within_z_variation when x is fixed by z", {
 })
 
 test_that("results are reproducible under seed", {
-  set.seed(605L)
+  set.seed(625L)
   n <- 60L
   z <- matrix(stats::rnorm(2L * n), n, 2L)
   x <- z[, 1L] + stats::rnorm(n)
@@ -361,6 +369,8 @@ test_that("results are reproducible under seed", {
                                     seed = 11L)
     expect_identical(first$null_distribution, second$null_distribution)
     expect_identical(first$p_value, second$p_value)
+    expect_false(is.na(first$p_value))
+    expect_identical(first$model_check_p_value, second$model_check_p_value)
   }
 })
 
@@ -429,7 +439,10 @@ test_that("clusters: strata stay in a cluster, gaussian has intercepts", {
   x_fixed <- 3 * (cluster == "b") + z[, 1L]
   expect_error(conditional_hsic_test(x_fixed, y, z, cluster_id = cluster),
                class = "kernR_no_within_z_variation")
-  expect_no_error(conditional_hsic_test(x_fixed, y, z, n_permutations = 9L))
+  # without the cluster the model of x is wrong and may be refused
+  expect_no_error(suppressWarnings(
+    conditional_hsic_test(x_fixed, y, z, n_permutations = 9L)
+  ))
 })
 
 test_that("result object works with print() and tidy()", {
