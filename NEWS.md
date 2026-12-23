@@ -1,3 +1,24 @@
+# kernR (development version)
+
+## Breaking changes
+
+* `hierarchical_test()` now runs a single test that depends on how treatment
+  was assigned, instead of combining within- and between-cluster statistics.
+  In simulation with a covariate driving treatment within clusters, the combined
+  test of 0.13.0 rejected up to 64% of true nulls at the 5% level. The new test
+  rejected 3.6 to 6.2% across nine settings with treatment varying within
+  clusters (500 data sets each).
+    - Treatment that varies within clusters: `bd_hsic_test()` with `cluster_id`.
+      `method` now defaults to `"bd-hsic"`. `"dr-date"` and `"dr-dett"` stop
+      with an error here. Use the default instead.
+    - Treatment assigned to whole clusters: a permutation test across clusters.
+      It needs at least 5 clusters, assumes no cluster-level confounding and
+      does not use the covariates.
+    - `weight_method` is removed and stops with an error. Drop it from the call.
+    - `within_stats`, `within_stat`, `within_null`, `between_stat`,
+      `between_null`, `between_dropped` and `weight_method` are removed from the
+      result. Per-cluster statistics are now in `per_cluster_statistic`.
+
 # kernR 0.13.0
 
 * `conditional_calibration_test()` gains `gradient` and `vcov`. For a forecast

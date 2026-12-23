@@ -63,7 +63,7 @@ reference:
   - kernel_causal_test
 
 - title: Hierarchical and clustered designs
-  desc: Within-cluster permutation for nested data (farms, hospitals, schools).
+  desc: Tests for clustered data (farms, hospitals, schools), with treatment assigned within clusters or to whole clusters.
   contents:
   - hierarchical_test
 

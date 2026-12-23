@@ -44,6 +44,7 @@ print.kernel_test_result <- function(x, ...) {
     cat("Model:     x given z", x$model_check,
         if (x$model_check == "refused") "(no verdict)", "\n")
   }
+  .cat_hierarchical(x[["hierarchical"]], width = 10L)
   cat("\n")
   invisible(x)
 }
@@ -60,6 +61,7 @@ summary.kernel_test_result <- function(object, ...) {
   if (!is.na(object$ess)) {
     cat("Effective SS: ", formatC(object$ess, digits = 1, format = "f"), "\n")
   }
+  .cat_hierarchical(object[["hierarchical"]], width = 14L)
 
   # Null distribution summary
   nd <- object$null_distribution
@@ -75,6 +77,34 @@ summary.kernel_test_result <- function(object, ...) {
   print(object$call)
   cat("\n")
   invisible(object)
+}
+
+#' Print the design lines of a hierarchical test
+#'
+#' @param h The `hierarchical` element of a result, or `NULL`.
+#' @param width Width to which labels are padded.
+#' @return `NULL`.
+#' @noRd
+#' @keywords internal
+.cat_hierarchical <- function(h, width) {
+  if (is.null(h)) return(NULL)
+  whole <- h$design == "whole_cluster"
+  cat(formatC("Clusters:", width = -width), h$n_clusters,
+      if (whole) {
+        "(treatment assigned to whole clusters)"
+      } else {
+        "(treatment varies within clusters)"
+      }, "\n")
+  if (whole) {
+    cat(formatC("Assumes:", width = -width), h$assumption, "\n")
+    cat(formatC("Smallest p:", width = -width),
+        if (h$min_p_value < 1e-4) {
+          "< 0.0001"
+        } else {
+          formatC(h$min_p_value, digits = 4, format = "f")
+        },
+        "(exact permutation p-value cannot be lower)", "\n")
+  }
 }
 
 #' Plot a Kernel Test Result

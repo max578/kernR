@@ -1,26 +1,23 @@
-# Expected values are computed from their definitions, not the package's helpers.
+# hierarchical_test() with treatment assigned to whole clusters. Expected
+# values are computed from their definitions, not the package's helpers.
 
-# Clustered data: K clusters of m, cluster share p_j, cluster effect u_j,
-# between-cluster effect beta (tbar_j - 0.5), no within-cluster effect.
-make_h_data <- function(seed, K, m = 30L, beta = 0, continuous = FALSE) {
+# Cluster j holds sizes[j] rows and the single treatment value dose[j];
+# y = cluster effect + beta * dose + noise. Rows are in random order.
+make_whole_data <- function(seed, dose, sizes = 20L, beta = 0, p = 1L) {
   set.seed(seed)
-  cl <- rep(seq_len(K), each = m)
-  p_j <- stats::runif(K, 0.2, 0.8)
-  tt <- if (continuous) {
-    stats::rnorm(K * m, mean = 2 * p_j[cl])
-  } else {
-    stats::rbinom(K * m, 1L, p_j[cl])
-  }
-  tbar <- as.numeric(tapply(tt, cl, mean))[cl]
-  y <- stats::rnorm(K)[cl] + beta * (tbar - 0.5) + stats::rnorm(K * m)
-  list(y = y, treatment = tt, covariates = matrix(stats::rnorm(K * m)),
-       cluster_id = cl)
+  K <- length(dose)
+  cl <- sample(rep(seq_len(K), times = rep_len(sizes, K)))
+  n <- length(cl)
+  y <- stats::rnorm(K)[cl] + beta * dose[cl] +
+    matrix(stats::rnorm(n * p), n, p)
+  list(y = if (p == 1L) y[, 1L] else y, treatment = dose[cl],
+       covariates = matrix(stats::rnorm(n)), cluster_id = cl)
 }
 
 # Gaussian Gram with the median heuristic written out: bandwidth = square
 # root of the upper median of the positive squared distances.
 gram_by_hand <- function(v) {
-  d2 <- outer(v, v, "-")^2
+  d2 <- unname(as.matrix(stats::dist(v)))^2
   pos <- sort(d2[upper.tri(d2)][d2[upper.tri(d2)] > 0])
   h2 <- pos[floor(length(pos) / 2) + 1L]
   exp(-d2 / (2 * h2))
@@ -33,149 +30,213 @@ hsic_by_hand <- function(A, B) {
   sum((H %*% A %*% H) * (H %*% B %*% H)) / k^2
 }
 
+# Grams of the cluster treatments and of the cluster mean embeddings of y
 between_by_hand <- function(d) {
   lev <- sort(unique(d$cluster_id))
-  tbar <- vapply(lev, function(k) mean(d$treatment[d$cluster_id == k]),
+  dose <- vapply(lev, function(k) unique(d$treatment[d$cluster_id == k]),
                  numeric(1))
   Ky <- gram_by_hand(d$y)
   Kb <- outer(seq_along(lev), seq_along(lev), Vectorize(function(i, j) {
     mean(Ky[d$cluster_id == lev[i], d$cluster_id == lev[j]])
   }))
-  list(Kt = gram_by_hand(tbar), Kb = Kb)
+  list(Kt = gram_by_hand(dose), Kb = Kb)
+}
+
+all_permutations <- function(k) {
+  if (k == 1L) return(matrix(1L))
+  sub <- all_permutations(k - 1L)
+  do.call(rbind, lapply(seq_len(k), function(first) {
+    cbind(first, matrix(setdiff(seq_len(k), first)[sub], nrow(sub)),
+          deparse.level = 0L)
+  }))
+}
+
+# Share of all cluster permutations that leave the treatment Gram unchanged
+unchanged_share <- function(dose) {
+  Kt <- gram_by_hand(dose)
+  perms <- all_permutations(length(dose))
+  mean(apply(perms, 1L, function(pp) max(abs(Kt[pp, pp] - Kt)) < 1e-10))
+}
+
+run_whole <- function(d, n_permutations = 19L, seed = 1L, ...) {
+  hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
+                    n_permutations = n_permutations, seed = seed, ...)
 }
 
 
-test_that("between_stat is the HSIC of cluster-mean treatment and cluster embeddings", {
-  d <- make_h_data(101L, K = 8L)
-  r <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-    n_permutations = 5L, seed = 1L)
+test_that("the statistic is the HSIC of treatments and cluster embeddings", {
+  two_valued <- c(0, 1, 1, 0, 1, 0, 0, 1)
+  continuous <- c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6, 3.1, -2.2)
+  unequal <- c(20L, 35L, 7L, 28L, 12L, 40L, 1L, 25L)
+  for (dose in list(two_valued, continuous)) {
+    for (sizes in list(20L, unequal)) {
+      d <- make_whole_data(101L, dose, sizes)
+      g <- between_by_hand(d)
+      expect_equal(run_whole(d)$statistic, hsic_by_hand(g$Kt, g$Kb),
+                   tolerance = 1e-10)
+    }
+  }
+})
+
+test_that("the statistic holds for a two-column outcome", {
+  d <- make_whole_data(102L, c(0, 1, 1, 0, 1, 0), p = 2L)
   g <- between_by_hand(d)
-  expect_equal(r$hierarchical$between_stat, hsic_by_hand(g$Kt, g$Kb),
+  expect_equal(run_whole(d)$statistic, hsic_by_hand(g$Kt, g$Kb),
                tolerance = 1e-10)
-  expect_false(r$hierarchical$between_dropped)
 })
 
-test_that("a continuous treatment gets the same between statistic (no 0.5 split)", {
-  d <- make_h_data(102L, K = 6L, m = 30L, continuous = TRUE)
-  r <- suppressWarnings(hierarchical_test(d$y, d$treatment, d$covariates,
-    d$cluster_id, method = "bd-hsic", n_permutations = 3L, seed = 2L))
+test_that("null draws come from the full enumeration of cluster permutations", {
+  n_perm <- 99L
+  perms <- all_permutations(5L)
+  expect_identical(nrow(unique(perms)), 120L)
+  # The two-valued treatment has only 10 distinct assignments, so many draws
+  # tie with the statistic.
+  for (dose in list(c(0.3, -1.2, 2.5, 0.9, -0.4), c(0, 1, 1, 0, 1))) {
+    d <- make_whole_data(103L, dose)
+    r <- run_whole(d, n_permutations = n_perm, seed = 3L)
+    g <- between_by_hand(d)
+    enum <- apply(perms, 1L, function(pp) hsic_by_hand(g$Kt[pp, pp], g$Kb))
+
+    expect_length(r$null_distribution, n_perm)
+    gap <- vapply(r$null_distribution, function(v) min(abs(enum - v)),
+                  numeric(1))
+    expect_lt(max(gap), 1e-10)
+    expect_gt(length(unique(round(r$null_distribution, 10))), 5L)
+
+    draws <- c(r$statistic, r$null_distribution)
+    expect_equal(r$p_value, mean(draws >= r$statistic - 1e-10))
+  }
+})
+
+test_that("the draws are sample.int(K) after one set.seed(seed)", {
+  d <- make_whole_data(104L, c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6))
   g <- between_by_hand(d)
-  expect_equal(r$hierarchical$between_stat, hsic_by_hand(g$Kt, g$Kb),
-               tolerance = 1e-10)
+  r <- run_whole(d, n_permutations = 29L, seed = 8L)
+  set.seed(8L)
+  by_hand <- replicate(29L, {
+    pp <- sample.int(6L)
+    hsic_by_hand(g$Kt[pp, pp], g$Kb)
+  })
+  expect_equal(r$null_distribution, by_hand, tolerance = 1e-10)
 })
 
-test_that("between_null is drawn from the full enumeration of cluster permutations", {
-  d <- make_h_data(103L, K = 5L)
-  n_perm <- 600L
-  r <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-    n_permutations = n_perm, seed = 3L)
-  bn <- r$hierarchical$between_null
-  expect_length(bn, n_perm)
-
-  g <- between_by_hand(d)
-  perms <- as.matrix(expand.grid(rep(list(1:5), 5L)))
-  perms <- perms[apply(perms, 1L, function(v) length(unique(v)) == 5L), ]
-  expect_equal(nrow(perms), 120L)
-  enum <- apply(perms, 1L, function(pp) hsic_by_hand(g$Kt[pp, pp], g$Kb))
-
-  # every draw is one of the 120 values, and the draws follow their law
-  gap <- vapply(bn, function(v) min(abs(enum - v)), numeric(1))
-  expect_lt(max(gap), 1e-10)
-  expect_gt(suppressWarnings(stats::ks.test(bn, stats::ecdf(enum))$p.value),
-            0.01)
-})
-
-test_that("a between-cluster-only effect moves the p-value", {
-  p <- vapply(c(0, 8), function(b) {
-    d <- make_h_data(104L, K = 12L, beta = b)
-    hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-      n_permutations = 99L, seed = 4L)$p_value
+test_that("a between-cluster effect moves the p-value", {
+  p <- vapply(c(0, 4), function(b) {
+    d <- make_whole_data(105L, rep(0:1, 6L), beta = b)
+    run_whole(d, n_permutations = 99L, seed = 4L)$p_value
   }, numeric(1))
   expect_lte(p[[2L]], 0.05)
   expect_lt(p[[2L]], p[[1L]])
 })
 
-test_that("the combined p-value is recomputed from the two parts", {
-  d <- make_h_data(105L, K = 8L, beta = 4)
-  r <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-    n_permutations = 49L, seed = 5L)
-  h <- r$hierarchical
-  z <- function(o, dr) (c(o, dr) - mean(c(o, dr))) / stats::sd(c(o, dr))
-  zw <- z(h$within_stat, h$within_null)
-  zb <- z(h$between_stat, h$between_null)
-  comb <- 0.5 * zw + 0.5 * zb
-  expect_equal(r$statistic, comb[[1L]], tolerance = 1e-12)
-  expect_equal(r$p_value, mean(comb >= comb[[1L]]))
-
-  # within_only: the rank of the within average among its draws
-  r_w <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-    n_permutations = 49L, weight_method = "within_only", seed = 5L)
-  hw <- r_w$hierarchical
-  expect_equal(r_w$p_value,
-               mean(c(hw$within_stat, hw$within_null) >= hw$within_stat))
-
-  # icc: the between weight is the share of treatment variance between clusters
-  r_i <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-    n_permutations = 49L, weight_method = "icc", seed = 5L)
-  hi <- r_i$hierarchical
-  tbar <- tapply(d$treatment, d$cluster_id, mean)
-  w_b <- stats::var(as.numeric(tbar)) / stats::var(d$treatment)
-  comb_i <- (1 - w_b) * z(hi$within_stat, hi$within_null) +
-    w_b * z(hi$between_stat, hi$between_null)
-  expect_equal(r_i$statistic, comb_i[[1L]], tolerance = 1e-8)
+test_that("covariates do not change the result", {
+  d <- make_whole_data(106L, c(0, 1, 1, 0, 1, 0))
+  r1 <- run_whole(d)
+  d$covariates <- cbind(d$y, d$treatment)
+  r2 <- run_whole(d)
+  expect_identical(r1$statistic, r2$statistic)
+  expect_identical(r1$p_value, r2$p_value)
+  expect_identical(r1$null_distribution, r2$null_distribution)
 })
 
-test_that("fewer than 5 clusters drop the between part with a warning", {
-  d <- make_h_data(106L, K = 4L)
-  expect_warning(
-    r <- hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-      n_permutations = 19L, seed = 6L),
-    class = "kernR_between_dropped")
-  h <- r$hierarchical
-  expect_true(h$between_dropped)
-  expect_true(is.na(h$between_stat))
-  expect_length(h$between_null, 19L)
-  expect_true(all(is.na(h$between_null)))
-  expect_equal(r$p_value,
-               mean(c(h$within_stat, h$within_null) >= h$within_stat))
+test_that("rounding noise in the dose does not change the test", {
+  noisy <- function(dose, noise) {
+    d <- make_whole_data(110L, dose)
+    exact <- run_whole(d)
+    d$treatment <- noise(d$treatment)
+    per_cluster <- tapply(d$treatment, d$cluster_id,
+                          function(v) length(unique(v)))
+    expect_gt(max(per_cluster), 1L)
+    r <- run_whole(d)
+    expect_identical(r$hierarchical$design, "whole_cluster")
+    for (field in c("statistic", "p_value", "null_distribution")) {
+      expect_equal(r[[field]], exact[[field]], tolerance = 1e-10,
+                   info = field)
+    }
+    expect_equal(r$hierarchical$min_p_value, exact$hierarchical$min_p_value)
+  }
+  set.seed(11L)
+  area <- stats::runif(120L, 1, 50)
+  noisy(c(0.3, 0.7, 0.3, 0.7, 0.7, 0.3), function(v) (v * area) / area)
+
+  # 3 / 512 has nine decimals and ends in 5: its last bit decides which way
+  # it rounds to eight
+  last_bit <- 1 + c(-1, 0, 1) * .Machine$double.eps
+  noisy(c(0, 3, 7, 100, 512), function(v) v * rep_len(last_bit, length(v)))
 })
 
-test_that("within-cluster sub-tests that fail inside the permutation loop are counted", {
-  d <- make_h_data(107L, K = 5L)
-  K <- 5L
-  n_perm <- 10L
-  calls <- 0L
-  fail_every <- 7L
-  local_mocked_bindings(dr_date_test = function(y, treatment, ...) {
-    calls <<- calls + 1L
-    if (calls > K && calls %% fail_every == 0L) stop("sub-test failed")
-    list(statistic = abs(mean(y[treatment == 1]) - mean(y[treatment == 0])))
-  })
+test_that("rounding noise between clusters of one dose changes nothing", {
+  exact <- c(40.4, rep(31.1, 9L))
+  # 2^-48 is the last bit of 31.1
+  noisy <- exact + c(0, -1, 1, 0, 0, -1, -1, -1, -1, -1) * 2^-48
+  expect_length(unique(noisy), 4L)
+  expect_equal(noisy, exact, tolerance = 1e-15)
 
-  # by construction: calls K + 1, ..., K + K * n_perm are the loop's; draw b
-  # holds calls K + (b - 1) K + 1, ..., K + b K
-  loop_calls <- K + seq_len(K * n_perm)
-  failed <- loop_calls[loop_calls %% fail_every == 0L]
-  n_draws <- length(unique((failed - K - 1L) %/% K))
+  d <- make_whole_data(113L, exact, sizes = 5L)
+  r_exact <- run_whole(d, n_permutations = 99L)
+  d$treatment <- noisy[d$cluster_id]
+  r_noisy <- run_whole(d, n_permutations = 99L)
+  for (field in c("statistic", "p_value", "null_distribution")) {
+    expect_equal(r_noisy[[field]], r_exact[[field]], tolerance = 1e-10,
+                 info = field)
+  }
 
-  w <- tryCatch(
-    hierarchical_test(d$y, d$treatment, d$covariates, d$cluster_id,
-      n_permutations = n_perm, seed = 7L),
-    kernR_within_failed_permutations = function(w) w)
-  expect_s3_class(w, "kernR_within_failed_permutations")
-  expect_match(conditionMessage(w),
-               sprintf("^%d within-cluster dr-date sub-tests failed in %d of %d ",
-                       length(failed), n_draws, n_perm))
+  dose_exact <- r_exact$hierarchical$cluster_treatment
+  dose_noisy <- r_noisy$hierarchical$cluster_treatment
+  expect_identical(dose_exact, stats::setNames(exact, 1:10))
+  expect_equal(dose_noisy, dose_exact)
+  expect_length(unique(dose_noisy), 2L)
+  expect_length(unique(dose_noisy[-1L]), 1L)
 })
 
-test_that("bd-hsic leaves clusters under 30 rows out of the within part", {
-  d <- make_h_data(108L, K = 6L, m = 35L)
-  drop_rows <- unlist(lapply(1:3, function(k) which(d$cluster_id == k)[26:35]))
-  keep <- setdiff(seq_along(d$y), drop_rows)
-  r <- suppressWarnings(hierarchical_test(d$y[keep], d$treatment[keep],
-    d$covariates[keep, , drop = FALSE], d$cluster_id[keep],
-    method = "bd-hsic", n_permutations = 3L, seed = 8L))
-  # clusters 1-3 hold 25 rows, clusters 4-6 hold 35
-  expect_true(all(is.na(r$hierarchical$within_stats[1:3])))
-  expect_false(anyNA(r$hierarchical$within_stats[4:6]))
+test_that("close but distinct doses in a cluster are not whole-cluster data", {
+  d <- make_whole_data(111L, rep(0:1, 3L))
+  d$treatment <- d$treatment + 1e-6 * rep_len(0:1, length(d$treatment))
+  r <- suppressWarnings(run_whole(d))
+  expect_identical(r$hierarchical$design, "within_cluster")
+})
+
+test_that("min_p_value is the share of permutations that change nothing", {
+  min_p <- function(dose) {
+    d <- make_whole_data(107L, dose, sizes = 4L)
+    run_whole(d)$hierarchical$min_p_value
+  }
+  cases <- list(
+    list(dose = c(0, 1, 0, 1, 1), share = 0.1),
+    list(dose = c(0, 1, 0, 1, 1, 0), share = 0.1),
+    list(dose = c(0, 0, 1, 2, 2), share = 8 / 120),
+    list(dose = c(0, 0, 1, 3, 3), share = 4 / 120),
+    list(dose = c(0, 1, 2, 2, 2), share = 6 / 120),
+    list(dose = c(1, 2, 3, 4, 5), share = 2 / 120),
+    list(dose = c(0, 1, 3, 7, 15, 31), share = 1 / 720),
+    # Equal or evenly spaced only up to floating point
+    list(dose = c(0.1, 0.1, 0.2, 0.3, 0.3), share = 8 / 120),
+    list(dose = c(0.3, 0.1 + 0.2, 0.3, 0.7, 0.7, 0.7), share = 0.1),
+    # Small units
+    list(dose = c(1, 2, 4, 7, 12) * 1e-9, share = 1 / 120),
+    list(dose = c(1, 2, 3, 4, 5) * 1e-9, share = 2 / 120)
+  )
+  for (case in cases) {
+    expect_equal(unchanged_share(case$dose), case$share)
+    expect_equal(min_p(case$dose), case$share, info = toString(case$dose))
+  }
+})
+
+test_that("min_p_value does not depend on the number of draws", {
+  # 20 clusters, 10 against 10: only the identity and the swap of the two
+  # values keep the assignment
+  d <- make_whole_data(109L, rep(0:1, 10L), sizes = 4L)
+  for (n_perm in c(19L, 199L)) {
+    expect_equal(
+      run_whole(d, n_permutations = n_perm)$hierarchical$min_p_value,
+      2 / choose(20, 10)
+    )
+  }
+})
+
+test_that("a fractional n_permutations is truncated", {
+  d <- make_whole_data(112L, c(0, 1, 1, 0, 1, 0))
+  r <- run_whole(d, n_permutations = 19.7)
+  expect_identical(r$n_permutations, 19L)
+  expect_length(r$null_distribution, 19L)
 })

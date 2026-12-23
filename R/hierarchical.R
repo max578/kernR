@@ -1,404 +1,344 @@
 #' Hierarchical Kernel Causal Test
 #'
-#' Extends bd-HSIC and DR-DATE/DR-DETT to hierarchical (nested/clustered)
-#' data by decomposing the test statistic into within-cluster and
-#' between-cluster components.
+#' Tests for a treatment effect in clustered data, such as patients within
+#' hospitals or plots within farms. The level at which treatment was assigned
+#' decides which test runs, and it is read from the data. When treatment varies
+#' within at least one cluster, `y` is permuted within clusters. When every
+#' cluster holds a single treatment value, whole clusters are permuted.
+#' Treatment values closer than 1e-8 of their overall range count as equal.
 #'
 #' @param y Numeric vector or matrix. Outcome.
-#' @param treatment Treatment variable (binary for DR tests, any for bd-HSIC).
-#' @param covariates Numeric matrix of confounders.
-#' @param cluster_id Factor or integer vector identifying clusters.
-#' @param method Character. `"dr-date"` (default), `"dr-dett"`, or `"bd-hsic"`.
-#' @param kernel_y Kernel specification for outcomes.
+#' @param treatment Numeric vector with one value per row. Two-valued or
+#'   continuous.
+#' @param covariates Numeric matrix, data.frame, or data.table. Confounders.
+#'   They are adjusted for when treatment varies within clusters. They are not
+#'   used when treatment is assigned to whole clusters.
+#' @param cluster_id Vector with one value per row identifying the clusters.
+#' @param method Character. `"bd-hsic"` (default) is the only test that runs
+#'   when treatment varies within clusters. `"dr-date"` and `"dr-dett"` were
+#'   withdrawn there in 0.14.0 and stop with an error of class
+#'   `kernR_hierarchical_method_withdrawn`. The argument is not used when
+#'   treatment is assigned to whole clusters.
+#' @param kernel_y Kernel specification for outcomes. Default is RBF with
+#'   median heuristic.
 #' @param n_permutations Integer. Number of permutations. Default is 500.
-#' @param weight_method Character. How to weight the within- and
-#'   between-cluster parts after each is standardised (see Details):
-#'   `"equal"` (default, 0.5 each), `"icc"` (the between part gets the share
-#'   of treatment variance that lies between clusters, so it counts for
-#'   little when treatment is assigned within clusters), or
-#'   `"within_only"`.
 #' @param seed Integer or `NULL`. Passed to [set.seed()] once, before any
-#'   draw; the RNG kind in use is not changed (the default is
-#'   Mersenne-Twister).
-#' @param verbose Logical.
-#' @param ... Additional arguments passed to the underlying test. Do not
-#'   pass `cross_fit` or `n_folds`: within-cluster sub-tests are always
-#'   fit in-sample, as the top-level within-cluster permutation supplies
-#'   the calibration.
+#'   draw. The RNG kind in use is not changed.
+#' @param verbose Logical. Print progress. Default is `FALSE`.
+#' @param ... Further arguments of [bd_hsic_test()], for example
+#'   `density_ratio`, when treatment varies within clusters.
+#'   `permutation = "naive"` is refused, because it permutes rows across
+#'   clusters. When treatment is assigned to whole clusters, any further
+#'   argument is an error. `weight_method` was removed in 0.14.0 and stops with
+#'   an error of class `kernR_weight_method_removed`.
 #'
-#' @return An object of class `"kernel_test_result"` with an additional
-#'   `hierarchical` list: `n_clusters`; `within_stats` (one per cluster,
-#'   `NA` for skipped or failed clusters); `within_stat` and `within_null`
-#'   (the size-weighted average and its permutation draws); `between_stat`
-#'   and `between_null` (the between-cluster HSIC and its draws, `NA` when
-#'   the part is dropped); `between_dropped`; `weight_method`.
+#' @section Treatment varies within clusters:
+#' The test is [bd_hsic_test()] with `cluster_id`. By default `y` is permuted
+#' among rows of the same cluster with similar propensity scores, as described
+#' in the section Permutation groups of [bd_hsic_test()]. When the propensity
+#' model is refused there, `p_value` is `NA` here too.
 #'
-#' @details
-#' For clustered data (e.g., patients within hospitals, plots within
-#' farms), standard kernel tests may have inflated type I error because
-#' observations within the same cluster are not independent.
+#' Clusters that hold a single treatment value carry no information about the
+#' effect. If there are any, a warning of class
+#' `kernR_constant_treatment_clusters` gives their number. If treatment was
+#' meant to be assigned to whole clusters, check the data: every cluster must
+#' then hold a single value.
 #'
-#' This function decomposes the test into:
-#' - **Within-cluster**: size-weighted average of the within-cluster test
-#'   statistics (treatment effects within each cluster). Its null permutes
-#'   treatment within clusters.
-#' - **Between-cluster**: biased HSIC between the cluster-mean treatment
-#'   (Gaussian kernel, median-heuristic bandwidth) and the cluster mean
-#'   embeddings of the outcome (treatment effects across clusters). It
-#'   serves binary and continuous treatments alike. Its null permutes the
-#'   cluster-mean treatments across clusters.
+#' @section Treatment assigned to whole clusters:
+#' The statistic is the HSIC between the treatment values of the clusters and
+#' the distributions of `y` in the clusters, each represented by its kernel
+#' mean. The p-value comes from permuting the treatment values across clusters.
 #'
-#' Each permutation draw permutes treatment within clusters and,
-#' independently, the cluster-mean treatments across clusters. Each part is
-#' centred and scaled by the mean and standard deviation of its observed
-#' value pooled with its draws; the combined statistic is their weighted
-#' sum, with weights from `weight_method`. The RNG is used for the
-#' within-cluster draws first and the between-cluster draws second.
+#' The test assumes no cluster-level confounding, as in a cluster-randomised
+#' design. It does not adjust for any covariate. Clusters are permuted freely,
+#' so pairing or stratification of the clusters is not used.
 #'
-#' The test is valid for the null hypothesis of no treatment effect at
-#' either level when clusters are exchangeable with respect to treatment
-#' assignment (cluster-randomised designs, or no cluster-level
-#' confounding). Cluster-level covariates are not adjusted for. Each part's
-#' null is exact under that assumption; the combined null drawn as above is
-#' exact when the two parts are also independent of each other under the
-#' null, which holds approximately when clusters differ by a shift in the
-#' outcome and their within-cluster noise is alike. Clusters with fewer
-#' than 30 rows are left out of the within-cluster part for both methods:
-#' below that size the bd-HSIC sub-test failed in up to 17% of simulated
-#' clusters and its effective-sample-size check could not fire. With fewer
-#' than 5 clusters the between-cluster part has at most 24 distinct
-#' permutations; it is then dropped with a warning and the p-value uses the
-#' within-cluster part only. A within-cluster sub-test that fails inside a
-#' permutation draw leaves that cluster out of the draw's average, and a
-#' warning reports how many sub-tests and draws were affected.
+#' At least 5 clusters are required. With fewer the function stops with an error
+#' of class `kernR_too_few_clusters`. With few clusters and a two-valued
+#' treatment the p-value cannot become small. The exact permutation p-value is
+#' at least the share of cluster permutations that leave the assignment
+#' unchanged or, when both treatment values are equally frequent, swap them.
+#' For 5 clusters, 2 treated and 3 not, this share is 0.1. The smallest
+#' attainable p-value is then 0.1, apart from the random error of the draws,
+#' and more permutations do not lower it. The result prints this bound as
+#' `Smallest p`.
+#'
+#' @return An object of class `"kernel_test_result"` with an additional list
+#'   `hierarchical`.
+#'
+#'   When treatment varies within clusters, the object is the result of
+#'   [bd_hsic_test()], including `per_cluster_statistic`, and `hierarchical`
+#'   holds:
+#'   \describe{
+#'     \item{design}{`"within_cluster"`.}
+#'     \item{n_clusters}{Number of clusters.}
+#'     \item{n_constant_clusters}{Number of clusters with a single treatment
+#'       value.}
+#'   }
+#'
+#'   When treatment is assigned to whole clusters, the object holds
+#'   `statistic`, `p_value`, `method`, `n`, `n_permutations`,
+#'   `null_distribution`, `kernel_y` and `call`. Its `ess` is `NA`, and
+#'   `weights` and `kernel_x` are `NULL`. `hierarchical` holds:
+#'   \describe{
+#'     \item{design}{`"whole_cluster"`.}
+#'     \item{n_clusters}{Number of clusters.}
+#'     \item{cluster_treatment}{Treatment value of each cluster, named by
+#'       cluster.}
+#'     \item{assumption}{The assumption of the test, as text.}
+#'     \item{min_p_value}{Lower bound for the exact permutation p-value: the
+#'       share of cluster permutations that leave all distances between the
+#'       treatment values of the clusters unchanged. The reported p-value is
+#'       estimated from `n_permutations` draws: it can fall below this bound,
+#'       and it is never below `1 / (n_permutations + 1)`.}
+#'   }
+#'
+#' @references
+#' Hu, R., Sejdinovic, D., & Evans, R. J. (2024). A kernel test for
+#' causal association via noise contrastive backdoor adjustment. *JMLR*,
+#' 25(160), 1-56.
 #'
 #' @examples
 #' \donttest{
 #' set.seed(42)
-#' n_clusters <- 20
-#' n_per <- 30
+#' n_clusters <- 10
+#' n_per <- 20
 #' n <- n_clusters * n_per
-#' cluster_id <- rep(1:n_clusters, each = n_per)
-#'
-#' # Cluster-level random effects
-#' cluster_effect <- rnorm(n_clusters, sd = 1)[cluster_id]
+#' cluster_id <- rep(seq_len(n_clusters), each = n_per)
+#' cluster_effect <- rnorm(n_clusters)[cluster_id]
 #' x <- matrix(rnorm(n * 2), n, 2)
-#' t <- rbinom(n, 1, plogis(0.3 * x[, 1]))
-#' y <- 0.5 * t + cluster_effect + x[, 1] + rnorm(n)
 #'
-#' result <- hierarchical_test(y, t, x, cluster_id,
-#'   method = "dr-date",
-#'   n_permutations = 100,
-#'   seed = 1
+#' # Treatment varies within clusters
+#' t_within <- rbinom(n, 1, plogis(0.3 * x[, 1]))
+#' y <- t_within + cluster_effect + x[, 1] + rnorm(n)
+#' hierarchical_test(y, t_within, x, cluster_id,
+#'   n_permutations = 100, seed = 1
 #' )
-#' print(result)
+#'
+#' # Treatment assigned to whole clusters
+#' t_whole <- sample(rep(0:1, length.out = n_clusters))[cluster_id]
+#' y <- 2 * t_whole + cluster_effect + rnorm(n)
+#' hierarchical_test(y, t_whole, x, cluster_id,
+#'   n_permutations = 100, seed = 1
+#' )
 #' }
 #'
 #' @family causal association tests
 #' @export
 hierarchical_test <- function(y, treatment, covariates, cluster_id,
-                              method = c("dr-date", "dr-dett", "bd-hsic"),
+                              method = "bd-hsic",
                               kernel_y = kernel_spec(),
                               n_permutations = 500L,
-                              weight_method = c("equal", "icc", "within_only"),
                               seed = NULL,
                               verbose = FALSE,
                               ...) {
   cl <- match.call()
-  method <- match.arg(method)
-  weight_method <- match.arg(weight_method)
+  # Up to 0.13.0 `weight_method` had the position that `seed` has now
+  if ("weight_method" %in% ...names() ||
+        isTRUE(seed %in% c("equal", "icc", "within_only"))) {
+    stop(errorCondition(paste0(
+      "hierarchical_test(): `weight_method` was removed in kernR 0.14.0. The ",
+      "within-cluster and between-cluster parts are no longer combined: the ",
+      "design decides which test runs. Treatment that varies within clusters ",
+      "is tested within clusters, as \"within_only\" did. Drop the argument."
+    ), class = "kernR_weight_method_removed"))
+  }
+  if (!is.character(method) || length(method) != 1L ||
+        !method %in% c("bd-hsic", "dr-date", "dr-dett")) {
+    stop("`method` must be one of \"bd-hsic\", \"dr-date\" or \"dr-dett\".",
+         call. = FALSE)
+  }
 
   y <- validate_input(y, "y")
   covariates <- validate_input(covariates, "covariates")
+  treatment <- validate_input(treatment, "treatment")
   n <- nrow(y)
-  cluster_id <- as.factor(cluster_id)
-  clusters <- levels(cluster_id)
-  n_clust <- length(clusters)
+  if (ncol(treatment) != 1L) {
+    stop("`treatment` must have one column.", call. = FALSE)
+  }
+  if (nrow(treatment) != n || nrow(covariates) != n ||
+        length(cluster_id) != n) {
+    stop("`y`, `treatment`, `covariates` and `cluster_id` must have the same ",
+         "number of observations.", call. = FALSE)
+  }
+  if (anyNA(cluster_id)) {
+    stop("`cluster_id` contains missing values.", call. = FALSE)
+  }
+  treatment <- treatment[, 1L]
+  cluster_id <- droplevels(as.factor(cluster_id))
 
-  if (n_clust < 3) {
-    stop("At least 3 clusters are required.", call. = FALSE)
+  if (length(unique(treatment)) == 1L) {
+    stop("`treatment` has a single value: there is nothing to test.",
+         call. = FALSE)
+  }
+
+  # Treatment on a 0 to 1 scale; gaps below 1e-8 are floating-point noise
+  level <- (treatment - min(treatment)) / diff(range(treatment))
+  cluster_levels <- split(level, cluster_id)
+  constant <- vapply(cluster_levels, function(values) {
+    diff(range(values)) < 1e-8
+  }, logical(1L))
+  result <- if (all(constant)) {
+    .whole_cluster_test(
+      y = y, treatment = treatment, cluster_id = cluster_id,
+      cluster_level = vapply(cluster_levels, `[`, numeric(1L), 1L),
+      kernel_y = kernel_y, n_permutations = n_permutations, seed = seed,
+      verbose = verbose, ...
+    )
+  } else {
+    .within_cluster_test(
+      y = y, treatment = treatment, covariates = covariates,
+      cluster_id = cluster_id, method = method, kernel_y = kernel_y,
+      n_permutations = n_permutations, seed = seed, verbose = verbose,
+      n_constant = sum(constant), ...
+    )
+  }
+  result$call <- cl
+  result
+}
+
+#' Test of a treatment that varies within clusters
+#'
+#' @inheritParams hierarchical_test
+#' @param n_constant Number of clusters with a single treatment value.
+#' @return The [bd_hsic_test()] result with the element `hierarchical`.
+#' @noRd
+#' @keywords internal
+.within_cluster_test <- function(y, treatment, covariates, cluster_id, method,
+                                 kernel_y, n_permutations, seed, verbose,
+                                 n_constant, ...) {
+  if (method != "bd-hsic") {
+    stop(errorCondition(paste0(
+      "hierarchical_test(): method = \"", method, "\" was withdrawn in kernR ",
+      "0.14.0 for treatment that varies within clusters. It rejected a true ",
+      "null hypothesis far too often when a covariate drove treatment within ",
+      "clusters. Use method = \"bd-hsic\" (the default), which runs ",
+      "bd_hsic_test(cluster_id = )."
+    ), class = "kernR_hierarchical_method_withdrawn"))
+  }
+  # bd_hsic_test() accepts abbreviations of the argument and of its value
+  dots <- list(...)
+  scheme <- dots[!is.na(pmatch(names(dots), "permutation"))]
+  if (length(scheme) == 1L && identical(pmatch(scheme[[1L]], "naive"), 1L)) {
+    stop("permutation = \"naive\" permutes rows across clusters, which a ",
+         "clustered design does not allow. Use \"auto\" or ",
+         "\"within_cluster\".", call. = FALSE)
+  }
+
+  n_clusters <- nlevels(cluster_id)
+  if (n_constant > 0L) {
+    warning(warningCondition(paste0(
+      "hierarchical_test(): treatment has a single value in ", n_constant,
+      " of ", n_clusters, " clusters. They carry no information about ",
+      "the effect, so the result rests on the others. If treatment was ",
+      "assigned to whole clusters, every cluster must hold a single value."
+    ), class = "kernR_constant_treatment_clusters"))
+  }
+
+  result <- bd_hsic_test(
+    x = treatment, y = y, z = covariates, kernel_y = kernel_y,
+    n_permutations = n_permutations, seed = seed, verbose = verbose,
+    cluster_id = cluster_id, ...
+  )
+  result$method <- "Hierarchical bd-HSIC (within clusters)"
+  result$hierarchical <- list(
+    design = "within_cluster",
+    n_clusters = n_clusters,
+    n_constant_clusters = n_constant
+  )
+  result
+}
+
+#' Test of a treatment assigned to whole clusters
+#'
+#' @inheritParams hierarchical_test
+#' @param cluster_level Treatment of each cluster on the 0 to 1 scale.
+#' @return A `"kernel_test_result"` with the element `hierarchical`.
+#' @noRd
+#' @keywords internal
+.whole_cluster_test <- function(y, treatment, cluster_id, cluster_level,
+                                kernel_y, n_permutations, seed, verbose, ...) {
+  n_permutations <- as.integer(n_permutations)
+  if (...length() > 0L) {
+    unused <- methods::allNames(list(...))
+    unused[unused == ""] <- "(unnamed)"
+    stop("Arguments not used when treatment is assigned to whole clusters: ",
+         paste(unused, collapse = ", "), ".", call. = FALSE)
+  }
+  n_clusters <- nlevels(cluster_id)
+  if (n_clusters < 5L) {
+    stop(errorCondition(paste0(
+      "hierarchical_test(): treatment is assigned to whole clusters and there ",
+      "are only ", n_clusters, " of them, with at most ",
+      factorial(n_clusters), " distinct permutations. At least 5 clusters ",
+      "are required."
+    ), class = "kernR_too_few_clusters"))
   }
 
   if (!is.null(seed)) set.seed(seed)
 
   kernel_y <- resolve_bandwidth(kernel_y, y)
-
-  # Sub-tests run in-sample; the top-level permutation calibrates them.
-  # Skipped or failed clusters keep NA and drop out of the average.
-  min_cluster_n <- 30L
-  within_stats <- rep(NA_real_, n_clust)
-  within_n <- integer(n_clust)
-  n_within_failed <- 0L
-  first_within_err <- NULL
-
-  for (j in seq_along(clusters)) {
-    idx <- which(cluster_id == clusters[j])
-    nj <- length(idx)
-    within_n[j] <- nj
-
-    if (nj < min_cluster_n) next  # too small for the within-cluster sub-test
-
-    tryCatch(
-      {
-        if (method == "bd-hsic") {
-          res_j <- bd_hsic_test(
-            x = treatment[idx],
-            y = y[idx, , drop = FALSE],
-            z = covariates[idx, , drop = FALSE],
-            kernel_y = kernel_y,
-            n_permutations = 0L,
-            ...
-          )
-        } else {
-          test_fn <- if (method == "dr-date") dr_date_test else dr_dett_test
-          res_j <- test_fn(
-            y = y[idx, , drop = FALSE],
-            treatment = treatment[idx],
-            covariates = covariates[idx, , drop = FALSE],
-            kernel_y = kernel_y,
-            n_permutations = 0L,
-            cross_fit = FALSE,
-            ...
-          )
-        }
-        within_stats[j] <- res_j$statistic
-      },
-      error = function(e) {
-        n_within_failed <<- n_within_failed + 1L
-        if (is.null(first_within_err)) {
-          first_within_err <<- conditionMessage(e)
-        }
-      }
-    )
-  }
-
-  # Surface skipped / failed within-cluster sub-tests rather than silently
-  # dropping them.
-  n_eligible <- sum(within_n >= min_cluster_n)
-  if (n_eligible == 0L) {
-    warning(sprintf(
-      paste0(
-        "No cluster met the minimum size (%d) for within-cluster %s ",
-        "sub-tests; using the between-cluster component only."
-      ),
-      min_cluster_n, method
-    ), call. = FALSE)
-  } else if (n_within_failed > 0L) {
-    if (n_within_failed >= n_eligible) {
-      stop(sprintf(
-        "All %d eligible clusters failed the within-cluster %s test (first error: %s).",
-        n_eligible, method, first_within_err
-      ), call. = FALSE)
-    }
-    warning(sprintf(
-      paste0(
-        "%d of %d within-cluster %s tests failed and were dropped from ",
-        "the within-cluster average (first error: %s)."
-      ),
-      n_within_failed, n_eligible, method, first_within_err
-    ), call. = FALSE)
-  }
-
-  # Between-cluster statistic: cluster-level mean embeddings
-  Ky_full <- kernel_matrix(y, kernel = kernel_y)
-
-  # Compute cluster-level mean embedding kernel
-  K_between <- matrix(0, n_clust, n_clust)
-  for (j1 in seq_along(clusters)) {
-    idx1 <- which(cluster_id == clusters[j1])
-    for (j2 in j1:n_clust) {
-      idx2 <- which(cluster_id == clusters[j2])
-      K_between[j1, j2] <- mean(Ky_full[idx1, idx2])
+  Ky <- kernel_matrix(y, kernel = kernel_y)
+  rows <- split(seq_len(nrow(y)), cluster_id)
+  K_between <- matrix(0, n_clusters, n_clusters)
+  for (j1 in seq_len(n_clusters)) {
+    for (j2 in j1:n_clusters) {
+      K_between[j1, j2] <- mean(Ky[rows[[j1]], rows[[j2]]])
       K_between[j2, j1] <- K_between[j1, j2]
     }
   }
 
-  # clusters in level order, as in K_between
-  between_dropped <- n_clust < 5L
-  if (between_dropped) {
-    if (n_eligible == 0L) {
-      stop(sprintf(paste0(
-        "With %d clusters the between-cluster part is not used and no ",
-        "cluster met the minimum size (%d) for the within-cluster part: ",
-        "nothing to test."), n_clust, min_cluster_n), call. = FALSE)
-    }
-    warning(warningCondition(sprintf(paste0(
-      "Only %d clusters: the between-cluster part has at most %d distinct ",
-      "permutations and is dropped; the p-value uses the within-cluster ",
-      "part only. It needs at least 5 clusters."), n_clust,
-      factorial(n_clust)), class = "kernR_between_dropped"))
-    between_stat <- NA_real_
-  } else {
-    tbar <- matrix(as.numeric(tapply(as.numeric(treatment), cluster_id, mean)))
-    K_t <- kernel_matrix(tbar,
-      kernel = resolve_bandwidth(kernel_spec(), tbar))
-    between_stat <- hsic_stat_cpp(K_t, K_between)
-  }
+  cluster_treatment <- vapply(rows, function(idx) treatment[idx[1L]],
+                              numeric(1L))
+  # Clusters whose levels differ by floating-point noise share one dose
+  by_level <- order(cluster_level)
+  sorted <- cluster_level[by_level]
+  group <- cumsum(c(TRUE, diff(sorted) >= 1e-8))
+  cluster_treatment[by_level] <-
+    cluster_treatment[by_level][match(group, group)]
+  t_matrix <- matrix(cluster_treatment)
+  K_t <- kernel_matrix(t_matrix,
+    kernel = resolve_bandwidth(kernel_spec(), t_matrix))
+  statistic <- hsic_stat_cpp(K_t, K_between)
 
-  # Within-cluster part: size-weighted average of the cluster statistics
-  valid_within <- !is.na(within_stats)
-  avg_within <- if (sum(valid_within) > 0) {
-    weighted.mean(within_stats[valid_within], within_n[valid_within])
-  } else {
-    0
-  }
-
-  # Within-cluster null: permute treatment within clusters
-  within_null <- numeric(n_permutations)
-  n_perm_failed <- 0L
-  n_draws_failed <- 0L
+  if (verbose) message("Computing ", n_permutations, " permutations...")
+  null_dist <- numeric(n_permutations)
   for (p in seq_len(n_permutations)) {
-    t_perm <- treatment
-    for (j in seq_along(clusters)) {
-      idx <- which(cluster_id == clusters[j])
-      if (length(idx) > 1) {
-        t_perm[idx] <- treatment[idx[sample.int(length(idx))]]
-      }
-    }
-
-    # Recompute within stats
-    perm_within <- rep(NA_real_, n_clust)
-    for (j in seq_along(clusters)) {
-      idx <- which(cluster_id == clusters[j])
-      nj <- length(idx)
-      if (nj < min_cluster_n) next
-
-      tryCatch(
-        {
-          if (method == "bd-hsic") {
-            res_j <- bd_hsic_test(
-              x = t_perm[idx],
-              y = y[idx, , drop = FALSE],
-              z = covariates[idx, , drop = FALSE],
-              kernel_y = kernel_y,
-              n_permutations = 0L,
-              ...
-            )
-          } else {
-            test_fn <- if (method == "dr-date") dr_date_test else dr_dett_test
-            res_j <- test_fn(
-              y = y[idx, , drop = FALSE],
-              treatment = t_perm[idx],
-              covariates = covariates[idx, , drop = FALSE],
-              kernel_y = kernel_y,
-              n_permutations = 0L,
-              cross_fit = FALSE,
-              ...
-            )
-          }
-          perm_within[j] <- res_j$statistic
-        },
-        error = function(e) {
-          perm_within[j] <<- NA_real_
-        }
-      )
-    }
-
-    # A cluster that ran in the observed data but failed here is counted
-    failed_here <- sum(is.na(perm_within) & valid_within)
-    n_perm_failed <- n_perm_failed + failed_here
-    n_draws_failed <- n_draws_failed + (failed_here > 0L)
-
-    within_null[p] <- if (sum(!is.na(perm_within)) > 0) {
-      weighted.mean(perm_within[!is.na(perm_within)],
-        within_n[!is.na(perm_within)])
-    } else {
-      0
-    }
+    pi_p <- sample.int(n_clusters)
+    null_dist[p] <- hsic_stat_cpp(K_t[pi_p, pi_p, drop = FALSE], K_between)
   }
 
-  if (n_perm_failed > 0L) {
-    warning(warningCondition(sprintf(paste0(
-      "%d within-cluster %s sub-tests failed in %d of %d permutation draws ",
-      "(%.1f%%); each failed cluster was left out of that draw's ",
-      "size-weighted average."), n_perm_failed, method, n_draws_failed,
-      n_permutations, 100 * n_draws_failed / n_permutations),
-      class = "kernR_within_failed_permutations"))
-  }
-
-  # Between-cluster null: permute the cluster-mean treatments across
-  # clusters, independently of the within-cluster draws
-  between_null <- rep(NA_real_, n_permutations)
-  if (!between_dropped) {
-    for (p in seq_len(n_permutations)) {
-      pi_p <- sample.int(n_clust)
-      between_null[p] <- hsic_stat_cpp(K_t[pi_p, pi_p, drop = FALSE],
-        K_between)
-    }
-  }
-
-  # Combine: each part centred and scaled by its observed value pooled
-  # with its draws, so that neither part decides through its scale alone
-  w_between <- if (between_dropped) 0 else switch(weight_method,
-    equal = 0.5,
-    icc = {
-      # share of treatment variance between clusters: outcome variance
-      # between clusters is cluster noise, not information on the effect
-      var_between <- var(tapply(treatment, cluster_id, mean))
-      var_total <- var(treatment)
-      max(0, min(1, var_between / (var_total + 1e-10)))
-    },
-    within_only = 0
-  )
-  if (w_between == 0) {
-    combined_stat <- avg_within
-    null_dist <- within_null
-  } else {
-    z_within <- .standardise_part(avg_within, within_null)
-    z_between <- .standardise_part(between_stat, between_null)
-    combined_stat <- (1 - w_between) * z_within$obs +
-      w_between * z_between$obs
-    null_dist <- (1 - w_between) * z_within$draws +
-      w_between * z_between$draws
-  }
-
-  p_value <- .permutation_p_value(null_dist, combined_stat)
+  # Share of cluster permutations that leave K_t unchanged: those that keep
+  # every value and, for a symmetric assignment, those that reflect the values
+  counts <- tabulate(group)
+  values <- as.vector(tapply(sorted, group, mean))
+  symmetric <- identical(counts, rev(counts)) &&
+    isTRUE(all.equal(values + rev(values), rep(1, length(values)),
+                     tolerance = 1e-8))
+  p_same <- exp(sum(lfactorial(counts)) - lfactorial(n_clusters)) *
+    (1 + symmetric)
 
   structure(
     list(
-      statistic = combined_stat,
-      p_value = p_value,
-      method = paste0("Hierarchical-", toupper(sub("-", "", method))),
-      n = n,
+      statistic = statistic,
+      p_value = .permutation_p_value(null_dist, statistic),
+      method = "Hierarchical HSIC (whole clusters)",
+      n = nrow(y),
       n_permutations = n_permutations,
       null_distribution = null_dist,
       ess = NA_real_,
       weights = NULL,
       kernel_x = NULL,
       kernel_y = kernel_y,
-      call = cl,
+      call = NULL,
       hierarchical = list(
-        n_clusters = n_clust,
-        within_stats = within_stats,
-        within_stat = avg_within,
-        within_null = within_null,
-        between_stat = between_stat,
-        between_null = between_null,
-        between_dropped = between_dropped,
-        weight_method = weight_method
+        design = "whole_cluster",
+        n_clusters = n_clusters,
+        cluster_treatment = cluster_treatment,
+        assumption = "no cluster-level confounding; covariates are not used",
+        min_p_value = p_same
       )
     ),
     class = "kernel_test_result"
   )
-}
-
-#' Centre and scale one part of the hierarchical statistic
-#'
-#' Uses the mean and standard deviation of the observed value pooled with
-#' its permutation draws. The map is the same for all values and does not
-#' depend on which one is observed, so the permutation p-value stays valid.
-#' A part with no spread carries no information and maps to 0.
-#'
-#' @param obs Observed value.
-#' @param draws Permutation draws.
-#' @return List with `obs` and `draws` on the standardised scale.
-#' @noRd
-.standardise_part <- function(obs, draws) {
-  pooled <- c(obs, draws)
-  s <- if (length(pooled) > 1L) stats::sd(pooled) else 0
-  if (s == 0) {
-    return(list(obs = 0, draws = rep(0, length(draws))))
-  }
-  m <- mean(pooled)
-  list(obs = (obs - m) / s, draws = (draws - m) / s)
 }

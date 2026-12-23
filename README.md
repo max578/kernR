@@ -18,7 +18,7 @@ kernR implements kernel-based hypothesis tests for causal inference and distribu
 - **MMD two-sample test** — detects any distributional difference, not just mean shifts
 - **Backdoor-adjusted HSIC (bd-HSIC)** — tests causal association after adjusting for confounders via density ratio estimation [(Hu, Sejdinovic & Evans, 2024)](https://jmlr.org/papers/v25/21-1409.html)
 - **Doubly robust distributional tests (DR-DATE, DR-DETT)** — tests for distributional treatment effects with double robustness [(Fawkes, Hu, Evans & Sejdinovic, 2024)](https://openreview.net/pdf?id=5g5zFVj33K)
-- **Hierarchical/nested data** — within-cluster and between-cluster decomposition for clustered data (farms, hospitals, schools)
+- **Hierarchical/nested data** — tests for a treatment effect in clustered data (farms, hospitals, schools), within clusters or across them depending on how treatment was assigned
 - **Formula interface** — `kernel_causal_test(y ~ treatment | confounders, data = df)`
 - **Fast C++ backend** — RcppArmadillo kernel engine with permutation inference
 
@@ -96,7 +96,7 @@ dr_date_test(outcome, treatment, covariates, seed = 1)    # p = 0.002 (sees it)
 | Does X causally affect Y? (with confounders) | Double ML | `bd_hsic_test()` | Non-parametric; no functional form assumptions |
 | Does treatment change the outcome distribution? | `t.test()` / TMLE | `dr_date_test()` | Full distributional comparison; doubly robust |
 | Effect on treated subgroup only? | — | `dr_dett_test()` | One-sided overlap; robust in imperfect settings |
-| Clustered/hierarchical data? | Mixed models | `hierarchical_test()` | Non-parametric + proper permutation within clusters |
+| Does treatment have an effect in clustered data? (plots in farms) | Mixed models | `hierarchical_test()` | Non-parametric; permutes within clusters, or whole clusters if they were treated as a whole |
 
 ## Methodological Foundation
 
@@ -106,7 +106,7 @@ kernR implements methods from two peer-reviewed papers:
 
 2. **Fawkes, J., Hu, R., Evans, R. J., & Sejdinovic, D.** (2024). Doubly robust kernel statistics for testing distributional treatment effects. *Transactions on Machine Learning Research*. [Paper](https://openreview.net/pdf?id=5g5zFVj33K) | [Original code](https://github.com/Jakefawkes/DR_distributional_test)
 
-The hierarchical extension for nested/clustered data is a novel contribution of kernR.
+The tests for clustered data are kernR's extension of these methods.
 
 ## Python Companion
 

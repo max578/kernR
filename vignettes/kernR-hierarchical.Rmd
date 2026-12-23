@@ -7,10 +7,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-<!-- Render time: ~11 s under rmarkdown::render(); macOS aarch64, R 4.5.2,
-     one core. Five hierarchical DR-DATE tests at 99 within-cluster
-     permutations on 600 observations in 20 clusters; the permutation loop
-     dominates. -->
+<!-- Render time: ~5 s under rmarkdown::render(); macOS aarch64, R 4.6.1,
+     one core. Four tests at 199 permutations, three of them on 600
+     observations in 20 clusters. -->
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
@@ -34,52 +33,39 @@ fertiliser trial ran on twenty farms, thirty plots each. The farms differ
 in ways I did not measure and cannot control for, and every test I know
 assumes my plots are independent, which they plainly are not. If I hand
 the whole file to a two-sample test, am I measuring the fertiliser or am
-I measuring the farms?* This vignette answers that on a synthetic
-twenty-farm trial: it shows what the clustered test does with the data,
-how much of the signal is within farms and how much is between them, and
-what the same machinery says when the treatment does nothing at all.
+I measuring the farms?* This vignette works through a synthetic
+twenty-farm trial in which the fertiliser went to single plots, the same
+trial with no fertiliser effect, and a trial in which whole farms were
+fertilised or not.
 
 ## What
 
-`hierarchical_test()` runs any of the package's causal tests on data with
-a known grouping, and does two things a flat test does not. It
-*decomposes* the statistic into a within-cluster part -- the test run
-inside each cluster, averaged with weights proportional to cluster size --
-and a between-cluster part, the HSIC between the cluster-mean treatment
-and the cluster-mean embedding of the outcome. It builds the null of the
-within part by shuffling treatment *within* clusters, so cluster-level
-variation stays in the null instead of being counted as signal, and the
-null of the between part by shuffling the cluster-mean treatments across
-clusters.
+`hierarchical_test()` tests for a treatment effect in grouped data. It
+takes the outcome, the treatment, the covariates and the farm of each
+plot. The test depends on whether treatment varies within farms.
 
-Each part is put on a common scale by centring and scaling it with the
-mean and standard deviation of its permutation draws, and the two are
-combined according to `weight_method`. `"equal"` gives
-the within and between components the same weight; `"icc"` gives the
-between component the share of treatment variance that lies between
-clusters, so it counts when whole farms differ in treatment and little
-when treatment is assigned within farms; `"within_only"`
-discards the between component, which is the conservative choice when
-cluster-level comparisons are not credible. `method` selects the test
-that runs inside the decomposition, here `"dr-date"`, the doubly robust
-distributional treatment-effect test described in *A treatment that
-changes the spread and not the mean*.
+**Treatment varies within farms.** The test compares plots of the same
+farm and adjusts for the plot covariates. Yields are permuted within
+farms, among plots with similar propensity scores (the probability of
+treatment given the covariates). This is `bd_hsic_test()` with
+`cluster_id`.
 
-The result is a `kernel_test_result` with an extra `hierarchical`
-element carrying `within_stats` (one statistic per cluster),
-`within_stat` and `between_stat` (the two parts on their own scales),
-their permutation draws `within_null` and `between_null`, `n_clusters`
-and the `weight_method` used.
+**Treatment assigned to whole farms.** The test compares farms, by
+permuting the treatments across them. It needs at least 5 farms. It
+assumes that nothing about a farm drove both its treatment and its yield,
+as when farms are randomised. It does not use the covariates.
+
+`hierarchical$design` in the result says which test was run:
+`"within_cluster"` or `"whole_cluster"`.
 
 ## Do
 
 ### A synthetic twenty-farm trial
 
-Twenty farms, thirty plots each. Each farm carries its own random effect
-on yield with standard deviation 2, which is twice the residual noise;
-soil covariates drive treatment assignment, so the design is
-observational rather than randomised; and the treatment has a real
-average effect of 0.8 yield units.
+Twenty farms have thirty plots each. The farm effects on yield have a
+standard deviation of 2, twice that of the plot noise. The first soil
+covariate is a confounder: it raises both the chance of treatment and the
+yield. Treatment raises yield by 0.8 units.
 
 ```{r trial-design}
 set.seed(42L)
@@ -95,170 +81,172 @@ yield <- 0.8 * treatment + farm_effect + 0.5 * soil[, 1L] +
 ```
 
 ```{r trial-test}
-fit_icc <- hierarchical_test(
+fit <- hierarchical_test(
   y = yield, treatment = treatment, covariates = soil,
-  cluster_id = farm_id, method = "dr-date",
-  n_permutations = 99L, weight_method = "icc", seed = 1L
+  cluster_id = farm_id, n_permutations = 199L, seed = 1L
 )
-fit_icc
+fit
 ```
 
-### The decomposition
-
-```{r decomposition}
-within_mean <- mean(fit_icc$hierarchical$within_stats, na.rm = TRUE)
-between <- fit_icc$hierarchical$between_stat
-round(c(within_mean = within_mean, between = between,
-        combined = fit_icc$statistic), 4L)
-fit_icc$hierarchical$n_clusters
-```
-
-### The three weighting conventions on the same data
-
-```{r weight-methods}
-fit_equal <- hierarchical_test(
-  y = yield, treatment = treatment, covariates = soil,
-  cluster_id = farm_id, method = "dr-date",
-  n_permutations = 99L, weight_method = "equal", seed = 1L
-)
-fit_within <- hierarchical_test(
-  y = yield, treatment = treatment, covariates = soil,
-  cluster_id = farm_id, method = "dr-date",
-  n_permutations = 99L, weight_method = "within_only", seed = 1L
-)
-```
-
-```{r weight-table, echo = FALSE}
-weight_tab <- data.frame(
-  weight_method = c("equal", "icc", "within_only"),
-  behaviour = c(
-    "within and between weighted alike",
-    "between part weighted by the treatment-variance share",
-    "between component discarded"
-  ),
-  statistic = c(fit_equal$statistic, fit_icc$statistic,
-                fit_within$statistic),
-  p_value = c(fit_equal$p_value, fit_icc$p_value, fit_within$p_value),
-  stringsAsFactors = FALSE
-)
-knitr::kable(
-  weight_tab, digits = c(0L, 0L, 4L, 4L),
-  col.names = c("weight_method", "Behaviour", "Statistic", "p-value"),
-  caption = paste0(
-    "The same trial under the three weighting conventions, each against ",
-    "a ", fit_icc$n_permutations, "-draw within-cluster permutation null."
-  )
-)
+```{r trial-hierarchical}
+str(fit$hierarchical)
 ```
 
 ### The same trial with no treatment effect
 
-The identical farms, plots, soil and treatment assignment, with the
-treatment term removed from the yield.
+These are the same data with the treatment effect taken out of the yield.
 
 ```{r null-trial}
-set.seed(42L)
-yield_null <- farm_effect + 0.5 * soil[, 1L] + rnorm(n_obs)
+yield_null <- yield - 0.8 * treatment
 fit_null <- hierarchical_test(
   y = yield_null, treatment = treatment, covariates = soil,
-  cluster_id = farm_id, method = "dr-date",
-  n_permutations = 99L, weight_method = "icc", seed = 1L
+  cluster_id = farm_id, n_permutations = 199L, seed = 1L
 )
 fit_null$p_value
 ```
 
-### The figure: where the signal sits
+### Farm by farm
 
-```{r fig-decomposition, eval = has_ggplot2, fig.cap = "Per-farm within-cluster DR-DATE statistic for the trial with a real treatment effect (points) and their mean (solid line). The spread across farms is what the within-cluster part averages over, and what a flat test would silently mix with the between-farm contrast."}
-within_df <- data.frame(
-  farm = seq_along(fit_icc$hierarchical$within_stats),
-  statistic = fit_icc$hierarchical$within_stats
+`per_cluster_statistic` holds the statistic computed inside each farm.
+
+```{r fig-farms, eval = has_ggplot2, fig.cap = "Statistic computed inside each farm, for the trial with a treatment effect and for the same trial without one."}
+farm_df <- data.frame(
+  farm = rep(seq_len(n_farms), times = 2L),
+  statistic = c(fit$per_cluster_statistic, fit_null$per_cluster_statistic),
+  trial = rep(c("treatment effect", "no effect"), each = n_farms)
 )
-ggplot2::ggplot(within_df, ggplot2::aes(x = farm, y = statistic)) +
-  ggplot2::geom_point(colour = "#440154", size = 2.5) +
-  ggplot2::geom_hline(
-    yintercept = within_mean, colour = "#21918c", linewidth = 0.9
-  ) +
-  ggplot2::annotate(
-    "text", x = 1, y = within_mean, label = "within-cluster mean",
-    hjust = 0, vjust = -0.7, colour = "#21918c"
+ggplot2::ggplot(
+  farm_df,
+  ggplot2::aes(x = farm, y = statistic, colour = trial, shape = trial)
+) +
+  ggplot2::geom_point(size = 2.5) +
+  ggplot2::scale_colour_manual(
+    values = c("no effect" = "#21918c", "treatment effect" = "#440154")
   ) +
   ggplot2::labs(
-    x = "farm", y = "DR-DATE statistic (unitless)",
-    title = "Within-farm and between-farm contributions"
+    x = "farm", y = "bd-HSIC statistic (unitless)",
+    title = "The statistic inside each farm"
   ) +
-  ggplot2::theme_minimal()
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
 ```
 
-```{r fig-decomposition-skip, eval = !has_ggplot2, echo = FALSE, results = "asis"}
-cat("ggplot2 is not installed on this build, so the decomposition figure",
-    "is skipped.\n")
+```{r fig-farms-skip, eval = !has_ggplot2, echo = FALSE, results = "asis"}
+cat("ggplot2 is not installed on this build, so the per-farm figure is",
+    "skipped.\n")
+```
+
+### Whole farms treated
+
+Now ten of the twenty farms, chosen at random, are treated on every plot,
+with an effect of 3 yield units. The call has the same form.
+
+```{r whole-farms}
+set.seed(43L)
+farm_treated <- sample(rep(0:1, each = n_farms / 2L))
+treatment_farm <- farm_treated[farm_id]
+yield_farm <- yield_null + 3 * treatment_farm
+fit_farm <- hierarchical_test(
+  y = yield_farm, treatment = treatment_farm, covariates = soil,
+  cluster_id = farm_id, n_permutations = 199L, seed = 1L
+)
+fit_farm
+```
+
+### Five farms
+
+This trial has the first five farms only, two treated and three not, with
+an effect of 10 yield units.
+
+```{r five-farms}
+five <- farm_id <= 5L
+treatment_five <- c(1, 0, 1, 0, 0)[farm_id[five]]
+yield_five <- yield_null[five] + 10 * treatment_five
+fit_five <- hierarchical_test(
+  y = yield_five, treatment = treatment_five, covariates = soil[five, ],
+  cluster_id = farm_id[five], n_permutations = 199L, seed = 1L
+)
+fit_five
+```
+
+### Code written for kernR 0.13.0
+
+A call that uses the removed argument `weight_method` stops:
+
+```{r old-call, error = TRUE}
+hierarchical_test(
+  y = yield, treatment = treatment, covariates = soil,
+  cluster_id = farm_id, weight_method = "icc"
+)
 ```
 
 ## Read
 
-On the trial with a real effect, the `"icc"` weighting
-returns a combined statistic of `r signif(fit_icc$statistic, 3)`, on the
-standardised scale, with a p-value of `r round(fit_icc$p_value, 3)`
-against `r fit_icc$n_permutations` permutation draws. The decomposition
-says where that comes from: the mean within-farm DR-DATE statistic is
-`r signif(within_mean, 3)` and the between-farm HSIC is
-`r signif(between, 3)`, across `r fit_icc$hierarchical$n_clusters`
-clusters. The two are on different scales, which is why they are
-standardised before they are combined. The figure shows the within-farm statistics are not
-interchangeable -- they range from
-`r signif(min(within_df$statistic, na.rm = TRUE), 3)` to
-`r signif(max(within_df$statistic, na.rm = TRUE), 3)` -- so the combined
-number is an average over farms that differ in how strongly the treatment
-registers, not a single well-determined quantity.
+**Plots treated within farms.** With a real effect the p-value is
+`r round(fit$p_value, 3)`, the smallest that `r fit$n_permutations`
+permutations can give. With the effect removed it is
+`r round(fit_null$p_value, 3)`, although the farms differ as much as
+before.
 
-The three weighting conventions give statistics of
-`r signif(fit_equal$statistic, 3)` (equal),
-`r signif(fit_icc$statistic, 3)` (treatment-variance share) and
-`r signif(fit_within$statistic, 3)` (within only). They are not the same
-number and are not meant to be: each is a different summary of the same
-decomposition, and the choice belongs to the analyst before the data are
-seen, not after the p-values are read.
+The per-farm statistics range from
+`r formatC(min(fit$per_cluster_statistic), format = "f", digits = 4L)` to
+`r formatC(max(fit$per_cluster_statistic), format = "f", digits = 4L)` in
+the trial with an effect, and reach
+`r formatC(max(fit_null$per_cluster_statistic), format = "f", digits = 4L)`
+without one. They are descriptive and do not test single farms.
 
-With the treatment term removed the same test returns a p-value of
-`r round(fit_null$p_value, 3)`. The farm effects are still there, still
-large relative to the residual noise, and the within-cluster permutation
-scheme keeps them out of the verdict, which is the reason for using it.
+**Whole farms treated.** The p-value is `r round(fit_farm$p_value, 3)`,
+above 0.05 despite an effect of 3 units. The trial has `r fit_farm$n`
+plots, but treatment was assigned to only
+`r fit_farm$hierarchical$n_clusters` farms. Because farms differ this
+much, power comes from adding farms, not plots per farm.
+
+Check the line `Assumes:` against your design. It holds here because the
+treated farms were drawn at random. If the better farms had chosen to
+fertilise, the test could not tell the fertiliser from the farms.
+
+**Five farms.** The p-value is `r round(fit_five$p_value, 2)` despite an
+effect of 10 units. There are only `r choose(5, 2)` ways to choose two
+treated farms out of five. The exact permutation p-value therefore cannot
+be below `r round(fit_five$hierarchical$min_p_value, 2)`, the value
+printed as `Smallest p:`. The reported p-value is estimated from random
+permutations and can fall on either side of the exact one. A trial like
+this is too small for a test at the 5% level, however large the effect,
+and more permutations do not help. With two treatments you need at least
+seven farms: with three treated and four not, the exact p-value can be as
+low as `r round(1 / choose(7, 3), 3)`.
 
 ## Limits
 
-This is a synthetic trial, with balanced clusters of exactly thirty plots
-and a single level of nesting. Real designs are unbalanced and often
-nested more deeply, and `hierarchical_test()` takes one `cluster_id`
-vector, so a plots-in-paddocks-in-farms design has to be collapsed to the
-level the analyst is willing to call exchangeable. The within-cluster
-part weights each cluster by its size, so in an unbalanced design the
-largest farms dominate it, and clusters with fewer than 30 rows are left
-out of it. The combined null is exact when the two parts are independent
-under the null, which holds approximately when farms differ by a shift in
-yield and their within-farm noise is alike. A single null run cannot
-demonstrate a type-I error rate; the null trial above shows one draw, not
-a calibration study, and a claim about false-positive control would need
-a repeated-sampling experiment this vignette does not run. The
-treatment-variance share used by `weight_method = "icc"` is estimated
-from the same data as the statistic, so its weight carries the noise of
-that estimate.
+These are single synthetic data sets with thirty plots on every farm. They
+do not measure the type-I error rate or the power of the tests.
+
+`cluster_id` takes one level of grouping. For plots in paddocks in farms,
+use the paddock if treatment varies within paddocks. If whole paddocks
+were treated, using the paddock ignores which farm it belongs to.
+
+When treatment varies within farms, the test adjusts only for the
+covariates you supply. If the propensity model fits poorly, you get a
+warning and `p_value` is `NA`. Farms in which every plot had the same
+treatment carry no information about the effect, and a warning gives their
+number.
+
+When whole farms are treated, the test adjusts for nothing, even if you
+supply farm-level covariates.
 
 ## What to read next
 
-*Multi-site trials and the permutation null* runs the clustered
-permutation scheme through `bd_hsic_test()` instead, for a continuous
-treatment, and reports the per-cluster breakdown as a diagnostic for
-site-specific effect modification. *A treatment that changes the spread
-and not the mean* is the flat version of the test that runs inside the
-decomposition here. *Getting started with kernR* introduces the kernel
-and permutation machinery all of these share.
+*Multi-site trials and the permutation null* uses `bd_hsic_test()` with
+`cluster_id` for a continuous treatment. *Does the treatment cause the
+outcome, or do they share a cause?* explains the adjustment for
+covariates. *A treatment that changes the spread and not the mean* covers
+the doubly robust tests, for data without groups. *Getting started with
+kernR* introduces kernels and permutation tests.
 
 ## Reproduce
 
-Seed `42` for the synthetic trial and for the null variant; `seed = 1L`
-passed to every test so the propensity fit and the within-cluster
-permutation draws are fixed. Package versions follow.
+Seed `42` generates the trial and seed `43` draws the ten treated farms.
+Every test uses `seed = 1L`.
 
 ```{r session-info}
 sessionInfo()

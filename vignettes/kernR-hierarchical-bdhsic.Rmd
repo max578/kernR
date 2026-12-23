@@ -321,9 +321,9 @@ needs.
 *Does the treatment cause the outcome, or do they share a cause?*
 introduces the backdoor-adjusted test and its density-ratio step, and is
 the place to start if bd-HSIC is new. *When plots sit inside farms*
-applies the same clustering idea to the doubly robust distributional
-tests, with a within-cluster and between-cluster decomposition this
-vignette does not compute. *Choosing a density-ratio backend* covers the
+covers `hierarchical_test()`, which runs the test of this vignette when
+treatment varies within clusters and a test across clusters when whole
+clusters were treated. *Choosing a density-ratio backend* covers the
 adjustment step.
 
 ## References

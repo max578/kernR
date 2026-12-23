@@ -129,7 +129,6 @@ importFrom(stats,
   predict,
   quantile,
   sd,
-  var,
-  weighted.mean
+  var
 )
 useDynLib(kernR, .registration = TRUE)
