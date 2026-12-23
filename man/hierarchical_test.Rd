@@ -38,10 +38,12 @@ treatment is assigned to whole clusters.}
 \item{kernel_y}{Kernel specification for outcomes. Default is RBF with
 median heuristic.}
 
-\item{n_permutations}{Integer. Number of permutations. Default is 500.}
+\item{n_permutations}{Integer. Number of permutations. Default is 500. Not
+used when treatment is assigned to 5 to 7 whole clusters.}
 
 \item{seed}{Integer or \code{NULL}. Passed to \code{\link[=set.seed]{set.seed()}} once, before any
-draw. The RNG kind in use is not changed.}
+draw. The RNG kind in use is not changed. With 5 to 7 whole clusters it
+matters only above 2,500 rows (see the section on whole clusters).}
 
 \item{verbose}{Logical. Print progress. Default is \code{FALSE}.}
 
@@ -69,7 +71,9 @@ value.}
 When treatment is assigned to whole clusters, the object holds
 \code{statistic}, \code{p_value}, \code{method}, \code{n}, \code{n_permutations},
 \code{null_distribution}, \code{kernel_y} and \code{call}. Its \code{ess} is \code{NA}, and
-\code{weights} and \code{kernel_x} are \code{NULL}. \code{hierarchical} holds:
+\code{weights} and \code{kernel_x} are \code{NULL}. With \code{K} clusters, 5 to 7,
+\code{n_permutations} is \code{factorial(K) - 1}, because the observed arrangement
+is counted separately. \code{hierarchical} holds:
 \describe{
 \item{design}{\code{"whole_cluster"}.}
 \item{n_clusters}{Number of clusters.}
@@ -78,9 +82,12 @@ cluster.}
 \item{assumption}{The assumption of the test, as text.}
 \item{min_p_value}{Lower bound for the exact permutation p-value: the
 share of cluster permutations that leave all distances between the
-treatment values of the clusters unchanged. The reported p-value is
-estimated from \code{n_permutations} draws: it can fall below this bound,
-and it is never below \code{1 / (n_permutations + 1)}.}
+treatment values of the clusters unchanged. With 5 to 7 clusters the
+reported p-value is never below it. With 8 or more, the reported
+p-value is estimated from \code{n_permutations} draws: it can fall below
+this bound, and it is never below \code{1 / (n_permutations + 1)}.}
+\item{exact}{\code{TRUE} when every permutation of the clusters was used (5
+to 7 clusters), \code{FALSE} when permutations were drawn.}
 }
 }
 \description{
@@ -111,6 +118,13 @@ The statistic is the HSIC between the treatment values of the clusters and
 the distributions of \code{y} in the clusters, each represented by its kernel
 mean. The p-value comes from permuting the treatment values across clusters.
 
+With 5 to 7 clusters every permutation of the clusters is used and the
+p-value is exact. \code{n_permutations} is not used and the result does not
+depend on \code{seed}, with one exception: with more than 2,500 rows the median
+bandwidth of \code{y} is found from a random subset of the rows, which \code{seed}
+fixes. With 8 or more clusters, \code{n_permutations} permutations are drawn at
+random and the reported p-value estimates the exact one.
+
 The test assumes no cluster-level confounding, as in a cluster-randomised
 design. It does not adjust for any covariate. Clusters are permuted freely,
 so pairing or stratification of the clusters is not used.
@@ -120,10 +134,8 @@ of class \code{kernR_too_few_clusters}. With few clusters and a two-valued
 treatment the p-value cannot become small. The exact permutation p-value is
 at least the share of cluster permutations that leave the assignment
 unchanged or, when both treatment values are equally frequent, swap them.
-For 5 clusters, 2 treated and 3 not, this share is 0.1. The smallest
-attainable p-value is then 0.1, apart from the random error of the draws,
-and more permutations do not lower it. The result prints this bound as
-\verb{Smallest p}.
+For 5 clusters, 2 treated and 3 not, this share is 0.1, and the p-value
+cannot be lower. The result prints this bound as \verb{Smallest p}.
 }
 
 \examples{

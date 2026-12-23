@@ -85,39 +85,185 @@ test_that("the statistic holds for a two-column outcome", {
                tolerance = 1e-10)
 })
 
-test_that("null draws come from the full enumeration of cluster permutations", {
-  n_perm <- 99L
-  perms <- all_permutations(5L)
-  expect_identical(nrow(unique(perms)), 120L)
-  # The two-valued treatment has only 10 distinct assignments, so many draws
-  # tie with the statistic.
-  for (dose in list(c(0.3, -1.2, 2.5, 0.9, -0.4), c(0, 1, 1, 0, 1))) {
-    d <- make_whole_data(103L, dose)
-    r <- run_whole(d, n_permutations = n_perm, seed = 3L)
-    g <- between_by_hand(d)
-    enum <- apply(perms, 1L, function(pp) hsic_by_hand(g$Kt[pp, pp], g$Kb))
+test_that("5 to 7 clusters give the p-value of the full enumeration", {
+  cases <- list(
+    list(dose = c(0, 1, 1, 0, 1), unequal = c(20L, 35L, 7L, 1L, 12L)),
+    list(dose = c(0.3, -1.2, 2.5, 0.9, -0.4),
+         unequal = c(20L, 35L, 7L, 1L, 12L)),
+    list(dose = c(0, 1, 1, 0, 1, 0), unequal = c(20L, 35L, 7L, 1L, 12L, 28L)),
+    list(dose = c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6),
+         unequal = c(20L, 35L, 7L, 1L, 12L, 28L)),
+    list(dose = c(0, 1, 1, 0, 1, 0, 0),
+         unequal = c(20L, 35L, 7L, 1L, 12L, 28L, 16L)),
+    list(dose = c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6, 3.1),
+         unequal = c(20L, 35L, 7L, 1L, 12L, 28L, 16L))
+  )
+  for (case in cases) {
+    K <- length(case$dose)
+    perms <- all_permutations(K)
+    expect_identical(nrow(unique(perms)), as.integer(factorial(K)))
+    identity_row <- apply(perms, 1L, function(pp) all(pp == seq_len(K)))
+    for (sizes in list(20L, case$unequal)) {
+      d <- make_whole_data(103L, case$dose, sizes)
+      r <- run_whole(d)
+      g <- between_by_hand(d)
+      enum <- apply(perms, 1L, function(pp) hsic_by_hand(g$Kt[pp, pp], g$Kb))
+      observed <- enum[identity_row]
+      info <- paste("doses", toString(case$dose), "sizes", toString(sizes))
 
-    expect_length(r$null_distribution, n_perm)
-    gap <- vapply(r$null_distribution, function(v) min(abs(enum - v)),
-                  numeric(1))
-    expect_lt(max(gap), 1e-10)
-    expect_gt(length(unique(round(r$null_distribution, 10))), 5L)
+      # Statistics equal up to rounding are ties and count
+      reached <- enum >= observed * (1 - sqrt(.Machine$double.eps))
+      expect_equal(r$p_value, mean(reached), tolerance = 1e-12, info = info)
 
-    draws <- c(r$statistic, r$null_distribution)
-    expect_equal(r$p_value, mean(draws >= r$statistic - 1e-10))
+      expect_length(r$null_distribution, factorial(K) - 1)
+      expect_equal(sort(r$null_distribution), sort(enum[!identity_row]),
+                   tolerance = 1e-10, info = info)
+      expect_identical(r$n_permutations, as.integer(factorial(K)) - 1L)
+      expect_true(r$hierarchical$exact)
+    }
   }
 })
 
-test_that("the draws are sample.int(K) after one set.seed(seed)", {
-  d <- make_whole_data(104L, c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6))
-  g <- between_by_hand(d)
-  r <- run_whole(d, n_permutations = 29L, seed = 8L)
-  set.seed(8L)
-  by_hand <- replicate(29L, {
-    pp <- sample.int(6L)
-    hsic_by_hand(g$Kt[pp, pp], g$Kb)
-  })
-  expect_equal(r$null_distribution, by_hand, tolerance = 1e-10)
+test_that("n_permutations and seed do not matter for 5 to 7 clusters", {
+  for (dose in list(c(0, 1, 1, 0, 1), c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6),
+                    c(0, 1, 1, 0, 1, 0, 0))) {
+    d <- make_whole_data(114L, dose)
+    r <- run_whole(d, n_permutations = 19L, seed = 1L)
+    expect_same <- function(...) {
+      other <- run_whole(d, ...)
+      for (field in c("statistic", "p_value", "null_distribution",
+                      "n_permutations", "hierarchical")) {
+        expect_identical(other[[field]], r[[field]], info = field)
+      }
+    }
+    expect_same(n_permutations = 19L, seed = 2L)
+    expect_same(n_permutations = 19L, seed = NULL)
+    expect_same(n_permutations = 199L, seed = 1L)
+    expect_same(n_permutations = 0, seed = 1L)
+    expect_same(n_permutations = 2.5, seed = 1L)
+    expect_same(n_permutations = NULL, seed = 1L)
+  }
+})
+
+test_that("5 to 7 clusters without a seed leave the random stream alone", {
+  for (K in 5:7) {
+    d <- make_whole_data(115L, seq_len(K)^2)
+    set.seed(9L)
+    before <- get(".Random.seed", envir = globalenv())
+    run_whole(d, seed = NULL)
+    expect_identical(get(".Random.seed", envir = globalenv()), before)
+  }
+})
+
+test_that("above 2,500 rows the same seed gives the same exact test", {
+  # The median bandwidth of y then comes from a random subset of the rows
+  d <- make_whole_data(116L, c(0.3, -1.2, 2.5, 0.9, -0.4), sizes = 520L)
+  r <- run_whole(d, seed = 5L)
+  other <- run_whole(d, seed = 6L)
+  again <- run_whole(d, seed = 5L)
+  for (field in c("statistic", "p_value", "null_distribution")) {
+    expect_identical(again[[field]], r[[field]], info = field)
+  }
+  expect_false(identical(other$statistic, r$statistic))
+  expect_length(r$null_distribution, 119L)
+  expect_true(r$hierarchical$exact)
+})
+
+test_that("the p-value is never below min_p_value for 5 to 7 clusters", {
+  for (dose in list(c(0, 1, 1, 0, 1), c(0, 1, 1, 0, 1, 0),
+                    c(0, 1, 1, 0, 1, 0, 0), c(1, 2, 3, 4, 5))) {
+    for (beta in c(0, 4)) {
+      for (seed in 1:5) {
+        r <- run_whole(make_whole_data(seed, dose, beta = beta),
+                       n_permutations = 199L)
+        expect_gte(r$p_value, r$hierarchical$min_p_value - 1e-12)
+      }
+    }
+  }
+})
+
+test_that("a large effect gives the smallest p-value of the design", {
+  cases <- list(
+    list(dose = c(0, 1, 1, 0, 1), smallest = 1 / 10),
+    list(dose = c(0, 1, 1, 0, 1, 0), smallest = 1 / 10),
+    list(dose = c(0, 1, 1, 0, 1, 0, 0), smallest = 1 / 35)
+  )
+  for (case in cases) {
+    r <- run_whole(make_whole_data(117L, case$dose, beta = 20))
+    expect_equal(r$p_value, case$smallest, tolerance = 1e-12)
+    expect_equal(r$hierarchical$min_p_value, case$smallest, tolerance = 1e-12)
+  }
+})
+
+test_that("clusters with the same outcome values give a p-value of 1", {
+  # One event among the 7 rows of every cluster
+  for (dose in list(c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6, 3.1),
+                    c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6, 3.1, -2.2))) {
+    K <- length(dose)
+    n_null <- if (K == 7L) 5039L else 19L
+    d <- list(y = rep(c(1, 0, 0, 0, 0, 0, 0), K),
+              treatment = rep(dose, each = 7L),
+              covariates = matrix(0, 7L * K, 1L),
+              cluster_id = rep(seq_len(K), each = 7L))
+    Kb <- between_by_hand(d)$Kb
+    expect_equal(Kb, matrix(Kb[1L, 1L], K, K), tolerance = 1e-14)
+
+    same <- run_whole(d)
+    d$y <- rep(3, 7L * K)
+    constant <- run_whole(d)
+    for (r in list(same, constant)) {
+      expect_identical(r$statistic, 0)
+      expect_identical(r$null_distribution, numeric(n_null))
+      expect_identical(r$p_value, 1)
+    }
+  }
+})
+
+test_that("doses on a large offset give the test of the doses without it", {
+  dose <- c(2, 0, 5, 3, 1, 4)
+  d <- make_whole_data(118L, dose, beta = 4)
+  r <- run_whole(d)
+  # Time stamps in seconds, one minute apart
+  d$treatment <- 1.78e9 + 60 * d$treatment
+  stamped <- run_whole(d)
+  expect_equal(stamped$statistic, r$statistic, tolerance = 1e-10)
+  expect_equal(stamped$p_value, r$p_value, tolerance = 1e-12)
+  expect_gte(stamped$p_value, stamped$hierarchical$min_p_value - 1e-12)
+  # The observed order of the doses and its mirror image
+  expect_equal(stamped$p_value, 2 / 720, tolerance = 1e-12)
+  expect_identical(stamped$hierarchical$cluster_treatment,
+                   stats::setNames(1.78e9 + 60 * dose, 1:6))
+
+  dose <- c(3, 1, 6, 4, 7, 2, 5)
+  d <- make_whole_data(119L, dose, beta = 4)
+  d$treatment <- 1e6 + d$treatment / 3
+  r <- run_whole(d)
+  expect_equal(r$hierarchical$min_p_value, 2 / 5040, tolerance = 1e-12)
+  expect_equal(r$p_value, 2 / 5040, tolerance = 1e-12)
+})
+
+test_that("8 clusters draw sample.int(K) after one set.seed(seed)", {
+  # The two-valued treatment has only 70 distinct assignments, so draws tie
+  # with the statistic.
+  for (dose in list(c(0, 1, 1, 0, 1, 0, 0, 1),
+                    c(0.3, -1.2, 2.5, 0.9, -0.4, 1.6, 3.1, -2.2))) {
+    d <- make_whole_data(104L, dose)
+    g <- between_by_hand(d)
+    r <- run_whole(d, n_permutations = 99L, seed = 8L)
+    set.seed(8L)
+    by_hand <- replicate(99L, {
+      pp <- sample.int(8L)
+      hsic_by_hand(g$Kt[pp, pp], g$Kb)
+    })
+    expect_equal(r$null_distribution, by_hand, tolerance = 1e-10)
+    draws <- c(hsic_by_hand(g$Kt, g$Kb), by_hand)
+    expect_equal(r$p_value, mean(draws >= draws[[1L]] - 1e-10))
+    expect_identical(r$n_permutations, 99L)
+    expect_false(r$hierarchical$exact)
+
+    other <- run_whole(d, n_permutations = 99L, seed = 9L)
+    expect_false(identical(other$null_distribution, r$null_distribution))
+  }
 })
 
 test_that("a between-cluster effect moves the p-value", {
@@ -234,9 +380,14 @@ test_that("min_p_value does not depend on the number of draws", {
   }
 })
 
-test_that("a fractional n_permutations is truncated", {
-  d <- make_whole_data(112L, c(0, 1, 1, 0, 1, 0))
+test_that("a fractional n_permutations is truncated from 8 clusters on", {
+  d <- make_whole_data(112L, c(0, 1, 1, 0, 1, 0, 0, 1))
   r <- run_whole(d, n_permutations = 19.7)
   expect_identical(r$n_permutations, 19L)
   expect_length(r$null_distribution, 19L)
+
+  d <- make_whole_data(112L, c(0, 1, 1, 0, 1, 0))
+  r <- run_whole(d, n_permutations = 19.7)
+  expect_identical(r$n_permutations, 719L)
+  expect_length(r$null_distribution, 719L)
 })

@@ -14,6 +14,8 @@
     - Treatment assigned to whole clusters: a permutation test across clusters.
       It needs at least 5 clusters, assumes no cluster-level confounding and
       does not use the covariates.
+    - With 5 to 7 whole clusters, every permutation of the clusters is used. The
+      p-value is exact and `n_permutations` has no effect.
     - `weight_method` is removed and stops with an error. Drop it from the call.
     - `within_stats`, `within_stat`, `within_null`, `between_stat`,
       `between_null`, `between_dropped` and `weight_method` are removed from the

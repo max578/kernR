@@ -170,7 +170,9 @@ test_that("treatment constant in every cluster gives the whole-cluster test", {
   expect_identical(r$method, "Hierarchical HSIC (whole clusters)")
   expect_identical(r$call[[1L]], quote(hierarchical_test))
   expect_equal(r$n, 150)
-  expect_equal(r$n_permutations, 19)
+  # All 6! arrangements but the observed one
+  expect_equal(r$n_permutations, 719)
+  expect_length(r$null_distribution, 719L)
   expect_identical(r$ess, NA_real_)
   expect_null(r$weights)
   expect_null(r$kernel_x)
@@ -178,13 +180,14 @@ test_that("treatment constant in every cluster gives the whole-cluster test", {
 
   h <- r$hierarchical
   expect_setequal(names(h), c("design", "n_clusters", "cluster_treatment",
-                              "assumption", "min_p_value"))
+                              "assumption", "min_p_value", "exact"))
   expect_identical(h$design, "whole_cluster")
   expect_equal(h$n_clusters, 6)
   expect_equal(h$cluster_treatment,
                c(a = 0, b = 0, c = 0, d = 1, e = 1, f = 1))
   expect_identical(h$assumption,
                    "no cluster-level confounding; covariates are not used")
+  expect_true(h$exact)
 })
 
 test_that("fewer than 5 whole clusters stop and 5 run", {
@@ -309,9 +312,16 @@ test_that("the same seed gives the same result and keeps the RNG kind", {
     r <- run_h(d, seed = 5L)
     expect_identical(RNGkind(), kind)
     expect_same_test(run_h(d, seed = 5L), r)
-    other <- run_h(d, seed = 6L)
-    expect_false(identical(other$null_distribution, r$null_distribution))
   }
+})
+
+test_that("another seed changes the within-cluster test only", {
+  d <- designs$within_cluster
+  expect_false(identical(run_h(d, seed = 6L)$null_distribution,
+                         run_h(d, seed = 5L)$null_distribution))
+  # All permutations of the 6 clusters are used
+  d <- designs$whole_cluster
+  expect_same_test(run_h(d, seed = 6L), run_h(d, seed = 5L))
 })
 
 test_that("the type of cluster_id does not change the result", {
@@ -344,6 +354,15 @@ test_that("nothing is printed or messaged by default", {
   for (d in designs) expect_silent(run_h(d))
 })
 
+test_that("verbose says when all permutations are used", {
+  said <- function(K) {
+    capture_messages(run_h(make_whole(K = K, m = 10L), verbose = TRUE))
+  }
+  expect_match(said(7L), "all permutations", all = FALSE)
+  expect_no_match(said(8L), "all permutations")
+  expect_match(said(8L), "\\b19 permutations", all = FALSE)
+})
+
 test_that("print and summary show the design and its assumption", {
   extra <- "Clusters:|Assumes:|Smallest p:"
   within <- run_h(designs$within_cluster)
@@ -356,8 +375,8 @@ test_that("print and summary show the design and its assumption", {
   expect_length(grep(extra, shown), 1L)
 
   shown <- utils::capture.output(print(whole))
-  expect_match(shown,
-               "^Clusters: +6 \\(treatment assigned to whole clusters\\)",
+  expect_match(shown, paste0("^Clusters: +6 \\(treatment assigned to whole ",
+                             "clusters, all permutations used\\)"),
                all = FALSE)
   expect_match(
     shown,
@@ -390,6 +409,30 @@ test_that("print and summary show the design and its assumption", {
     expect_no_match(grep("Smallest p:", shown, value = TRUE), "0.0000",
                     fixed = TRUE)
   }
+})
+
+test_that("print and summary say when all permutations are used", {
+  line <- "^Clusters: +%d \\(treatment assigned to whole clusters%s\\)"
+  for (show in list(print, summary)) {
+    shown <- utils::capture.output(show(run_h(make_whole(K = 5L))))
+    expect_match(shown, sprintf(line, 5L, ", all permutations used"),
+                 all = FALSE)
+    shown <- utils::capture.output(show(run_h(make_whole(K = 8L))))
+    expect_match(shown, sprintf(line, 8L, ""), all = FALSE)
+  }
+})
+
+test_that("a whole-cluster result without the field exact prints", {
+  r <- run_h(designs$whole_cluster)
+  used <- "all permutations used"
+  expect_match(utils::capture.output(print(r)), used, all = FALSE)
+
+  r$hierarchical$exact <- NULL
+  shown <- utils::capture.output(print(r))
+  expect_match(shown,
+               "^Clusters: +6 \\(treatment assigned to whole clusters\\)",
+               all = FALSE)
+  expect_no_match(shown, used)
 })
 
 test_that("weight_method and the fields of the combined test are absent", {

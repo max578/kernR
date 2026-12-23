@@ -8,8 +8,8 @@ vignette: >
 ---
 
 <!-- Render time: ~5 s under rmarkdown::render(); macOS aarch64, R 4.6.1,
-     one core. Four tests at 199 permutations, three of them on 600
-     observations in 20 clusters. -->
+     one core. Three tests at 199 permutations on 600 observations in 20
+     clusters, and one at all 119 permutations of 5 clusters. -->
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
@@ -156,7 +156,8 @@ fit_farm
 ### Five farms
 
 This trial has the first five farms only, two treated and three not, with
-an effect of 10 yield units.
+an effect of 10 yield units. With 5 to 7 farms the test uses every
+permutation of the farms, so the call needs no `n_permutations` or `seed`.
 
 ```{r five-farms}
 five <- farm_id <= 5L
@@ -164,7 +165,7 @@ treatment_five <- c(1, 0, 1, 0, 0)[farm_id[five]]
 yield_five <- yield_null[five] + 10 * treatment_five
 fit_five <- hierarchical_test(
   y = yield_five, treatment = treatment_five, covariates = soil[five, ],
-  cluster_id = farm_id[five], n_permutations = 199L, seed = 1L
+  cluster_id = farm_id[five]
 )
 fit_five
 ```
@@ -207,12 +208,10 @@ fertilise, the test could not tell the fertiliser from the farms.
 
 **Five farms.** The p-value is `r round(fit_five$p_value, 2)` despite an
 effect of 10 units. There are only `r choose(5, 2)` ways to choose two
-treated farms out of five. The exact permutation p-value therefore cannot
-be below `r round(fit_five$hierarchical$min_p_value, 2)`, the value
-printed as `Smallest p:`. The reported p-value is estimated from random
-permutations and can fall on either side of the exact one. A trial like
-this is too small for a test at the 5% level, however large the effect,
-and more permutations do not help. With two treatments you need at least
+treated farms out of five. The p-value therefore cannot be below
+`r round(fit_five$hierarchical$min_p_value, 2)`, the value printed as
+`Smallest p:`. A trial like this is too small for a test at the 5% level,
+however large the effect. With two treatments you need at least
 seven farms: with three treated and four not, the exact p-value can be as
 low as `r round(1 / choose(7, 3), 3)`.
 
@@ -246,7 +245,8 @@ kernR* introduces kernels and permutation tests.
 ## Reproduce
 
 Seed `42` generates the trial and seed `43` draws the ten treated farms.
-Every test uses `seed = 1L`.
+The tests on twenty farms use `seed = 1L`. The test on five farms uses no
+random numbers.
 
 ```{r session-info}
 sessionInfo()

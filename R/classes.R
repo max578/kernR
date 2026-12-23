@@ -90,7 +90,9 @@ summary.kernel_test_result <- function(object, ...) {
   if (is.null(h)) return(NULL)
   whole <- h$design == "whole_cluster"
   cat(formatC("Clusters:", width = -width), h$n_clusters,
-      if (whole) {
+      if (whole && isTRUE(h$exact)) {
+        "(treatment assigned to whole clusters, all permutations used)"
+      } else if (whole) {
         "(treatment assigned to whole clusters)"
       } else {
         "(treatment varies within clusters)"

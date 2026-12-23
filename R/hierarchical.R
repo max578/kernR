@@ -21,9 +21,11 @@
 #'   treatment is assigned to whole clusters.
 #' @param kernel_y Kernel specification for outcomes. Default is RBF with
 #'   median heuristic.
-#' @param n_permutations Integer. Number of permutations. Default is 500.
+#' @param n_permutations Integer. Number of permutations. Default is 500. Not
+#'   used when treatment is assigned to 5 to 7 whole clusters.
 #' @param seed Integer or `NULL`. Passed to [set.seed()] once, before any
-#'   draw. The RNG kind in use is not changed.
+#'   draw. The RNG kind in use is not changed. With 5 to 7 whole clusters it
+#'   matters only above 2,500 rows (see the section on whole clusters).
 #' @param verbose Logical. Print progress. Default is `FALSE`.
 #' @param ... Further arguments of [bd_hsic_test()], for example
 #'   `density_ratio`, when treatment varies within clusters.
@@ -49,6 +51,13 @@
 #' the distributions of `y` in the clusters, each represented by its kernel
 #' mean. The p-value comes from permuting the treatment values across clusters.
 #'
+#' With 5 to 7 clusters every permutation of the clusters is used and the
+#' p-value is exact. `n_permutations` is not used and the result does not
+#' depend on `seed`, with one exception: with more than 2,500 rows the median
+#' bandwidth of `y` is found from a random subset of the rows, which `seed`
+#' fixes. With 8 or more clusters, `n_permutations` permutations are drawn at
+#' random and the reported p-value estimates the exact one.
+#'
 #' The test assumes no cluster-level confounding, as in a cluster-randomised
 #' design. It does not adjust for any covariate. Clusters are permuted freely,
 #' so pairing or stratification of the clusters is not used.
@@ -58,10 +67,8 @@
 #' treatment the p-value cannot become small. The exact permutation p-value is
 #' at least the share of cluster permutations that leave the assignment
 #' unchanged or, when both treatment values are equally frequent, swap them.
-#' For 5 clusters, 2 treated and 3 not, this share is 0.1. The smallest
-#' attainable p-value is then 0.1, apart from the random error of the draws,
-#' and more permutations do not lower it. The result prints this bound as
-#' `Smallest p`.
+#' For 5 clusters, 2 treated and 3 not, this share is 0.1, and the p-value
+#' cannot be lower. The result prints this bound as `Smallest p`.
 #'
 #' @return An object of class `"kernel_test_result"` with an additional list
 #'   `hierarchical`.
@@ -79,7 +86,9 @@
 #'   When treatment is assigned to whole clusters, the object holds
 #'   `statistic`, `p_value`, `method`, `n`, `n_permutations`,
 #'   `null_distribution`, `kernel_y` and `call`. Its `ess` is `NA`, and
-#'   `weights` and `kernel_x` are `NULL`. `hierarchical` holds:
+#'   `weights` and `kernel_x` are `NULL`. With `K` clusters, 5 to 7,
+#'   `n_permutations` is `factorial(K) - 1`, because the observed arrangement
+#'   is counted separately. `hierarchical` holds:
 #'   \describe{
 #'     \item{design}{`"whole_cluster"`.}
 #'     \item{n_clusters}{Number of clusters.}
@@ -88,9 +97,12 @@
 #'     \item{assumption}{The assumption of the test, as text.}
 #'     \item{min_p_value}{Lower bound for the exact permutation p-value: the
 #'       share of cluster permutations that leave all distances between the
-#'       treatment values of the clusters unchanged. The reported p-value is
-#'       estimated from `n_permutations` draws: it can fall below this bound,
-#'       and it is never below `1 / (n_permutations + 1)`.}
+#'       treatment values of the clusters unchanged. With 5 to 7 clusters the
+#'       reported p-value is never below it. With 8 or more, the reported
+#'       p-value is estimated from `n_permutations` draws: it can fall below
+#'       this bound, and it is never below `1 / (n_permutations + 1)`.}
+#'     \item{exact}{`TRUE` when every permutation of the clusters was used (5
+#'       to 7 clusters), `FALSE` when permutations were drawn.}
 #'   }
 #'
 #' @references
@@ -258,7 +270,6 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
 #' @keywords internal
 .whole_cluster_test <- function(y, treatment, cluster_id, cluster_level,
                                 kernel_y, n_permutations, seed, verbose, ...) {
-  n_permutations <- as.integer(n_permutations)
   if (...length() > 0L) {
     unused <- methods::allNames(list(...))
     unused[unused == ""] <- "(unnamed)"
@@ -275,6 +286,13 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
     ), class = "kernR_too_few_clusters"))
   }
 
+  exact <- n_clusters <= 7L
+  if (exact) {
+    n_permutations <- as.integer(factorial(n_clusters)) - 1L
+  } else {
+    n_permutations <- as.integer(n_permutations)
+  }
+
   if (!is.null(seed)) set.seed(seed)
 
   kernel_y <- resolve_bandwidth(kernel_y, y)
@@ -287,6 +305,8 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
       K_between[j2, j1] <- K_between[j1, j2]
     }
   }
+  # Equal entries make every statistic 0; rounding noise would break the ties
+  if (diff(range(K_between)) <= 1e-12 * max(abs(K_between))) K_between[] <- 0
 
   cluster_treatment <- vapply(rows, function(idx) treatment[idx[1L]],
                               numeric(1L))
@@ -294,17 +314,25 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
   by_level <- order(cluster_level)
   sorted <- cluster_level[by_level]
   group <- cumsum(c(TRUE, diff(sorted) >= 1e-8))
-  cluster_treatment[by_level] <-
-    cluster_treatment[by_level][match(group, group)]
-  t_matrix <- matrix(cluster_treatment)
+  first <- match(group, group)
+  cluster_treatment[by_level] <- cluster_treatment[by_level][first]
+  # A large offset in the raw doses would cost the kernel digits
+  t_matrix <- matrix(0, n_clusters, 1L)
+  t_matrix[by_level, 1L] <- sorted[first]
   K_t <- kernel_matrix(t_matrix,
     kernel = resolve_bandwidth(kernel_spec(), t_matrix))
   statistic <- hsic_stat_cpp(K_t, K_between)
 
-  if (verbose) message("Computing ", n_permutations, " permutations...")
+  if (exact) {
+    if (verbose) message("Using all permutations of the clusters...")
+    # The first row is the observed arrangement
+    all_perms <- .all_permutations(n_clusters)[-1L, , drop = FALSE]
+  } else if (verbose) {
+    message("Computing ", n_permutations, " permutations...")
+  }
   null_dist <- numeric(n_permutations)
   for (p in seq_len(n_permutations)) {
-    pi_p <- sample.int(n_clusters)
+    pi_p <- if (exact) all_perms[p, ] else sample.int(n_clusters)
     null_dist[p] <- hsic_stat_cpp(K_t[pi_p, pi_p, drop = FALSE], K_between)
   }
 
@@ -336,9 +364,24 @@ hierarchical_test <- function(y, treatment, covariates, cluster_id,
         n_clusters = n_clusters,
         cluster_treatment = cluster_treatment,
         assumption = "no cluster-level confounding; covariates are not used",
-        min_p_value = p_same
+        min_p_value = p_same,
+        exact = exact
       )
     ),
     class = "kernel_test_result"
   )
+}
+
+#' All permutations of `1:k`
+#'
+#' @param k Integer, at most 7.
+#' @return Integer matrix with one permutation per row, the identity first.
+#' @noRd
+#' @keywords internal
+.all_permutations <- function(k) {
+  if (k == 1L) return(matrix(1L))
+  shorter <- .all_permutations(k - 1L)
+  do.call(rbind, lapply(seq_len(k), function(first) {
+    unname(cbind(first, shorter + (shorter >= first)))
+  }))
 }
