@@ -15,6 +15,7 @@ coverage_test(x, ...)
   levels = c(0.5, 0.8, 0.9),
   n_bins = 10L,
   alpha = 0.05,
+  seed = NULL,
   ...
 )
 
@@ -26,7 +27,8 @@ coverage_test(x, ...)
 \item{x}{Numeric matrix \verb{n_draws x d} of predictive draws, a
 \code{pesto_ensemble} (see \code{\link[=pesto_ensemble]{pesto_ensemble()}}), or a \code{pesto_ensemble_manifest}.}
 
-\item{...}{Additional arguments passed between methods (currently unused).}
+\item{...}{For the \code{pesto_ensemble} and \code{pesto_ensemble_manifest} methods,
+arguments passed on to the default method, such as \code{seed}.}
 
 \item{observed}{Numeric matrix \verb{n_obs x d} of held-out observations. When \code{x}
 is a \code{pesto_ensemble} carrying an \code{observed} slot, may be \code{NULL}.}
@@ -39,6 +41,9 @@ uniformity test. Default \code{10}.}
 
 \item{alpha}{Numeric in \verb{(0, 1)}. Significance level for the calibration
 verdict. Default \code{0.05}.}
+
+\item{seed}{Integer or \code{NULL}. Random seed for breaking ties between
+observations and draws.}
 
 \item{outputs}{Optional character vector of manifest output columns to test
 (the \code{real_name} column is always excluded). Defaults to all numeric output
@@ -98,6 +103,13 @@ dependence between outputs estimated from the ensemble. In simulation a
 perfect forecast was rejected in 3.2\% to 6.4\% of 1000 data sets at the 5\%
 level, with 200 or 2000 draws, 30 to 500 observations and 1 to 5 outputs.
 The observations must be independent of each other.
+
+\strong{Tied values.} Counts and other discrete outputs give observations that
+equal some of the draws. In each output where that happens, ties are broken
+at random by one rule for draws and observations alike, which leaves the
+order of different values unchanged. All results then depend on the random
+numbers used, so set \code{seed} to reproduce them. Outputs without such ties use
+no random numbers.
 }
 \examples{
 set.seed(1)

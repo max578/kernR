@@ -44,6 +44,13 @@
 #' level, with 200 or 2000 draws, 30 to 500 observations and 1 to 5 outputs.
 #' The observations must be independent of each other.
 #'
+#' **Tied values.** Counts and other discrete outputs give observations that
+#' equal some of the draws. In each output where that happens, ties are broken
+#' at random by one rule for draws and observations alike, which leaves the
+#' order of different values unchanged. All results then depend on the random
+#' numbers used, so set `seed` to reproduce them. Outputs without such ties use
+#' no random numbers.
+#'
 #' @param x Numeric matrix `n_draws x d` of predictive draws, a
 #'   `pesto_ensemble` (see [pesto_ensemble()]), or a `pesto_ensemble_manifest`.
 #' @param observed Numeric matrix `n_obs x d` of held-out observations. When `x`
@@ -54,7 +61,10 @@
 #'   uniformity test. Default `10`.
 #' @param alpha Numeric in `(0, 1)`. Significance level for the calibration
 #'   verdict. Default `0.05`.
-#' @param ... Additional arguments passed between methods (currently unused).
+#' @param seed Integer or `NULL`. Random seed for breaking ties between
+#'   observations and draws.
+#' @param ... For the `pesto_ensemble` and `pesto_ensemble_manifest` methods,
+#'   arguments passed on to the default method, such as `seed`.
 #'
 #' @returns An object of class `"coverage_test"` with components:
 #'   \describe{
@@ -110,6 +120,7 @@ coverage_test.default <- function(x, observed,
                                   levels = c(0.5, 0.8, 0.9),
                                   n_bins = 10L,
                                   alpha = 0.05,
+                                  seed = NULL,
                                   ...) {
   cl <- match.call()
   ensemble <- as.matrix(x)
@@ -123,7 +134,12 @@ coverage_test.default <- function(x, observed,
   n_obs   <- nrow(observed)
   d       <- ncol(ensemble)
 
-  # Probability integral transform (mid-rank, tie-safe) ------------------
+  if (!is.null(seed)) set.seed(seed)
+  untied <- .break_ties(ensemble, observed)
+  ensemble <- untied$ensemble
+  observed <- untied$observed
+
+  # Probability integral transform ---------------------------------------
   pit <- .ensemble_pit(ensemble, observed)
 
   # Coverage at each nominal central-interval level ----------------------
@@ -256,6 +272,30 @@ print.coverage_test <- function(x, ...) {
 }
 
 # Internal helpers -----------------------------------------------------------
+
+#' Break ties between observations and draws at random
+#'
+#' In a column where some observation equals a draw, each value becomes its
+#' place among the distinct values plus a uniform number. Draws and observations
+#' then follow one continuous law whenever they followed one discrete law. Other
+#' columns are returned as they are.
+#'
+#' @param ensemble Numeric `n_draws x d` matrix.
+#' @param observed Numeric `n_obs x d` matrix.
+#' @returns List with `ensemble` and `observed`.
+#' @noRd
+#' @keywords internal
+.break_ties <- function(ensemble, observed) {
+  for (j in seq_len(ncol(ensemble))) {
+    draws <- ensemble[, j]
+    obs <- observed[, j]
+    if (!any(obs %in% draws)) next
+    values <- sort(unique(c(draws, obs)))
+    ensemble[, j] <- match(draws, values) + stats::runif(length(draws))
+    observed[, j] <- match(obs, values) + stats::runif(length(obs))
+  }
+  list(ensemble = ensemble, observed = observed)
+}
 
 #' Mid-rank probability integral transform of observations within an ensemble
 #'

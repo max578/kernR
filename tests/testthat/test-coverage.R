@@ -161,3 +161,57 @@ test_that("more bins than possible ranks reduces the bins", {
   expect_identical(fit$calibration$n_bins, 11L)
   expect_true(is.finite(fit$calibration$p_value))
 })
+
+test_that("calibrated forecasts of discrete outputs are not rejected too often", {
+  laws <- list(
+    counts = function(n) matrix(stats::rpois(n, 3)),
+    two_valued = function(n) matrix(stats::rbinom(n, 1L, 0.3))
+  )
+  for (law in laws) {
+    p <- vapply(1:200, function(i) {
+      set.seed(i)
+      coverage_test(law(200L), law(100L), seed = i)$calibration$p_value
+    }, numeric(1L))
+    # 5% expected; 21 or more of 200 has probability 0.001
+    expect_lte(sum(p <= 0.05), 20L)
+  }
+})
+
+test_that("a biased forecast of counts is detected with its direction", {
+  set.seed(2L)
+  result <- coverage_test(matrix(stats::rpois(300L, 3)),
+                          matrix(stats::rpois(200L, 5)), seed = 1L)
+  expect_true(result$reject)
+  expect_match(result$verdict, "too low")
+})
+
+test_that("seed fixes the result when observations tie with draws", {
+  set.seed(3L)
+  draws <- matrix(stats::rpois(200L, 3))
+  obs <- matrix(stats::rpois(50L, 3))
+  first <- coverage_test(draws, obs, seed = 1L)$pit
+  expect_identical(coverage_test(draws, obs, seed = 1L)$pit, first)
+  expect_false(identical(coverage_test(draws, obs, seed = 2L)$pit, first))
+})
+
+test_that("ties are broken without changing the order of different values", {
+  set.seed(4L)
+  draws <- cbind(c(0, 0, 1, 2, 2), 1:5 + 0.5)
+  obs <- cbind(c(0, 1, 5), 1:3)
+  untied <- .break_ties(draws, obs)
+  before <- c(draws[, 1L], obs[, 1L])
+  after <- c(untied$ensemble[, 1L], untied$observed[, 1L])
+  expect_false(anyDuplicated(after) > 0L)
+  expect_true(all(outer(after, after, "<")[outer(before, before, "<")]))
+  expect_identical(untied$ensemble[, 2L], draws[, 2L])
+  expect_identical(untied$observed[, 2L], as.numeric(obs[, 2L]))
+})
+
+test_that("no random numbers are used when no observation equals a draw", {
+  set.seed(5L)
+  draws <- matrix(stats::rnorm(100L))
+  obs <- matrix(stats::rnorm(20L))
+  before <- .Random.seed
+  coverage_test(draws, obs)
+  expect_identical(.Random.seed, before)
+})

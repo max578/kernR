@@ -23,6 +23,10 @@
 
 ## Bug fixes
 
+* `coverage_test()` rejected almost every calibrated forecast of counts and
+  other discrete outputs, because observations tie with the draws. Ties are now
+  broken at random, and the new argument `seed` makes the result reproducible.
+  Results without such ties do not change.
 * RBF and Matern kernels and the median bandwidth lost precision for values from
   about 1e6, such as time stamps in seconds. Adding a constant to a variable no
   longer changes them beyond rounding.
