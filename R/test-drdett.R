@@ -2,7 +2,7 @@
 #'
 #' Tests whether the distribution of the treated potential outcome Y(1)
 #' differs from the control potential outcome Y(0) among the treated
-#' subpopulation. Requires only one-sided overlap.
+#' subpopulation. Every kind of unit must have some chance of being untreated.
 #'
 #' @inheritParams dr_date_test
 #'
@@ -22,9 +22,12 @@
 #' the treated. With `outcome_model = "krr"` the control conditional mean
 #' embedding \eqn{\hat m_0} supplies the doubly robust augmentation;
 #' `outcome_model = "zero"` returns the inverse-probability-weighted
-#' statistic. It requires only one-sided overlap: P(T = 1 | X) bounded
-#' away from 0 (not necessarily from 1), so it applies where positivity
-#' fails for the control group.
+#' statistic.
+#'
+#' It requires overlap on one side only: P(T = 1 | X) must stay away from 1, so
+#' that every treated unit has comparable controls. It may be 0, so units that
+#' could never be treated do no harm. Where nearly every unit is treated the
+#' odds grow without bound, and [dr_date_test()] fails there too.
 #'
 #' @references
 #' Fawkes, J., Hu, R., Evans, R. J., & Sejdinovic, D. (2024). Doubly

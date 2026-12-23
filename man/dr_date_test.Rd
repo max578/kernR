@@ -60,7 +60,8 @@ Default is \code{"cv"}.}
 size of either arm's inverse-probability weights falls below this
 fraction of \code{n}, a reliability \code{warning()} is emitted. Default 0.1.}
 
-\item{alpha}{Numeric. Significance level. Default is 0.05.}
+\item{alpha}{Not used. The result has a p-value and no verdict, so compare
+\code{p_value} with your own level. Kept so that existing calls still run.}
 
 \item{seed}{Integer or \code{NULL}. Random seed. Permutations are drawn
 through R's RNG, so a fixed \code{seed} makes the test fully reproducible.}

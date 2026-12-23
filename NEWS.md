@@ -33,6 +33,25 @@
   numeric. A data.table now gives the same result as a data.frame.
 * The same tests now stop when a table has an `integer64` column, which was read
   as meaningless numbers. Convert such columns with `as.numeric()`.
+* `assess_overlap()` reported more overlap the more treatment depended on the
+  confounders, and two stray scores could hide groups that do not overlap.
+  `overlap_fraction` is now 1 minus the largest gap between the two groups'
+  distribution functions, so its values differ from 0.13.0 and
+  `overlap_warning` can change. Missing scores and an empty group now stop with
+  an error.
+
+## Documentation
+
+* The help pages of `hsic_test()`, `hsic_test_nystrom()`, `mmd_test()`,
+  `dr_date_test()`, `dr_dett_test()` and `bd_hsic_test()` say that `alpha` has
+  no effect.
+* `?ksd_test` warns that parameters fitted to a few other rows make the test
+  reject too often.
+* `?fit_density_ratio` explains when a two-valued `x` needs squared confounders.
+* `?dist_regression` says that the fit has no intercept.
+* `?dr_dett_test`, its vignette and the warning of `assess_overlap()` stated the
+  overlap condition the wrong way round. The test needs P(T = 1 | X) to stay
+  away from 1, not from 0.
 
 # kernR 0.13.0
 

@@ -17,12 +17,31 @@ A list of class \code{"overlap_diagnostic"} with:
 \describe{
 \item{treated}{Summary statistics of propensity scores for treated.}
 \item{control}{Summary statistics for controls.}
-\item{overlap_warning}{Logical. TRUE if overlap is poor.}
+\item{overlap_fraction}{Shared part of the two score distributions,
+from 0 to 1.}
+\item{overlap_warning}{Logical. \code{TRUE} when \code{overlap_fraction} is below
+0.5.}
 }
 }
 \description{
 Diagnoses overlap (positivity) between treated and control groups
 by summarising the propensity score distributions.
+}
+\details{
+\code{overlap_fraction} is 1 minus the largest vertical gap between the empirical
+distribution functions of the two groups' scores. It is 1 when the two
+distributions are the same and 0 when a cut-off separates the groups. When
+the odds of treatment rise with the score, as they do for the true propensity
+score, it estimates the area shared by the two score densities. It depends on
+the order of the scores only, so a few extreme scores change it little.
+Random differences between small groups lower it.
+
+\code{overlap_warning} is \code{TRUE} when \code{overlap_fraction} is below 0.5. That limit
+is a convention, not a test of positivity.
+
+Up to 0.13.0 \code{overlap_fraction} compared the ranges of the scores, which grow
+as treatment depends more on the confounders. It could then report good
+overlap for groups that hardly overlap.
 }
 \examples{
 set.seed(1L)

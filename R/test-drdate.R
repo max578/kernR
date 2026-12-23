@@ -29,7 +29,8 @@
 #' @param min_ess_fraction Numeric in (0, 1). If the effective sample
 #'   size of either arm's inverse-probability weights falls below this
 #'   fraction of `n`, a reliability `warning()` is emitted. Default 0.1.
-#' @param alpha Numeric. Significance level. Default is 0.05.
+#' @param alpha Not used. The result has a p-value and no verdict, so compare
+#'   `p_value` with your own level. Kept so that existing calls still run.
 #' @param seed Integer or `NULL`. Random seed. Permutations are drawn
 #'   through R's RNG, so a fixed `seed` makes the test fully reproducible.
 #' @param verbose Logical. Print progress. Default is `FALSE`.

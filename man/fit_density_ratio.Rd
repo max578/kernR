@@ -80,7 +80,11 @@ calibrated class probabilities. Log-ratios are stored internally
 for numerical stability. The \code{"logistic"} backend standardises
 \code{x} and \code{z} on the training data and regresses on every column,
 square and pairwise product, so its log ratio is a full quadratic
-in \verb{(x, z)}: exact when \verb{(x, z)} is jointly Gaussian.
+in \verb{(x, z)}: exact when \verb{(x, z)} is jointly Gaussian. For \code{x} with two
+values the log odds of \code{x} are then a straight line in \code{z}. When they
+curve, for example because the groups differ in the spread of \code{z}, add
+the squares of \code{z} as columns. \code{\link[=bd_hsic_test]{bd_hsic_test()}} with one column of \code{x}
+does not need this: it passes a propensity score in place of \code{z}.
 \item \code{"proxymix"} -- Gaussian-mixture density-ratio. Fits one GMM to the
 joint sample cloud \verb{(x, z)} and one to a permuted
 product-of-marginals cloud via \code{proxymix::fit_proxymix(regime = "sample")}; ratios are evaluated in log-space from

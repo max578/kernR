@@ -50,7 +50,8 @@ imbalance.}
 
 \item{regularisation}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default \code{"cv"}.}
 
-\item{alpha}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default 0.05.}
+\item{alpha}{Numeric. Level of the verdict: \code{reject} is \code{TRUE} when \code{p_value}
+is at most \code{alpha}. Default 0.05.}
 
 \item{seed}{Integer or \code{NULL}. Random seed.}
 

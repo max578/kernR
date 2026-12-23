@@ -73,6 +73,10 @@ distance is recovered from the inner Gram via
 \eqn{\|\hat\mu_i - \hat\mu_j\|^2 = G_{ii} - 2 G_{ij} + G_{jj}}.
 }
 
+\strong{No intercept.} The fit has none, so predictions shrink towards 0, not
+towards the mean of \code{y}, as \code{lambda} grows. When the mean of \code{y} is far from
+0, subtract it before the fit and add it back to the predictions.
+
 Typical ag-systems use: each paddock contributes a \emph{bag} of soil-core
 measurements (variable depth, multiple cores per paddock); the
 regression predicts paddock-level yield from the distributional

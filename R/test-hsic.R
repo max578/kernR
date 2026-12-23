@@ -11,7 +11,8 @@
 #'   median heuristic.
 #' @param n_permutations Integer. Number of permutations for the null
 #'   distribution. Default is 500.
-#' @param alpha Numeric. Significance level. Default is 0.05.
+#' @param alpha Not used. The result has a p-value and no verdict, so compare
+#'   `p_value` with your own level. Kept so that existing calls still run.
 #' @param seed Integer or `NULL`. Random seed for reproducibility.
 #'
 #' @return An object of class `"kernel_test_result"` with components:

@@ -34,7 +34,11 @@
 #'   for numerical stability. The `"logistic"` backend standardises
 #'   `x` and `z` on the training data and regresses on every column,
 #'   square and pairwise product, so its log ratio is a full quadratic
-#'   in `(x, z)`: exact when `(x, z)` is jointly Gaussian.
+#'   in `(x, z)`: exact when `(x, z)` is jointly Gaussian. For `x` with two
+#'   values the log odds of `x` are then a straight line in `z`. When they
+#'   curve, for example because the groups differ in the spread of `z`, add
+#'   the squares of `z` as columns. [bd_hsic_test()] with one column of `x`
+#'   does not need this: it passes a propensity score in place of `z`.
 #' * `"proxymix"` -- Gaussian-mixture density-ratio. Fits one GMM to the
 #'   joint sample cloud `(x, z)` and one to a permuted
 #'   product-of-marginals cloud via `proxymix::fit_proxymix(regime =

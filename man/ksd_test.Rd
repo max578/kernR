@@ -91,7 +91,13 @@ whose parameters were fitted to \code{x}, such as
 null too wide (Key et al., 2025). With that score and normal data the test
 rejected in at most 1 of 1000 simulated data sets at the 5\% level
 (\code{n} 100 and 200, one and two dimensions), against about 5\% with the true
-score, so it can miss real departures. Fit the parameters on other data.
+score, so it can miss real departures.
+
+Fitting the parameters on other data removes that fault only when the other
+data are many more than the rows tested. With few of them the test rejects
+too often, because it finds the error of the fitted parameters: with the
+centre and standard deviation of a normal target taken from 40 other rows and
+60 rows tested, it rejected 413 of 2000 simulated data sets at the 5\% level.
 
 The default base kernel is the inverse multi-quadric (IMQ),
 \eqn{k(x, y) = (c^2 + \lVert x - y \rVert^2)^\beta} with

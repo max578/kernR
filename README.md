@@ -95,7 +95,7 @@ dr_date_test(outcome, treatment, covariates, seed = 1)    # p = 0.002 (sees it)
 | Do two groups differ? (beyond means) | `t.test()` | `mmd_test()` | Detects variance, shape, and tail differences |
 | Does X causally affect Y? (with confounders) | Double ML | `bd_hsic_test()` | Non-parametric; no functional form assumptions |
 | Does treatment change the outcome distribution? | `t.test()` / TMLE | `dr_date_test()` | Full distributional comparison; doubly robust |
-| Effect on treated subgroup only? | — | `dr_dett_test()` | One-sided overlap; robust in imperfect settings |
+| Effect on treated subgroup only? | — | `dr_dett_test()` | Allows units that could never be treated |
 | Does treatment have an effect in clustered data? (plots in farms) | Mixed models | `hierarchical_test()` | Non-parametric; permutes within clusters, or whole clusters if they were treated as a whole |
 
 ## Methodological Foundation

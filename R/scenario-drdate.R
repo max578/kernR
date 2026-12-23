@@ -43,7 +43,8 @@
 #' @param n_permutations Forwarded to [dr_date_test()]. Default 500.
 #' @param n_bins Forwarded to [dr_date_test()]. Default 10.
 #' @param regularisation Forwarded to [dr_date_test()]. Default `"cv"`.
-#' @param alpha Forwarded to [dr_date_test()]. Default 0.05.
+#' @param alpha Numeric. Level of the verdict: `reject` is `TRUE` when `p_value`
+#'   is at most `alpha`. Default 0.05.
 #' @param seed Integer or `NULL`. Random seed.
 #' @param verbose Logical. Default `FALSE`.
 #' @param strict_fidelity Logical. If `FALSE` (default) a mismatch in the

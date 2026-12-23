@@ -57,7 +57,8 @@ two-valued confounders, each value is a bin, however few its rows.}
 \item{split_ratio}{Deprecated and ignored with a warning since 0.14.0: all
 rows are used for the fit and for the test.}
 
-\item{alpha}{Numeric. Significance level. Default is 0.05.}
+\item{alpha}{Not used. The result has a p-value and no verdict, so compare
+\code{p_value} with your own level. Kept so that existing calls still run.}
 
 \item{seed}{Integer or \code{NULL}. Random seed for reproducibility.}
 

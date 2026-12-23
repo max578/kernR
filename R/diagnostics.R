@@ -3,6 +3,21 @@
 #' Diagnoses overlap (positivity) between treated and control groups
 #' by summarising the propensity score distributions.
 #'
+#' `overlap_fraction` is 1 minus the largest vertical gap between the empirical
+#' distribution functions of the two groups' scores. It is 1 when the two
+#' distributions are the same and 0 when a cut-off separates the groups. When
+#' the odds of treatment rise with the score, as they do for the true propensity
+#' score, it estimates the area shared by the two score densities. It depends on
+#' the order of the scores only, so a few extreme scores change it little.
+#' Random differences between small groups lower it.
+#'
+#' `overlap_warning` is `TRUE` when `overlap_fraction` is below 0.5. That limit
+#' is a convention, not a test of positivity.
+#'
+#' Up to 0.13.0 `overlap_fraction` compared the ranges of the scores, which grow
+#' as treatment depends more on the confounders. It could then report good
+#' overlap for groups that hardly overlap.
+#'
 #' @param propensity A `propensity_fit` object or a numeric vector of scores.
 #' @param treatment Binary treatment vector. Required if `propensity` is a
 #'   numeric vector.
@@ -11,7 +26,10 @@
 #'   \describe{
 #'     \item{treated}{Summary statistics of propensity scores for treated.}
 #'     \item{control}{Summary statistics for controls.}
-#'     \item{overlap_warning}{Logical. TRUE if overlap is poor.}
+#'     \item{overlap_fraction}{Shared part of the two score distributions,
+#'       from 0 to 1.}
+#'     \item{overlap_warning}{Logical. `TRUE` when `overlap_fraction` is below
+#'       0.5.}
 #'   }
 #'
 #' @examples
@@ -35,8 +53,21 @@ assess_overlap <- function(propensity, treatment = NULL) {
   }
   treatment <- as.integer(treatment)
 
+  if (length(scores) != length(treatment)) {
+    stop("The scores and `treatment` must have the same length.",
+         call. = FALSE)
+  }
+  if (anyNA(scores) || anyNA(treatment)) {
+    stop("The scores and `treatment` must have no missing values.",
+         call. = FALSE)
+  }
+
   s1 <- scores[treatment == 1]
   s0 <- scores[treatment == 0]
+  if (length(s1) == 0L || length(s0) == 0L) {
+    stop("`treatment` must have rows in both groups, coded 0 and 1.",
+         call. = FALSE)
+  }
 
   treated_summary <- c(
     min = min(s1), q25 = unname(quantile(s1, 0.25)),
@@ -49,11 +80,9 @@ assess_overlap <- function(propensity, treatment = NULL) {
     max = max(s0)
   )
 
-  # Overlap warning: if ranges barely intersect
-  overlap_min <- max(min(s1), min(s0))
-  overlap_max <- min(max(s1), max(s0))
-  overlap_frac <- max(0, overlap_max - overlap_min) /
-    (max(max(s1), max(s0)) - min(min(s1), min(s0)) + 1e-10)
+  # Largest gap between the two distribution functions, over all scores
+  at <- unique(scores)
+  overlap_frac <- 1 - max(abs(stats::ecdf(s1)(at) - stats::ecdf(s0)(at)))
 
   structure(
     list(
@@ -79,7 +108,9 @@ print.overlap_diagnostic <- function(x, ...) {
   ), "\n")
   cat("Overlap:  ", formatC(x$overlap_fraction * 100, digits = 1, format = "f"), "%\n")
   if (x$overlap_warning) {
-    cat("WARNING: Poor overlap detected. Consider using DETT (requires only one-sided overlap).\n")
+    cat("WARNING: Poor overlap detected. If some units could never be treated, ",
+        "consider dr_dett_test().\nIt does not help where nearly every unit ",
+        "is treated.\n", sep = "")
   }
   invisible(x)
 }

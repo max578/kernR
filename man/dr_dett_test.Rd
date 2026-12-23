@@ -60,7 +60,8 @@ Default is \code{"cv"}.}
 size of either arm's inverse-probability weights falls below this
 fraction of \code{n}, a reliability \code{warning()} is emitted. Default 0.1.}
 
-\item{alpha}{Numeric. Significance level. Default is 0.05.}
+\item{alpha}{Not used. The result has a p-value and no verdict, so compare
+\code{p_value} with your own level. Kept so that existing calls still run.}
 
 \item{seed}{Integer or \code{NULL}. Random seed. Permutations are drawn
 through R's RNG, so a fixed \code{seed} makes the test fully reproducible.}
@@ -76,7 +77,7 @@ hit.
 \description{
 Tests whether the distribution of the treated potential outcome Y(1)
 differs from the control potential outcome Y(0) among the treated
-subpopulation. Requires only one-sided overlap.
+subpopulation. Every kind of unit must have some chance of being untreated.
 }
 \details{
 DR-DETT is analogous to DR-DATE but focuses on the \strong{effect on the
@@ -89,9 +90,12 @@ weighting, reweighting controls by the treatment odds
 the treated. With \code{outcome_model = "krr"} the control conditional mean
 embedding \eqn{\hat m_0} supplies the doubly robust augmentation;
 \code{outcome_model = "zero"} returns the inverse-probability-weighted
-statistic. It requires only one-sided overlap: P(T = 1 | X) bounded
-away from 0 (not necessarily from 1), so it applies where positivity
-fails for the control group.
+statistic.
+
+It requires overlap on one side only: P(T = 1 | X) must stay away from 1, so
+that every treated unit has comparable controls. It may be 0, so units that
+could never be treated do no harm. Where nearly every unit is treated the
+odds grow without bound, and \code{\link[=dr_date_test]{dr_date_test()}} fails there too.
 }
 \examples{
 set.seed(42)

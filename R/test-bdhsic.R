@@ -30,7 +30,8 @@
 #'   two-valued confounders, each value is a bin, however few its rows.
 #' @param split_ratio Deprecated and ignored with a warning since 0.14.0: all
 #'   rows are used for the fit and for the test.
-#' @param alpha Numeric. Significance level. Default is 0.05.
+#' @param alpha Not used. The result has a p-value and no verdict, so compare
+#'   `p_value` with your own level. Kept so that existing calls still run.
 #' @param seed Integer or `NULL`. Random seed for reproducibility.
 #' @param verbose Logical. Print progress. Default is `FALSE`.
 #' @param cluster_id Optional vector of length `nrow(x)` identifying

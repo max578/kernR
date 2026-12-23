@@ -50,8 +50,9 @@ effect exactly as a shift in location does.
 `dr_dett_test()` tests the Distributional Effect on the Treated,
 $P(Y(1) \mid T = 1) = P(Y(0) \mid T = 1)$, restricting the question to the
 units that were actually treated. That restriction buys a weaker
-assumption: it needs overlap only on one side, so covariate regions with
-no control units do not invalidate it.
+assumption: it needs overlap only on one side. Covariate regions with no
+treated units do not invalidate it, but regions with treated units and no
+controls do.
 
 Both are doubly robust. Each combines a propensity model
 ($P(T = 1 \mid X)$, fitted by `estimate_propensity()`) with an outcome
@@ -128,9 +129,9 @@ fit_variance
 
 ### The effect on the treated, with imperfect overlap
 
-A synthetic design in which treatment assignment depends more strongly on
-the first covariate, so some covariate regions carry almost no controls.
-`dr_dett_test()` needs overlap only on the treated side.
+A synthetic design in which treatment assignment depends on the first
+covariate, so the two arms differ in it. `dr_dett_test()` needs comparable
+controls for the treated units, but not treated units for every control.
 
 ```{r dett}
 set.seed(42L)
@@ -252,9 +253,9 @@ control arm, more than double. DR-DATE returns
 shows why: the two dashed mean lines coincide and the two curves do not.
 An analyst deciding on downside risk cares about the curves.
 
-On the treated-effect design the propensity scores overlap over
-`r round(100 * overlap$overlap_fraction, 1)` per cent of their combined
-range, so positivity is imperfect but not broken; the overlap diagnostic
+On the treated-effect design the propensity score distributions of the two
+arms share `r round(100 * overlap$overlap_fraction, 1)` per cent of their
+area, so positivity is imperfect but not broken; the overlap diagnostic
 `r if (overlap$overlap_warning) "flags this as poor overlap" else
 "does not flag it as poor overlap"`. DR-DETT returns
 `r signif(fit_dett$statistic, 3)` with a p-value of

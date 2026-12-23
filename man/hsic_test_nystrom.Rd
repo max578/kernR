@@ -34,7 +34,8 @@ landmarks or RFF features). Used for both factors unless \code{m_x} /
 
 \item{n_permutations}{Integer. Default \code{500L}.}
 
-\item{alpha}{Numeric in \verb{(0, 1)}. Default \code{0.05}.}
+\item{alpha}{Not used. The result has a p-value and no verdict, so compare
+\code{p_value} with your own level. Kept so that existing calls still run.}
 
 \item{seed}{Integer or \code{NULL}.}
 
