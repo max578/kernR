@@ -243,8 +243,8 @@
     permuted[by_group] <- u[order(groups, stats::runif(length(u)))]
     permuted
   }, numeric(length(u)))
-  .permutation_p_value(colSums(drawn * (gram %*% drawn)),
-                       sum(u * (gram %*% u)))
+  .permutation_p_value(.quadratic_forms(gram, drawn),
+                       .quadratic_forms(gram, as.matrix(u)))
 }
 
 #' Columns with mean 0 and standard deviation 1; constant columns become 0.

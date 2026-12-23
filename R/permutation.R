@@ -22,6 +22,25 @@
   (1 + sum(null_dist >= statistic - tolerance)) / (1 + length(null_dist))
 }
 
+#' Quadratic forms `v' K v` of the columns of `v`
+#'
+#' A form can be 0 by construction, for example when `K` is constant within
+#' groups of rows and `v` sums to 0 in each. It is then computed as rounding
+#' error, and comparing it with others of its kind gives an arbitrary p-value.
+#' Forms below `1e-10` of `|v|' K |v|` are returned as exactly 0.
+#'
+#' @param gram Kernel matrix with no negative entries.
+#' @param v Numeric matrix, one vector per column.
+#' @returns Numeric vector, one value per column of `v`.
+#' @noRd
+#' @keywords internal
+.quadratic_forms <- function(gram, v) {
+  forms <- colSums(v * (gram %*% v))
+  size <- colSums(abs(v) * (gram %*% abs(v)))
+  forms[abs(forms) <= 1e-10 * size] <- 0
+  forms
+}
+
 #' Cluster-Based Permutation for bd-HSIC
 #'
 #' Permutes Y indices within the given groups of rows.

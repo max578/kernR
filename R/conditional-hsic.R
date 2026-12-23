@@ -76,8 +76,10 @@
 #' 2.5% level. When either check fails there is no verdict: `p_value` is `NA`,
 #' with a warning of class `kernR_x_model_refused`. A right normal model is
 #' refused in at most 5% of data sets. For a two-valued `x` only the mean is
-#' checked. The checks do not see a spread that differs between clusters but
-#' not with `z`, and they can miss a small departure.
+#' checked. When `z` takes so few values that the model fits a mean to each,
+#' no mean can be missed and `model_check_p_value` is 1. The checks do not see
+#' a spread that differs between clusters but not with `z`, and they can miss a
+#' small departure.
 #'
 #' Without the check, in 1000 simulated data sets per setting with no
 #' effect of `x`, and the mean of `x` proportional to `sin(2 z_1) + z_2^2`,
@@ -333,7 +335,7 @@ conditional_hsic_test <- function(
   }, numeric(n))
   residuals <- cbind(as.numeric(model$residual(x)), copies)
   p_of <- function(kernel, values) {
-    stats <- colSums(values * (kernel_matrix(u, kernel = kernel) %*% values))
+    stats <- .quadratic_forms(kernel_matrix(u, kernel = kernel), values)
     .permutation_p_value(stats[-1L], stats[[1L]])
   }
   wide <- resolve_bandwidth(kernel_spec(), u)

@@ -158,8 +158,10 @@ model, once for a mean and once for a spread that depends on \code{z}, each at t
 2.5\% level. When either check fails there is no verdict: \code{p_value} is \code{NA},
 with a warning of class \code{kernR_x_model_refused}. A right normal model is
 refused in at most 5\% of data sets. For a two-valued \code{x} only the mean is
-checked. The checks do not see a spread that differs between clusters but
-not with \code{z}, and they can miss a small departure.
+checked. When \code{z} takes so few values that the model fits a mean to each,
+no mean can be missed and \code{model_check_p_value} is 1. The checks do not see
+a spread that differs between clusters but not with \code{z}, and they can miss a
+small departure.
 
 Without the check, in 1000 simulated data sets per setting with no
 effect of \code{x}, and the mean of \code{x} proportional to \verb{sin(2 z_1) + z_2^2},
