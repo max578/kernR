@@ -179,7 +179,9 @@
 #' Quantile bins of a score, inside each cluster
 #'
 #' A cluster of `m` rows gets `min(max_bins, m %/% min_rows)` bins, fewer when
-#' scores are tied, and stays whole when that is below 2.
+#' scores are tied, and stays whole when that is below 2. When it has no more
+#' distinct scores than that, each score is a bin of its own, however few its
+#' rows. Scores closer than `1e-8` of the range of all scores count as equal.
 #'
 #' @returns Integer group of each row, numbered from 1 without gaps. No group
 #'   holds rows of two clusters.
@@ -188,10 +190,15 @@
 .propensity_bins <- function(score, max_bins, min_rows, cluster = NULL) {
   if (is.null(cluster)) cluster <- rep.int(1L, length(score))
   groups <- integer(length(score))
+  tolerance <- 1e-8 * diff(range(score))
   for (rows in split(seq_along(score), cluster, drop = TRUE)) {
     k <- min(max_bins, length(rows) %/% min_rows)
     bin <- rep.int(1L, length(rows))
-    if (k >= 2L) {
+    ordered <- sort(score[rows])
+    starts <- ordered[c(TRUE, diff(ordered) > tolerance)]
+    if (k >= 2L && length(starts) <= k) {
+      bin <- findInterval(score[rows], starts)
+    } else if (k >= 2L) {
       breaks <- unique(stats::quantile(score[rows], seq(0, 1, length.out = k + 1L),
                                        names = FALSE))
       if (length(breaks) > 2L) {

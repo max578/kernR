@@ -48,6 +48,44 @@ test_that("bins hold at least five rows and are ordered in the score", {
   expect_identical(.propensity_bins(rep(1, 50L), 40L, 5L), rep(1L, 50L))
 })
 
+test_that("each value of a score with few values is a bin of its own", {
+  set.seed(3L)
+  for (n in c(100L, 200L, 1000L)) {
+    for (size in list(c(0.5, 0.5), c(0.9, 0.1), c(0.3, 0.3, 0.2, 0.2))) {
+      value <- sample(seq_along(size), n, replace = TRUE, prob = size)
+      expect_identical(.propensity_bins(2.7 * value, 40L, 5L), value)
+      # equal scores that differ by rounding
+      noisy <- 2.7 * value * (1 + sample(-2:2, n, TRUE) * .Machine$double.eps)
+      expect_identical(.propensity_bins(noisy, 40L, 5L), value)
+    }
+  }
+  # a value with a single row
+  expect_identical(.propensity_bins(c(rep(0, 60L), rep(1, 39L), 5), 40L, 5L),
+                   rep(1:3, c(60L, 39L, 1L)))
+})
+
+test_that("two values of a score stay apart inside each cluster", {
+  cluster <- gl(4L, 25L)
+  value <- rep(c(1, 1, 2, 1, 2), 20L)
+  bins <- .propensity_bins(value, 40L, 2L, cluster = cluster)
+  expect_identical(bins, 2L * (as.integer(cluster) - 1L) + as.integer(value))
+})
+
+test_that("y is permuted only among rows with the same few-valued z", {
+  set.seed(4L)
+  n <- 200L
+  for (make_z in list(function() matrix(stats::rbinom(n, 1L, 0.5)),
+                      function() matrix(stats::rbinom(2L * n, 1L, 0.5), n),
+                      function() matrix(stats::rpois(n, 1.5)))) {
+    z <- make_z()
+    x <- stats::rbinom(n, 1L, stats::plogis(rowSums(z) - 1))
+    groups <- .propensity_groups(x, z, .propensity_score(x, z))$groups
+    value <- interaction(as.data.frame(z), drop = TRUE)
+    expect_true(all(tapply(as.integer(value), groups,
+                           function(v) length(unique(v))) == 1L))
+  }
+})
+
 test_that("no bin holds rows of two clusters and small clusters stay whole", {
   set.seed(2L)
   cluster <- factor(sample(rep(c("a", "b", "c"), c(100L, 30L, 7L))))

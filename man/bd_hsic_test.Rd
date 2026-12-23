@@ -50,7 +50,9 @@ distribution. Default is 500.}
 
 \item{n_clusters}{Integer. Largest number of propensity bins, in each
 cluster when \code{cluster_id} is supplied. Default is 40. A bin holds at
-least 5 rows, or 2 inside a cluster, so small samples get fewer bins.}
+least 5 rows, or 2 inside a cluster, so small samples get fewer bins.
+When the score takes no more values than there are bins, as with a few
+two-valued confounders, each value is a bin, however few its rows.}
 
 \item{split_ratio}{Deprecated and ignored with a warning since 0.14.0: all
 rows are used for the fit and for the test.}
