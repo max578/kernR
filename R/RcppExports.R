@@ -44,7 +44,7 @@ weighted_hsic_stat_cpp <- function(Kx, Ky, w) {
     .Call(`_kernR_weighted_hsic_stat_cpp`, Kx, Ky, w)
 }
 
-#' Compute the median pairwise distance (bandwidth heuristic)
+#' Bandwidth from the median of the positive squared distances
 #'
 #' @param x Numeric matrix (n x d).
 #' @return Scalar: sqrt(median of squared pairwise distances).

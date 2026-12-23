@@ -2,7 +2,7 @@
 % Please edit documentation in R/RcppExports.R
 \name{median_bandwidth_cpp}
 \alias{median_bandwidth_cpp}
-\title{Compute the median pairwise distance (bandwidth heuristic)}
+\title{Bandwidth from the median of the positive squared distances}
 \usage{
 median_bandwidth_cpp(x)
 }
@@ -13,6 +13,6 @@ median_bandwidth_cpp(x)
 Scalar: sqrt(median of squared pairwise distances).
 }
 \description{
-Compute the median pairwise distance (bandwidth heuristic)
+Bandwidth from the median of the positive squared distances
 }
 \keyword{internal}

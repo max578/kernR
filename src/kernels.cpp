@@ -3,13 +3,38 @@
 using namespace Rcpp;
 using namespace arma;
 
-//' Compute the median pairwise distance (bandwidth heuristic)
+// Squared Euclidean distances between the rows of x and the rows of y.
+// Summing squared differences keeps full precision at any offset.
+static arma::mat squared_distances(const arma::mat& x, const arma::mat& y) {
+  arma::mat dist2(x.n_rows, y.n_rows, arma::fill::zeros);
+  for (arma::uword j = 0; j < y.n_rows; j++) {
+    double* out = dist2.colptr(j);
+    for (arma::uword k = 0; k < x.n_cols; k++) {
+      const double* xk = x.colptr(k);
+      const double yjk = y(j, k);
+      for (arma::uword i = 0; i < x.n_rows; i++) {
+        const double diff = xk[i] - yjk;
+        out[i] += diff * diff;
+      }
+    }
+  }
+  return dist2;
+}
+
+//' Bandwidth from the median of the positive squared distances
 //'
 //' @param x Numeric matrix (n x d).
 //' @return Scalar: sqrt(median of squared pairwise distances).
 //' @keywords internal
 // [[Rcpp::export]]
 double median_bandwidth_cpp(const arma::mat& x) {
+  // Machine epsilon of a double
+  const double eps = std::numeric_limits<double>::epsilon();
+  // Rounding left by centring or residualising, in units of eps
+  const double noise = 1024.0;
+  // A row norm beyond this many median row norms does not set the data scale
+  const double max_ratio = 1e6;
+
   int n = x.n_rows;
 
   // For large n, subsample to keep computation manageable
@@ -25,11 +50,19 @@ int n_sub = (n > 2500) ? 2500 : n;
   }
 
   int ns = xs.n_rows;
+  if (ns < 2) return 1.0;
+
   // Compute squared pairwise distances
+  arma::mat dist2 = squared_distances(xs, xs);
+
+  // Squared scale of the data: largest row norm, capped by the median row norm
   arma::vec sq_norms = arma::sum(arma::square(xs), 1);
-  arma::mat dist2 = arma::repmat(sq_norms, 1, ns) +
-                     arma::repmat(sq_norms.t(), ns, 1) -
-                     2.0 * xs * xs.t();
+  arma::vec sorted = sq_norms;
+  sorted.replace(arma::datum::nan, arma::datum::inf);
+  std::nth_element(sorted.begin(), sorted.begin() + ns / 2, sorted.end());
+  double scale2 = std::min(sorted.max(),
+                           max_ratio * max_ratio * sorted(ns / 2));
+  double tol2 = (noise * eps) * (noise * eps);
 
   // Extract upper triangle
   std::vector<double> upper_tri;
@@ -37,7 +70,8 @@ int n_sub = (n > 2500) ? 2500 : n;
   for (int i = 0; i < ns; i++) {
     for (int j = i + 1; j < ns; j++) {
       double d = dist2(i, j);
-      if (d > 0) upper_tri.push_back(d);
+      double size2 = std::max(std::max(sq_norms(i), sq_norms(j)), scale2);
+      if (d > tol2 * size2) upper_tri.push_back(d);
     }
   }
 
@@ -66,15 +100,7 @@ arma::mat rbf_kernel_matrix_cpp(const arma::mat& x,
                                  double bandwidth) {
   double gamma = -1.0 / (2.0 * bandwidth * bandwidth);
 
-  arma::vec sq_x = arma::sum(arma::square(x), 1);
-  arma::vec sq_y = arma::sum(arma::square(y), 1);
-
-  arma::mat dist2 = arma::repmat(sq_x, 1, y.n_rows) +
-                     arma::repmat(sq_y.t(), x.n_rows, 1) -
-                     2.0 * x * y.t();
-
-  // Clamp negative values from numerical error
-  dist2.clamp(0.0, arma::datum::inf);
+  arma::mat dist2 = squared_distances(x, y);
 
   return arma::exp(gamma * dist2);
 }
@@ -94,13 +120,7 @@ arma::mat matern_kernel_matrix_cpp(const arma::mat& x,
                                     const arma::mat& y,
                                     double bandwidth,
                                     double nu) {
-  arma::vec sq_x = arma::sum(arma::square(x), 1);
-  arma::vec sq_y = arma::sum(arma::square(y), 1);
-
-  arma::mat dist2 = arma::repmat(sq_x, 1, y.n_rows) +
-                     arma::repmat(sq_y.t(), x.n_rows, 1) -
-                     2.0 * x * y.t();
-  dist2.clamp(0.0, arma::datum::inf);
+  arma::mat dist2 = squared_distances(x, y);
   arma::mat dist = arma::sqrt(dist2);
 
   double l = bandwidth;

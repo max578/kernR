@@ -21,6 +21,19 @@
       `between_null`, `between_dropped` and `weight_method` are removed from the
       result. Per-cluster statistics are now in `per_cluster_statistic`.
 
+## Bug fixes
+
+* RBF and Matern kernels and the median bandwidth lost precision for values from
+  about 1e6, such as time stamps in seconds. Adding a constant to a variable no
+  longer changes them beyond rounding.
+* The median bandwidth could collapse to almost zero when equal values differed
+  only by rounding, for example after centring. Such values now count as equal.
+* `bd_hsic_test()`, `conditional_hsic_test()`, `dr_date_test()`,
+  `dr_dett_test()` and `hierarchical_test()` rejected every data.table as not
+  numeric. A data.table now gives the same result as a data.frame.
+* The same tests now stop when a table has an `integer64` column, which was read
+  as meaningless numbers. Convert such columns with `as.numeric()`.
+
 # kernR 0.13.0
 
 * `conditional_calibration_test()` gains `gradient` and `vcov`. For a forecast

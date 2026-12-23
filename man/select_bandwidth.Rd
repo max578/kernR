@@ -22,8 +22,9 @@ the specified method.
 \details{
 \itemize{
 \item \code{"median"}: The median heuristic sets bandwidth to the square root
-of the median of pairwise squared distances. Robust default for most
-kernel tests (Gretton et al., 2012).
+of the median of the positive pairwise squared distances. Distances that
+are zero up to rounding, including the rounding left by centring, are left
+out. Robust default for most kernel tests (Gretton et al., 2012).
 \item \code{"scott"}: Scott's rule: \code{n^(-1/(d+4)) * sd_pooled}. Good for
 density estimation but may undersmooth for testing.
 }

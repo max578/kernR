@@ -109,7 +109,6 @@ importFrom(PESTO,
 )
 importFrom(Rcpp,sourceCpp)
 importFrom(data.table,
-  .SD,
   as.data.table,
   data.table,
   setDT

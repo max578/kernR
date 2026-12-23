@@ -14,9 +14,14 @@ validate_input <- function(x, name = "x", min_n = 1L, min_d = 1L) {
     stop("`", name, "` must not be NULL.", call. = FALSE)
   }
 
-  if (inherits(x, "data.table")) {
-    x <- as.matrix(x[, vapply(.SD, is.numeric, logical(1)), with = FALSE])
-  } else if (is.data.frame(x)) {
+  if (is.data.frame(x)) {
+    x <- as.data.frame(x)
+    int64_cols <- vapply(x, inherits, logical(1), what = "integer64")
+    if (any(int64_cols)) {
+      stop("`", name, "` has integer64 columns (",
+           paste(names(x)[int64_cols], collapse = ", "),
+           "). Convert them with as.numeric().", call. = FALSE)
+    }
     num_cols <- vapply(x, is.numeric, logical(1))
     if (!all(num_cols)) {
       warning("Non-numeric columns in `", name, "` dropped.", call. = FALSE)
