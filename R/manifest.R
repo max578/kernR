@@ -78,7 +78,7 @@ MANIFEST_VERSION <- "2.0.0-draft"
 #'
 #' Mirrors the reference contract's `manifest_summary()`: the result's
 #' headline decision, an abstain flag (set when a reliability gate --
-#' insufficient ESS, a poor density-ratio fit, an inadequate mechanism-consistency posterior --
+#' insufficient ESS, a poor density-ratio fit, a guard of the mechanism-consistency test --
 #' failed), and a list of key metrics. Integrity-hashed with the rest of the
 #' payload.
 #'
@@ -229,7 +229,8 @@ verify_manifest <- function(m) {
 #' `inferential_target = "treatment_effects"`: kernR's verdicts are
 #' hypothesis-test or mechanism-consistency calls about a treatment effect,
 #' never a point estimate or a prediction. `abstained` in the typed `summary`
-#' is set from the result's own reliability flags -- `posterior_adequacy$ok`
+#' is set from the result's own reliability flags -- `posterior_adequacy$ok`,
+#' `confounder_check$ok` and `baseline_check$ok`
 #' for a mechanism-consistency verdict, `ess_warning` / `density_ratio_warning` for a kernel
 #' test -- so a downstream consumer reading only the manifest sees the same
 #' reliability signal the raw result already carried, without having to know
@@ -256,7 +257,7 @@ verify_manifest <- function(m) {
 #'                      n_perm = 99L, seed = 1L)
 #' m <- as_orchestra_manifest(verdict)
 #' m@summary$headline
-#' m@summary$abstained  # FALSE: the posterior-adequacy gate passed
+#' m@summary$abstained  # FALSE: no guard of the test fired
 #'
 #' @seealso [verify_manifest()], [mechanism_consistency_test()]
 #' @family orchestra manifest
@@ -274,11 +275,20 @@ as_orchestra_manifest.mechanism_consistency_result <- function(x, ..., run_id = 
   # `posterior_adequacy$ok` flag a second time. `reliable` still names the
   # concept the abstain_reason branch below reads.
   reliable <- !is_kernR_abstention(x)
+  reasons <- c(
+    x$posterior_adequacy$reason,
+    x$confounder_check$reason,
+    x$baseline_check$reason
+  )
 
   summ <- manifest_summary(
     headline = x$verdict,
     abstained = !reliable,
-    abstain_reason = if (reliable) NA_character_ else x$posterior_adequacy$reason,
+    abstain_reason = if (reliable) {
+      NA_character_
+    } else {
+      paste(reasons[!is.na(reasons)], collapse = "; ")
+    },
     metrics = list(
       decision = x$decision,
       grounding = x$grounding,

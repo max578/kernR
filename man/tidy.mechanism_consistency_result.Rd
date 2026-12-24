@@ -25,6 +25,7 @@ was declared, else \code{"ungrounded"} (Independent Oracle Principle).}
 \item{h1_percentile}{Numeric. Where the observed statistic sits in the
 model-implied H1 band, in \verb{[0, 1]}.}
 \item{borderline}{Logical. Whether the consistency label is fragile.}
+\item{h0_mode}{Character. The null the p-value refers to.}
 \item{n}{Integer. The sample size.}
 }
 }

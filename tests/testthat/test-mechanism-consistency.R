@@ -154,3 +154,187 @@ test_that("taci_test() warns and returns a mechanism_consistency_result", {
   )
   expect_s3_class(res, "mechanism_consistency_result")
 })
+
+# Null, confounder check and baseline guard -----------------------------------
+
+# Confounder z explains `share` of the treatment variance. The mechanism holds
+# z through `X`.
+.mc_confounded <- function(seed, share = 0.6, effect = 0) {
+  n <- 200L
+  set.seed(seed)
+  z <- stats::rnorm(n)
+  t <- sqrt(share) * z + sqrt(1 - share) * stats::rnorm(n)
+  list(
+    posterior = cbind(stats::rnorm(100L, 0, 0.1), stats::rnorm(100L, 0, 0.1)),
+    mechanism = function(theta, X, t) theta[1L] + theta[2L] * t + X[, 1L],
+    X = cbind(z),
+    treatment = t,
+    outcome = z + effect * t + stats::rnorm(n),
+    confounders = cbind(z),
+    n_perm = 99L,
+    seed = 1L
+  )
+}
+
+# The treatment effect of the mechanism and of the data differs with z.
+.mc_interaction <- function(seed) {
+  args <- .mc_confounded(seed)
+  args$treatment <- args$treatment + 2
+  args$mechanism <- function(theta, X, t) {
+    theta[1L] + X[, 1L] + (theta[2L] - 0.4) * t * X[, 1L]
+  }
+  args$outcome <- args$outcome - 0.4 * args$treatment * args$X[, 1L]
+  args
+}
+
+test_that("the default null keeps the effect of the confounders", {
+  rejected <- vapply(
+    1:40,
+    function(i) {
+      args <- .mc_confounded(i, share = 0.8)
+      suppressWarnings(do.call(mechanism_consistency_test, args))$p_h0 <= 0.05
+    },
+    logical(1L)
+  )
+  # 5% expected (8 or more of 40 has probability 0.0007), 39% with the
+  # withdrawn null
+  expect_lte(sum(rejected), 7L)
+  args <- .mc_confounded(1L)
+  res <- suppressWarnings(do.call(mechanism_consistency_test, args))
+  expect_identical(res$h0_mode, "model_without_treatment")
+})
+
+test_that("permute_within_model stops and names the null to use", {
+  args <- c(.mc_confounded(1L), h0_mode = "permute_within_model")
+  expect_error(
+    do.call(mechanism_consistency_test, args),
+    "model_without_treatment",
+    class = "kernR_permute_within_model_withdrawn"
+  )
+})
+
+test_that("a missing confounder effect declines the verdict", {
+  args <- .mc_confounded(2L)
+  args$mechanism <- function(theta, X, t) theta[1L] + theta[2L] * t
+  expect_warning(
+    res <- do.call(mechanism_consistency_test, args),
+    "depends on the confounders"
+  )
+  expect_false(res$confounder_check$ok)
+  expect_lte(res$confounder_check$p_value, 0.05)
+  expect_s3_class(res, "kernR_abstention")
+
+  printed <- paste(utils::capture.output(print(res)), collapse = " ")
+  expect_match(printed, res$confounder_check$reason, fixed = TRUE)
+  summary <- as_orchestra_manifest(res)@summary
+  expect_true(summary$abstained)
+  expect_match(
+    summary$abstain_reason,
+    res$confounder_check$reason,
+    fixed = TRUE
+  )
+})
+
+test_that("the confounder check is silent when the mechanism holds them", {
+  args <- .mc_confounded(3L, effect = 0.9)
+  expect_no_warning(res <- do.call(mechanism_consistency_test, args))
+  expect_true(res$confounder_check$ok)
+  expect_false(inherits(res, "kernR_abstention"))
+
+  args$confounders <- NULL
+  expect_identical(
+    do.call(mechanism_consistency_test, args)$confounder_check,
+    list(ok = NA, p_value = NA_real_, reason = NA_character_)
+  )
+})
+
+test_that("a curved effect of a few dose levels is no missing confounder", {
+  flagged <- vapply(
+    1:40,
+    function(i) {
+      set.seed(i)
+      z <- stats::rnorm(200L)
+      dose <- as.numeric(cut(z + stats::rnorm(200L), c(-Inf, -1, 0, 1, Inf)))
+      residual <- 3 * (dose - 2.5)^2 / 2.25 + stats::rnorm(200L)
+      !.mc_confounder_check(residual, dose, z)$ok
+    },
+    logical(1L)
+  )
+  # 5% expected; 8 or more of 40 has probability 0.0007
+  expect_lte(sum(flagged), 7L)
+})
+
+test_that("the confounder check accepts tied and exactly fitted data", {
+  set.seed(4L)
+  zeros <- c(rep(0, 120L), stats::runif(80L))
+  noise <- stats::rnorm(200L)
+  expect_no_warning(check <- .mc_confounder_check(noise, zeros, zeros^2))
+  expect_type(check$ok, "logical")
+  expect_identical(
+    .mc_confounder_check(numeric(200L), noise, zeros)$ok,
+    NA
+  )
+})
+
+test_that("a default baseline that matters declines the verdict", {
+  args <- .mc_interaction(5L)
+  expect_warning(
+    res <- do.call(mechanism_consistency_test, args),
+    "untreated level",
+    class = "kernR_baseline_not_set"
+  )
+  expect_true(res$confounder_check$ok)
+  expect_false(res$baseline_check$ok)
+  expect_s3_class(res, "kernR_abstention")
+  printed <- paste(utils::capture.output(print(res)), collapse = " ")
+  expect_match(printed, res$baseline_check$reason, fixed = TRUE)
+  expect_match(
+    as_orchestra_manifest(res)@summary$abstain_reason,
+    res$baseline_check$reason,
+    fixed = TRUE
+  )
+})
+
+test_that("the baseline guard is silent when the baseline cannot mislead", {
+  args <- .mc_interaction(5L)
+  given <- do.call(mechanism_consistency_test, c(args, baseline = 0))
+  expect_true(given$baseline_check$ok)
+
+  args$confounders <- NULL
+  expect_true(do.call(mechanism_consistency_test, args)$baseline_check$ok)
+
+  additive <- do.call(mechanism_consistency_test, .mc_confounded(6L))
+  expect_true(additive$baseline_check$ok)
+  expect_lt(additive$baseline_check$spread, 1e-8)
+})
+
+test_that("a two-valued treatment takes its levels from the data", {
+  set.seed(7L)
+  t <- rep(1:2, 40L)
+  y <- 2 * log(t) + stats::rnorm(80L)
+  post <- cbind(stats::rnorm(200L, 2, 0.3))
+  test <- function(mechanism, treatment) {
+    mechanism_consistency_test(
+      post,
+      mechanism,
+      X = matrix(1, 80L),
+      treatment = treatment,
+      outcome = y,
+      n_perm = 99L,
+      seed = 1L
+    )
+  }
+  coded_12 <- test(function(theta, X, t) theta[1L] * log(t), t)
+  coded_01 <- test(function(theta, X, t) theta[1L] * log(t + 1), t - 1)
+  expect_equal(coded_12$baseline, 1)
+  expect_equal(coded_01$baseline, 0)
+  same <- c("observed_statistic", "p_h0", "h0_ref", "h1_ref")
+  expect_equal(coded_12[same], coded_01[same])
+  expect_equal(coded_12$posterior_adequacy, coded_01$posterior_adequacy)
+})
+
+test_that("print() and tidy() name the null", {
+  res <- do.call(mechanism_consistency_test, .mc_confounded(3L))
+  expect_output(print(res), "H0 null: model_without_treatment")
+  expect_identical(tidy(res)$h0_mode, "model_without_treatment")
+})

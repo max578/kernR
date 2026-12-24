@@ -6,10 +6,10 @@
 # density-ratio fit-quality gate, the weight-tail gate and the checks of the
 # propensity model (`bd_hsic_test()`), the check of the model of x given z
 # (`conditional_hsic_test()`),
-# and the mechanism-consistency
-# posterior-adequacy guard (`mechanism_consistency_test()`) -- already computed a reliability
+# and the posterior-adequacy, confounder and baseline guards of
+# `mechanism_consistency_test()` -- already computed a reliability
 # flag (`ess_warning`, `density_ratio_warning`, `weight_tail_warning`,
-# `posterior_adequacy$ok`) and
+# `posterior_adequacy$ok`, `confounder_check$ok`, `baseline_check$ok`) and
 # an ordinary `warning()`, but attached nothing a cross-member gate could
 # recognise without knowing kernR's field names. The leader-node
 # `is_orchestra_decline()` predicate (`ORCHESTRA_dev/integration/
@@ -33,7 +33,8 @@
 #' suffix -- recognise a kernR result whose reliability gate failed. Does not
 #' alter any field on `x`; the raw reliability flags this function is called
 #' from (`ess_warning`, `density_ratio_warning`, `weight_tail_warning`,
-#' `posterior_adequacy$ok`) remain exactly as computed.
+#' `posterior_adequacy$ok`, `confounder_check$ok`, `baseline_check$ok`) remain
+#' exactly as computed.
 #'
 #' @param x A `kernel_test_result` or `mechanism_consistency_result` whose reliability gate
 #'   has already failed.
@@ -52,7 +53,9 @@
 #'
 #' `TRUE` when a reliability gate failed (the ESS floor, the proxymix
 #' density-ratio fit-quality gate, the weight-tail gate or the propensity model
-#' checks of [bd_hsic_test()], the model check of [conditional_hsic_test()], or the mechanism-consistency posterior-adequacy guard) and
+#' checks of [bd_hsic_test()], the model check of [conditional_hsic_test()], or
+#' the posterior-adequacy, confounder and baseline guards of
+#' [mechanism_consistency_test()]) and
 #' the result was stamped with the typed `kernR_abstention` marker. This is
 #' kernR's local mirror of the federation's `is_orchestra_decline()`
 #' predicate (`ORCHESTRA_dev/integration/refusal_contract.R`), scoped to the

@@ -115,6 +115,7 @@ tidy.kernel_test_result <- function(x, ...) {
 #'     \item{h1_percentile}{Numeric. Where the observed statistic sits in the
 #'       model-implied H1 band, in `[0, 1]`.}
 #'     \item{borderline}{Logical. Whether the consistency label is fragile.}
+#'     \item{h0_mode}{Character. The null the p-value refers to.}
 #'     \item{n}{Integer. The sample size.}
 #'   }
 #'
@@ -144,6 +145,7 @@ tidy.mechanism_consistency_result <- function(x, ...) {
     grounding = as.character(x$grounding),
     h1_percentile = as.numeric(x$h1_percentile),
     borderline = as.logical(x$borderline),
+    h0_mode = as.character(x$h0_mode),
     n = as.integer(x$n),
     stringsAsFactors = FALSE
   )

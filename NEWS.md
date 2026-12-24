@@ -21,8 +21,24 @@
       `between_null`, `between_dropped` and `weight_method` are removed from the
       result. Per-cluster statistics are now in `per_cluster_statistic`.
 
+* `mechanism_consistency_test()` has a new default null, so results of default
+  calls change. `h0_mode = "model_without_treatment"` simulates the outcome from
+  the mechanism with every row at the untreated level. The former default,
+  `"permute_within_model"`, is withdrawn and stops with an error: with
+  confounders that explain 60% of the treatment it rejected 16% of true nulls at
+  the 5% level, against 5% for the new default.
+    - With `confounders`, the test now checks that the mechanism holds their
+      effect on the outcome. If not, it warns and declines its verdict
+      (`confounder_check`). It also declines about 5% of correct mechanisms.
+    - Set `baseline` to the untreated level when the treatment is a dose. If it
+      is missing and matters, the test warns and declines (`baseline_check`).
+
 ## Bug fixes
 
+* `mechanism_consistency_test()` took the levels of a two-valued treatment as 0
+  and 1 whatever the data held, so a treatment coded 1 and 2 could stop with an
+  error or be compared with a level not in the data. The levels now come from
+  the data, and the default `baseline` is the lower one.
 * `coverage_test()` rejected almost every calibrated forecast of counts and
   other discrete outputs, because observations tie with the draws. Ties are now
   broken at random, and the new argument `seed` makes the result reproducible.
@@ -37,6 +53,8 @@
   because the randomised transform reused the random numbers of the data. It now
   uses a random number stream of its own. Every result with `type = "draws"` and
   a `seed` changes. The two coverage tests break ties with such a stream too.
+* `print()` and `tidy()` of a `mechanism_consistency_test()` result name the null
+  (`h0_mode`).
 * RBF and Matern kernels and the median bandwidth lost precision for values from
   about 1e6, such as time stamps in seconds. Adding a constant to a variable no
   longer changes them beyond rounding.

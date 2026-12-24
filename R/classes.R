@@ -174,6 +174,7 @@ print.mechanism_consistency_result <- function(x, ...) {
               } else {
                 ""
               }))
+  cat(sprintf("  H0 null: %s\n", x$h0_mode))
   cat(sprintf("  observed bd-HSIC: %.4g\n", x$observed_statistic))
   cat(sprintf("  H0 tail p-value:  %.3f  (in tail: %s)\n", x$p_h0, x$in_tail))
   cat(sprintf("  H1 central [%.4g, %.4g]  obs at H1 pctile %.2f  consistent: %s%s\n",
@@ -190,6 +191,12 @@ print.mechanism_consistency_result <- function(x, ...) {
   if (!isTRUE(x$posterior_adequacy$ok)) {
     cat(sprintf("  [!] posterior-adequacy WARNING: %s\n",
                 x$posterior_adequacy$reason))
+  }
+  if (isFALSE(x$confounder_check$ok)) {
+    cat(sprintf("  [!] confounder WARNING: %s\n", x$confounder_check$reason))
+  }
+  if (isFALSE(x$baseline_check$ok)) {
+    cat(sprintf("  [!] baseline WARNING: %s\n", x$baseline_check$reason))
   }
   invisible(x)
 }

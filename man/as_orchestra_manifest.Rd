@@ -28,7 +28,8 @@ The federation's emit / adapt generic. Both methods set
 \code{inferential_target = "treatment_effects"}: kernR's verdicts are
 hypothesis-test or mechanism-consistency calls about a treatment effect,
 never a point estimate or a prediction. \code{abstained} in the typed \code{summary}
-is set from the result's own reliability flags -- \code{posterior_adequacy$ok}
+is set from the result's own reliability flags -- \code{posterior_adequacy$ok},
+\code{confounder_check$ok} and \code{baseline_check$ok}
 for a mechanism-consistency verdict, \code{ess_warning} / \code{density_ratio_warning} for a kernel
 test -- so a downstream consumer reading only the manifest sees the same
 reliability signal the raw result already carried, without having to know
@@ -48,7 +49,7 @@ verdict <- mechanism_consistency_test(post, mechanism, X = matrix(1, n, 1),
                      n_perm = 99L, seed = 1L)
 m <- as_orchestra_manifest(verdict)
 m@summary$headline
-m@summary$abstained  # FALSE: the posterior-adequacy gate passed
+m@summary$abstained  # FALSE: no guard of the test fired
 
 }
 \seealso{

@@ -27,6 +27,7 @@ Imports:
     mgcv,
     Rcpp,
     S7,
+    splines,
     stats,
     PESTO (>= 0.11.0)
 LinkingTo:

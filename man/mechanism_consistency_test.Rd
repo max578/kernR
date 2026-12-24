@@ -12,7 +12,7 @@ mechanism_consistency_test(
   outcome,
   confounders = NULL,
   density_ratio = "logistic",
-  h0_mode = c("permute_within_model", "model_without_treatment"),
+  h0_mode = "model_without_treatment",
   treatment_type = c("auto", "binary", "continuous"),
   baseline = NULL,
   noise_sd = NULL,
@@ -44,25 +44,30 @@ the construction adapts via \code{treatment_type}.}
 
 \item{confounders}{Numeric matrix of backdoor confounders, or \code{NULL} (default)
 for the unadjusted statistic. When supplied, density-ratio weights break the
-backdoor path so an observational treatment is handled correctly.}
+backdoor path so an observational treatment is handled correctly. The
+mechanism must hold their effect on the outcome too (see \emph{Check of the
+confounder effect}).}
 
 \item{density_ratio}{Character density-ratio backend used for backdoor
 adjustment, passed to \code{\link[=fit_density_ratio]{fit_density_ratio()}}. Default is \code{"logistic"}.}
 
-\item{h0_mode}{Character null construction. \code{"permute_within_model"} (default)
-permutes the model-implied outcome to break the treatment association while
-keeping the model's marginal; \code{"model_without_treatment"} simulates the
-outcome with treatment held at the control baseline so the model itself
-asserts no effect.}
+\item{h0_mode}{Character null construction. The only value is
+\code{"model_without_treatment"}: the outcome is simulated from the mechanism
+with every row at \code{baseline}, so the model keeps the effect of the
+covariates and has no treatment effect. The former default,
+\code{"permute_within_model"}, is withdrawn and stops with an error of class
+\code{"kernR_permute_within_model_withdrawn"}.}
 
 \item{treatment_type}{Character. \code{"auto"} (default) calls a treatment with two
-or fewer distinct levels binary, otherwise continuous. \code{"binary"} recovers
-the \code{t = 0} to \code{t = 1} contrast exactly; \code{"continuous"} contrasts across the
-observed dose range.}
+or fewer distinct levels binary, otherwise continuous. Both contrast the
+lowest with the highest observed value, so a two-valued treatment may be
+coded 0 and 1, 1 and 2, or in any other way the mechanism understands. The
+type sets the default of \code{baseline}.}
 
-\item{baseline}{Numeric control level at which the mechanism is switched off
-for the null. Defaults to \code{0} for a binary treatment and the treatment mean
-for a continuous one.}
+\item{baseline}{Numeric. The untreated level, at which the mechanism is
+evaluated for the null. Defaults to the lower level of a binary treatment
+and to the mean of a continuous one. Set it for a dose, usually to \code{0}:
+see \emph{Choice of the baseline}.}
 
 \item{noise_sd}{Numeric observation-noise standard deviation for the
 model-implied draws, or \code{NULL} (default) to estimate it from the model
@@ -96,7 +101,13 @@ An object of class \code{"mechanism_consistency_result"}: a list carrying the ob
 bd-HSIC statistic, the H0 tail p-value and in-tail flag, the H1 central
 interval, the H1 consistency flag and percentile, a \code{borderline} flag, the
 three-way \code{decision}, a \code{posterior_adequacy} diagnostic, and the reference
-draws. A \code{print()} method is provided.
+draws. \code{confounder_check} is a list with \code{ok}, \code{p_value} and \code{reason}; \code{ok}
+is \code{NA} without \code{confounders}, or when the check cannot be computed.
+\code{baseline_check} is a list with \code{ok}, \code{spread} (the standard deviation the
+check uses, \code{NA} when it is not needed) and \code{reason}. When
+\code{posterior_adequacy}, \code{confounder_check} or \code{baseline_check} has \code{ok = FALSE}, the result has the extra class \code{"kernR_abstention"}: the numbers and
+the decision are as computed but should not be relied on. A \code{print()}
+method is provided.
 }
 \description{
 Tests whether an observed treatment effect is consistent with the effect a
@@ -113,7 +124,7 @@ to the engine \code{\link[=bd_hsic_test]{bd_hsic_test()}} uses. It differs in th
 than a permutation null, it draws \code{n_perm} model-implied replicates, sampling
 a posterior draw with replacement each time so the band integrates over the
 posterior. The alternative band H1 is the model's prediction at the observed
-treatment; the null band H0 is one of the two \code{h0_mode} constructions. The
+treatment; the null band H0 is its prediction with every row at \code{baseline}. The
 observed statistic is read against both: a small H0 tail p-value means an
 effect is present, and consistency with the H1 band means that effect matches
 the model's prediction.
@@ -126,6 +137,57 @@ posterior at its source, for example with ensemble inflation in the simulator
 calibration. The guard reads the spread of the effect itself, not per-
 parameter spread, so a well-identified nuisance covariate does not trip it.
 }
+\section{Check of the confounder effect}{
+
+The weights do not remove the need for a mechanism that holds the effect of
+the confounders on the outcome. In simulation with 200 rows, confounders that
+explained 60\% of the treatment and a mechanism without their effect, the test
+rejected 11\% to 18\% of true nulls at the 5\% level when the effect was linear,
+and nearly all when it was curved.
+
+With \code{confounders}, the test therefore checks whether the outcome less the
+prediction of the mechanism still depends on them once the treatment is
+accounted for, at the 5\% level. A real treatment effect the mechanism does
+not predict does not trigger the check. When it finds dependence, the test
+warns, sets \code{confounder_check$ok = FALSE} and declines its verdict.
+
+What it sees: linear and curved effects of single confounders, and products
+of pairs if there are enough rows. In the same simulations it found every kind
+of fully omitted effect in at least 99\% of data sets.
+
+What it can miss or misread:
+\itemize{
+\item Effects of another shape, and confounders that were not supplied.
+\item Small omissions. With five confounders and one left out it found 37\%
+at 100 rows and 87\% at 200.
+\item It also fires when the treatment effect differs with a confounder in a
+way the mechanism lacks. The test then declines although the effect is
+real.
+\item It declines about 5\% of correct mechanisms, and about 6.5\% when the
+noise spreads with a confounder. It judges the mechanism at the posterior
+mean, so an uncertain confounder coefficient adds to that (8.8\% in one
+setting).
+}
+}
+
+\section{Choice of the baseline}{
+
+\code{baseline} must be the untreated level. It does not matter when the treatment
+effect of the mechanism is the same in every row. When the effect differs with
+a covariate, the null contains that difference at \code{baseline}, and a wrong
+value gives false positives if the treatment is confounded.
+
+The default for a continuous treatment is its mean, which is wrong for a
+dose. If \code{confounders} are given and \code{baseline} is not, the test compares the
+predictions at the mean and at the lowest observed treatment. When their
+difference varies between rows by more than 0.1 of \code{noise_sd} (standard
+deviation), it warns with class \code{"kernR_baseline_not_set"}, sets
+\code{baseline_check$ok = FALSE} and declines its verdict.
+
+A wrong \code{baseline} that you set yourself is not detected. In one simulated
+setting it led to 12.4\% rejections of true nulls at the 5\% level.
+}
+
 \examples{
 set.seed(1)
 n <- 80
