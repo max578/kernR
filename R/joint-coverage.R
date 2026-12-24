@@ -5,12 +5,12 @@
 # but a wrong correlation passes. joint_coverage_test() closes that gap with a
 # multivariate rank histogram: each held-out observation is reduced, together
 # with the ensemble, to a single multivariate rank via a pre-rank function, and
-# the histogram of those ranks is tested for uniformity. The band-depth
-# pre-rank (default) is sensitive to dependence miscalibration that marginal
-# methods miss; the average-rank pre-rank reproduces the familiar U-shape =
-# under-dispersed reading. This is the joint complement to coverage_test() in
-# the validation surface, and the right tool for asking whether an ensemble's
-# covariance -- not just its margins -- is calibrated.
+# the histogram of those ranks is tested for uniformity. Both pre-ranks see
+# dependence miscalibration that marginal methods miss: band depth (default)
+# ranks points by centrality, and the average rank reproduces the familiar
+# U-shape = under-dispersed reading. This is the joint complement to
+# coverage_test() in the validation surface, and the right tool for asking
+# whether an ensemble's covariance -- not just its margins -- is calibrated.
 
 #' Joint (Multivariate) Calibration Diagnostic for a Predictive Ensemble
 #'
@@ -27,7 +27,7 @@
 #' \describe{
 #'   \item{`"band_depth"` (default)}{Ranks points by multivariate centrality
 #'     (band depth; Thorarinsdottir et al. 2016). Sensitive to dependence /
-#'     correlation miscalibration that marginal and average-rank methods miss.
+#'     correlation miscalibration that marginal methods miss.
 #'     The reading is a *slope*: a mean rank below `0.5` means observations fall
 #'     outside the ensemble cloud (jointly under-dispersed); above `0.5` means
 #'     they sit too centrally (over-dispersed); a non-uniform histogram with a
@@ -36,8 +36,10 @@
 #'   \item{`"average"`}{Ranks points by the sum of their per-dimension ranks
 #'     (Gneiting et al. 2008). Gives the familiar rank-histogram reading -- a
 #'     U-shape and a dispersion ratio above one mean under-dispersion, an
-#'     inverted-U and a ratio below one mean over-dispersion -- but is weaker
-#'     against correlation-only errors.}
+#'     inverted-U and a ratio below one mean over-dispersion. It also detects
+#'     errors of correlation: in simulations with two normal outputs,
+#'     independent in the ensemble and correlated in the observations, it
+#'     rejected more often than band depth.}
 #' }
 #'
 #' Under calibration the multivariate rank is uniform on `{1, ..., n_draws + 1}`
@@ -49,12 +51,23 @@
 #' dispersion and mean-rank summaries alongside it. A joint test needs at least
 #' two output dimensions; for a single output use [coverage_test()].
 #'
+#' **Tied values.** Counts and other discrete outputs give observations that
+#' equal some of the draws. When that happens in any output, draws and
+#' observations are ranked together once, and equal pre-ranks are put in random
+#' order by one rule for draws and observations alike.
+#'
 #' @inheritParams coverage_test
 #' @param prerank Character. Pre-rank function: `"band_depth"` (default,
-#'   dependence-sensitive) or `"average"` (familiar dispersion reading).
+#'   centrality of each point) or `"average"` (familiar dispersion reading).
 #' @param seed Integer or `NULL`. Random seed: multivariate ranks break
 #'   pre-rank ties at random, so a non-`NULL` seed makes the result
-#'   reproducible.
+#'   reproducible. When observations equal draws, the ranks use a random number
+#'   stream derived from `seed`, separate from the one that `set.seed(seed)`
+#'   starts, so `seed` may be the seed the data were made with. If you leave
+#'   `seed` as `NULL`, do not repeat the `set.seed()` call that made the data
+#'   just before the test: tied values would then be ranked with the random
+#'   numbers that made the data, and a calibrated ensemble can be rejected far
+#'   too often.
 #'
 #' @returns An object of class `"joint_coverage_test"` with components:
 #'   \describe{
@@ -137,7 +150,12 @@ joint_coverage_test.default <- function(x, observed,
   m_aug   <- n_draws + 1L
 
   # Multivariate ranks via the chosen pre-rank, normalised to (0, 1) ------
-  ranks <- .mv_prerank_ranks(ensemble, observed, prerank)
+  ranks <- if (any(.tied_outputs(ensemble, observed))) {
+    .fresh_stream(seed)
+    .mv_pooled_ranks(ensemble, observed, prerank)
+  } else {
+    .mv_prerank_ranks(ensemble, observed, prerank)
+  }
   u <- (ranks - 0.5) / m_aug
 
   # Central-rank-band coverage at each nominal level ---------------------
@@ -234,7 +252,7 @@ print.joint_coverage_test <- function(x, ...) {
       x$n_obs, " held-out obs\n", sep = "")
   cat("Pre-rank:    ", x$prerank,
       if (identical(x$prerank, "band_depth")) {
-        " (dependence-sensitive)"
+        " (centrality)"
       } else {
         " (dispersion reading)"
       }, "\n", sep = "")
@@ -298,6 +316,33 @@ print.joint_coverage_test <- function(x, ...) {
     out[i] <- rank(pr, ties.method = "random")[1L]         # obs rank among M
   }
   out
+}
+
+#' Multivariate ranks of observations when some equal a draw
+#'
+#' Draws and observations are ranked together once, so each point has one
+#' pre-rank whichever group it belongs to. Equal pre-ranks are ordered by one
+#' uniform number for each point, and an observation's rank is its place among
+#' the draws. Under calibration the ranks then follow the law of one continuous
+#' output, for which the factor `1 + n_obs / n_draws` holds.
+#'
+#' @inheritParams .mv_prerank_ranks
+#' @returns Integer vector of `n_obs` ranks in `{1, ..., n_draws + 1}`.
+#' @noRd
+#' @keywords internal
+.mv_pooled_ranks <- function(ensemble, observed, prerank) {
+  n_draws <- nrow(ensemble)
+  n_all <- n_draws + nrow(observed)
+  r <- apply(rbind(ensemble, observed), 2L, rank, ties.method = "average")
+  pr <- if (identical(prerank, "average")) {
+    rowSums(r)
+  } else {
+    rowSums((r - 1) * (n_all - r))
+  }
+  sorted <- order(pr, stats::runif(n_all))
+  draws_below <- integer(n_all)
+  draws_below[sorted] <- cumsum(sorted <= n_draws)
+  draws_below[-seq_len(n_draws)] + 1L
 }
 
 #' Classify a joint-calibration result

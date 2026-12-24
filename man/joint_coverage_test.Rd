@@ -35,7 +35,7 @@ arguments passed on to the default method, such as \code{seed}.}
 is a \code{pesto_ensemble} carrying an \code{observed} slot, may be \code{NULL}.}
 
 \item{prerank}{Character. Pre-rank function: \code{"band_depth"} (default,
-dependence-sensitive) or \code{"average"} (familiar dispersion reading).}
+centrality of each point) or \code{"average"} (familiar dispersion reading).}
 
 \item{levels}{Numeric vector in \verb{(0, 1)}. Central predictive-interval levels
 at which to report empirical coverage. Default \code{c(0.5, 0.8, 0.9)}.}
@@ -48,7 +48,13 @@ verdict. Default \code{0.05}.}
 
 \item{seed}{Integer or \code{NULL}. Random seed: multivariate ranks break
 pre-rank ties at random, so a non-\code{NULL} seed makes the result
-reproducible.}
+reproducible. When observations equal draws, the ranks use a random number
+stream derived from \code{seed}, separate from the one that \code{set.seed(seed)}
+starts, so \code{seed} may be the seed the data were made with. If you leave
+\code{seed} as \code{NULL}, do not repeat the \code{set.seed()} call that made the data
+just before the test: tied values would then be ranked with the random
+numbers that made the data, and a calibrated ensemble can be rejected far
+too often.}
 
 \item{outputs}{Optional character vector of manifest output columns to test
 (the \code{real_name} column is always excluded). Defaults to all numeric output
@@ -90,7 +96,7 @@ The pre-rank function determines what miscalibration is visible:
 \describe{
 \item{\code{"band_depth"} (default)}{Ranks points by multivariate centrality
 (band depth; Thorarinsdottir et al. 2016). Sensitive to dependence /
-correlation miscalibration that marginal and average-rank methods miss.
+correlation miscalibration that marginal methods miss.
 The reading is a \emph{slope}: a mean rank below \code{0.5} means observations fall
 outside the ensemble cloud (jointly under-dispersed); above \code{0.5} means
 they sit too centrally (over-dispersed); a non-uniform histogram with a
@@ -99,8 +105,10 @@ shift.}
 \item{\code{"average"}}{Ranks points by the sum of their per-dimension ranks
 (Gneiting et al. 2008). Gives the familiar rank-histogram reading -- a
 U-shape and a dispersion ratio above one mean under-dispersion, an
-inverted-U and a ratio below one mean over-dispersion -- but is weaker
-against correlation-only errors.}
+inverted-U and a ratio below one mean over-dispersion. It also detects
+errors of correlation: in simulations with two normal outputs,
+independent in the ensemble and correlated in the observations, it
+rejected more often than band depth.}
 }
 
 Under calibration the multivariate rank is uniform on \verb{\{1, ..., n_draws + 1\}}
@@ -111,6 +119,11 @@ statistic by \code{1 + n_obs / n_draws}, as in \code{\link[=coverage_test]{cover
 few held-out observations the uniformity test has low power; read the
 dispersion and mean-rank summaries alongside it. A joint test needs at least
 two output dimensions; for a single output use \code{\link[=coverage_test]{coverage_test()}}.
+
+\strong{Tied values.} Counts and other discrete outputs give observations that
+equal some of the draws. When that happens in any output, draws and
+observations are ranked together once, and equal pre-ranks are put in random
+order by one rule for draws and observations alike.
 }
 \examples{
 set.seed(1)

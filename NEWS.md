@@ -27,6 +27,16 @@
   other discrete outputs, because observations tie with the draws. Ties are now
   broken at random, and the new argument `seed` makes the result reproducible.
   Results without such ties do not change.
+* `joint_coverage_test()` rejected too many calibrated forecasts of counts and
+  other discrete outputs with the band-depth pre-rank, and too few with the
+  average rank, because each observation was ranked separately among tied draws.
+  Draws and observations are now ranked together once. Results without ties
+  between observations and draws do not change.
+* `conditional_calibration_test()` with `type = "draws"` could reject far too
+  many calibrated forecasts when `seed` was the seed the data were made with,
+  because the randomised transform reused the random numbers of the data. It now
+  uses a random number stream of its own. Every result with `type = "draws"` and
+  a `seed` changes. The two coverage tests break ties with such a stream too.
 * RBF and Matern kernels and the median bandwidth lost precision for values from
   about 1e6, such as time stamps in seconds. Adding a constant to a variable no
   longer changes them beyond rounding.
@@ -49,6 +59,8 @@
 * The help pages of `hsic_test()`, `hsic_test_nystrom()`, `mmd_test()`,
   `dr_date_test()`, `dr_dett_test()` and `bd_hsic_test()` say that `alpha` has
   no effect.
+* `?joint_coverage_test` no longer says that the average-rank pre-rank misses
+  errors of correlation. It can detect them more often than band depth.
 * `?ksd_test` warns that parameters fitted to a few other rows make the test
   reject too often.
 * `?fit_density_ratio` explains when a two-valued `x` needs squared confounders.

@@ -44,7 +44,13 @@ conditional and the marginal null.}
 \item{alpha}{Numeric in \verb{(0, 1)}. Significance level for the verdict.}
 
 \item{seed}{Integer or \code{NULL}. Random seed for the randomised transform and
-the bootstrap multipliers.}
+the bootstrap multipliers. With \code{type = "draws"} both use a random number
+stream derived from \code{seed}, separate from the one that \code{set.seed(seed)}
+starts, so \code{seed} may be the seed the data were made with. If you leave
+\code{seed} as \code{NULL} with \code{type = "draws"}, do not repeat the \code{set.seed()} call
+that made the data just before the test: the randomised transform would then
+use the random numbers that made the data, and a calibrated forecast can be
+rejected far too often.}
 
 \item{gradient}{Numeric \verb{n x p} matrix, or a vector for \code{p = 1}. Row \code{i}
 is the derivative, with respect to the \code{p} fitted parameters and at their

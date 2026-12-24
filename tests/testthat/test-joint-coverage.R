@@ -133,3 +133,73 @@ test_that("the manifest method dispatches via the registered S7 alias (K1)", {
   expect_s3_class(fit, "joint_coverage_test")
   expect_equal(fit$pesto_metadata$run_id, "jcov")
 })
+
+# Tied outputs ----------------------------------------------------------------
+
+test_that("tied outputs hold the level with the seed of the data", {
+  p <- vapply(
+    seq_len(100L),
+    function(i) {
+      set.seed(i)
+      ens <- matrix(stats::rbinom(400L, 1L, 0.3), ncol = 2L)
+      obs <- matrix(stats::rbinom(400L, 1L, 0.3), ncol = 2L)
+      c(
+        joint_coverage_test(ens, obs, seed = i)$calibration$p_value,
+        joint_coverage_test(
+          ens,
+          obs,
+          prerank = "average",
+          seed = i
+        )$calibration$p_value
+      )
+    },
+    numeric(2L)
+  )
+  # 5% expected; 15 or more of 100 has probability 0.0001
+  expect_true(all(rowSums(p <= 0.05) <= 14L))
+})
+
+test_that("ranks of tied outputs lie between their strict and weak counts", {
+  set.seed(10L)
+  ens <- matrix(stats::rpois(300L, 3), ncol = 3L)
+  obs <- matrix(stats::rpois(90L, 4), ncol = 3L)
+  r <- apply(rbind(ens, obs), 2L, rank)
+  score <- list(
+    average = rowSums(r),
+    band_depth = rowSums((r - 1) * (nrow(r) - r))
+  )
+  for (prerank in names(score)) {
+    of_draws <- score[[prerank]][1:100]
+    of_obs <- score[[prerank]][101:130]
+    below <- vapply(of_obs, function(s) sum(of_draws < s), integer(1L))
+    not_above <- vapply(of_obs, function(s) sum(of_draws <= s), integer(1L))
+    ranks <- joint_coverage_test(ens, obs, prerank = prerank, seed = 1L)$ranks
+    expect_type(ranks, "integer")
+    expect_true(all(ranks >= below + 1L & ranks <= not_above + 1L))
+  }
+})
+
+test_that("a biased forecast of counts is detected with its direction", {
+  set.seed(11L)
+  ens <- matrix(stats::rpois(400L, 5), ncol = 2L)
+  obs <- matrix(stats::rpois(400L, 3), ncol = 2L)
+  fit <- joint_coverage_test(ens, obs, prerank = "average", seed = 1L)
+  expect_true(fit$reject)
+  expect_match(fit$verdict, "too high")
+})
+
+test_that("ranks of tied outputs follow the seed or the caller's stream", {
+  set.seed(12L)
+  ens <- matrix(stats::rpois(400L, 3), ncol = 2L)
+  obs <- matrix(stats::rpois(100L, 3), ncol = 2L)
+  seeded <- function(s) joint_coverage_test(ens, obs, seed = s)$ranks
+  expect_identical(seeded(1L), seeded(1L))
+  expect_false(identical(seeded(1L), seeded(2L)))
+
+  unseeded <- function(s) {
+    set.seed(s)
+    joint_coverage_test(ens, obs)$ranks
+  }
+  expect_identical(unseeded(1L), unseeded(1L))
+  expect_false(identical(unseeded(1L), unseeded(2L)))
+})

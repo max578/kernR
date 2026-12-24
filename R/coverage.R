@@ -62,7 +62,12 @@
 #' @param alpha Numeric in `(0, 1)`. Significance level for the calibration
 #'   verdict. Default `0.05`.
 #' @param seed Integer or `NULL`. Random seed for breaking ties between
-#'   observations and draws.
+#'   observations and draws. Ties use a random number stream derived from
+#'   `seed`, separate from the one that `set.seed(seed)` starts, so `seed` may
+#'   be the seed the data were made with. If you leave `seed` as `NULL`, do not
+#'   repeat the `set.seed()` call that made the data just before the test: the
+#'   ties would then be broken with the random numbers that made the data, and
+#'   a calibrated ensemble can be rejected almost every time.
 #' @param ... For the `pesto_ensemble` and `pesto_ensemble_manifest` methods,
 #'   arguments passed on to the default method, such as `seed`.
 #'
@@ -135,7 +140,7 @@ coverage_test.default <- function(x, observed,
   d       <- ncol(ensemble)
 
   if (!is.null(seed)) set.seed(seed)
-  untied <- .break_ties(ensemble, observed)
+  untied <- .break_ties(ensemble, observed, seed)
   ensemble <- untied$ensemble
   observed <- untied$observed
 
@@ -273,6 +278,42 @@ print.coverage_test <- function(x, ...) {
 
 # Internal helpers -----------------------------------------------------------
 
+#' Start a random number stream separate from that of `set.seed(seed)`
+#'
+#' Data made after `set.seed(seed)` share their random numbers with a test that
+#' starts from the same seed. The second seed is a draw from the first stream,
+#' so results stay reproducible, and the generator kind does not change. The
+#' draw is subtracted from the largest integer so that it differs from a seed
+#' the caller derives with `sample.int(.Machine$integer.max, 1L)`. For tests
+#' only: a function that generates data must not share this stream.
+#'
+#' @param seed Integer or `NULL`. `NULL` leaves the caller's stream as it is.
+#' @returns `invisible(NULL)`.
+#' @noRd
+#' @keywords internal
+.fresh_stream <- function(seed) {
+  if (!is.null(seed)) {
+    set.seed(seed)
+    set.seed(.Machine$integer.max - sample.int(.Machine$integer.max, 1L))
+  }
+  invisible(NULL)
+}
+
+#' Find the outputs in which an observation equals a draw
+#'
+#' @param ensemble Numeric `n_draws x d` matrix.
+#' @param observed Numeric `n_obs x d` matrix.
+#' @returns Logical vector of length `d`.
+#' @noRd
+#' @keywords internal
+.tied_outputs <- function(ensemble, observed) {
+  vapply(
+    seq_len(ncol(ensemble)),
+    function(j) any(observed[, j] %in% ensemble[, j]),
+    logical(1L)
+  )
+}
+
 #' Break ties between observations and draws at random
 #'
 #' In a column where some observation equals a draw, each value becomes its
@@ -282,14 +323,19 @@ print.coverage_test <- function(x, ...) {
 #'
 #' @param ensemble Numeric `n_draws x d` matrix.
 #' @param observed Numeric `n_obs x d` matrix.
+#' @param seed Integer or `NULL`, passed to `.fresh_stream()` when there are
+#'   ties.
 #' @returns List with `ensemble` and `observed`.
 #' @noRd
 #' @keywords internal
-.break_ties <- function(ensemble, observed) {
-  for (j in seq_len(ncol(ensemble))) {
+.break_ties <- function(ensemble, observed, seed = NULL) {
+  tied <- which(.tied_outputs(ensemble, observed))
+  if (length(tied) > 0L) {
+    .fresh_stream(seed)
+  }
+  for (j in tied) {
     draws <- ensemble[, j]
     obs <- observed[, j]
-    if (!any(obs %in% draws)) next
     values <- sort(unique(c(draws, obs)))
     ensemble[, j] <- match(draws, values) + stats::runif(length(draws))
     observed[, j] <- match(obs, values) + stats::runif(length(obs))

@@ -342,3 +342,45 @@ test_that("the estimation correction refuses inputs outside its scope", {
                                                vcov = v_round),
                   "conditional_calibration_test")
 })
+
+# Random number streams -------------------------------------------------------
+
+test_that("type draws holds its level with the seed of the data", {
+  p <- vapply(
+    seq_len(100L),
+    function(i) {
+      set.seed(i)
+      y <- stats::rpois(200L, 3)
+      draws <- matrix(stats::rpois(200L * 50L, 3), nrow = 200L)
+      conditional_calibration_test(
+        draws,
+        y,
+        NULL,
+        type = "draws",
+        n_boot = 99L,
+        seed = i
+      )$p_value
+    },
+    numeric(1L)
+  )
+  # 5% expected; 15 or more of 100 has probability 0.0001
+  expect_lte(sum(p <= 0.05), 14L)
+})
+
+test_that("type draws without a seed follows the caller's stream", {
+  set.seed(47L)
+  y <- stats::rpois(60L, 3)
+  draws <- matrix(stats::rpois(60L * 20L, 3), nrow = 60L)
+  pit_at <- function(s) {
+    set.seed(s)
+    conditional_calibration_test(
+      draws,
+      y,
+      NULL,
+      type = "draws",
+      n_boot = 19L
+    )$pit
+  }
+  expect_identical(pit_at(1L), pit_at(1L))
+  expect_false(identical(pit_at(1L), pit_at(2L)))
+})

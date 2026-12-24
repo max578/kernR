@@ -43,7 +43,12 @@ uniformity test. Default \code{10}.}
 verdict. Default \code{0.05}.}
 
 \item{seed}{Integer or \code{NULL}. Random seed for breaking ties between
-observations and draws.}
+observations and draws. Ties use a random number stream derived from
+\code{seed}, separate from the one that \code{set.seed(seed)} starts, so \code{seed} may
+be the seed the data were made with. If you leave \code{seed} as \code{NULL}, do not
+repeat the \code{set.seed()} call that made the data just before the test: the
+ties would then be broken with the random numbers that made the data, and
+a calibrated ensemble can be rejected almost every time.}
 
 \item{outputs}{Optional character vector of manifest output columns to test
 (the \code{real_name} column is always excluded). Defaults to all numeric output

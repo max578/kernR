@@ -215,3 +215,75 @@ test_that("no random numbers are used when no observation equals a draw", {
   coverage_test(draws, obs)
   expect_identical(.Random.seed, before)
 })
+
+# Random number streams -------------------------------------------------------
+
+test_that("coverage_test() holds its level with the seed of the data", {
+  p <- vapply(
+    seq_len(100L),
+    function(i) {
+      set.seed(i)
+      draws <- matrix(stats::rpois(400L, 3), ncol = 2L)
+      obs <- matrix(stats::rpois(400L, 3), ncol = 2L)
+      coverage_test(draws, obs, seed = i)$calibration$p_value
+    },
+    numeric(1L)
+  )
+  # 5% expected; 15 or more of 100 has probability 0.0001
+  expect_lte(sum(p <= 0.05), 14L)
+})
+
+test_that("coverage_test() without a seed follows the caller's stream", {
+  set.seed(6L)
+  draws <- matrix(stats::rpois(200L, 3))
+  obs <- matrix(stats::rpois(50L, 3))
+  pit_at <- function(s) {
+    set.seed(s)
+    coverage_test(draws, obs)$pit
+  }
+  expect_identical(pit_at(1L), pit_at(1L))
+  expect_false(identical(pit_at(1L), pit_at(2L)))
+})
+
+test_that("the fresh stream differs from the streams a caller starts", {
+  first <- function() stats::runif(5L)
+  set.seed(7L)
+  data_stream <- first()
+  set.seed(7L)
+  set.seed(sample.int(.Machine$integer.max, 1L))
+  derived_stream <- first()
+  .fresh_stream(7L)
+  fresh <- first()
+  expect_false(any(fresh %in% c(data_stream, derived_stream)))
+  .fresh_stream(7L)
+  expect_identical(first(), fresh)
+
+  set.seed(8L)
+  before <- .Random.seed
+  .fresh_stream(NULL)
+  expect_identical(.Random.seed, before)
+})
+
+test_that("the tests with ties keep the caller's generator kind", {
+  old <- RNGkind()
+  on.exit(suppressWarnings(do.call(RNGkind, as.list(old))))
+  set.seed(9L)
+  draws <- matrix(as.numeric(stats::rpois(400L, 3)), ncol = 2L)
+  obs <- matrix(as.numeric(stats::rpois(100L, 3)), ncol = 2L)
+  rows <- matrix(stats::rpois(1000L, 3), nrow = 50L)
+  for (kind in c("L'Ecuyer-CMRG", "Wichmann-Hill")) {
+    suppressWarnings(RNGkind(kind, "Box-Muller", "Rounding"))
+    set <- RNGkind()
+    coverage_test(draws, obs, seed = 1L)
+    joint_coverage_test(draws, obs, seed = 1L)
+    conditional_calibration_test(
+      rows,
+      obs[, 1L],
+      NULL,
+      type = "draws",
+      n_boot = 19L,
+      seed = 1L
+    )
+    expect_identical(RNGkind(), set)
+  }
+})

@@ -203,7 +203,13 @@
 #'   conditional and the marginal null.
 #' @param alpha Numeric in `(0, 1)`. Significance level for the verdict.
 #' @param seed Integer or `NULL`. Random seed for the randomised transform and
-#'   the bootstrap multipliers.
+#'   the bootstrap multipliers. With `type = "draws"` both use a random number
+#'   stream derived from `seed`, separate from the one that `set.seed(seed)`
+#'   starts, so `seed` may be the seed the data were made with. If you leave
+#'   `seed` as `NULL` with `type = "draws"`, do not repeat the `set.seed()` call
+#'   that made the data just before the test: the randomised transform would then
+#'   use the random numbers that made the data, and a calibrated forecast can be
+#'   rejected far too often.
 #' @param gradient Numeric `n x p` matrix, or a vector for `p = 1`. Row `i`
 #'   is the derivative, with respect to the `p` fitted parameters and at their
 #'   estimates, of the PIT of test observation `i` with its outcome held fixed
@@ -378,7 +384,11 @@ conditional_calibration_test <- function(
   # a zero vcov leaves the null as it is, and draws no zeta
   draw_zeta <- corr$corrected && any(corr$vcov != 0)
 
-  if (!is.null(seed)) set.seed(seed)
+  if (identical(type, "draws")) {
+    .fresh_stream(seed)
+  } else if (!is.null(seed)) {
+    set.seed(seed)
+  }
 
   # Transform the forecast into U, or the binary residual ---------------------
   pit <- switch(
