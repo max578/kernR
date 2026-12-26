@@ -122,7 +122,7 @@ gaussian_score <- function(mean = NULL, sigma = NULL) {
 #' whose parameters were fitted to `x`, as in
 #' `gaussian_score(mean = colMeans(x), sigma = cov(x))`, leaves the bootstrap
 #' null too wide (Key et al., 2025). With that score and normal data the test
-#' rejected in at most 1 of 1000 simulated data sets at the 5% level
+#' rejected in at most 0.3% of 10000 simulated data sets at the 5% level
 #' (`n` 100 and 200, one and two dimensions), against about 5% with the true
 #' score, so it can miss real departures.
 #'

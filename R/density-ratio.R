@@ -39,6 +39,10 @@
 #'   curve, for example because the groups differ in the spread of `z`, add
 #'   the squares of `z` as columns. [bd_hsic_test()] with one column of `x`
 #'   does not need this: it passes a propensity score in place of `z`.
+#'   The weights of `"ranger"` and `"xgboost"` follow the exact weights only
+#'   loosely. In one simulated data set with one Gaussian confounder and 1500
+#'   rows, the slope of their log weight on the exact log weight was 0.53 and
+#'   0.66, against about 1 for `"logistic"` and `"proxymix"`.
 #' * `"proxymix"` -- Gaussian-mixture density-ratio. Fits one GMM to the
 #'   joint sample cloud `(x, z)` and one to a permuted
 #'   product-of-marginals cloud via `proxymix::fit_proxymix(regime =
@@ -48,7 +52,7 @@
 #'   returned fit; query them via `fit$diagnostics`. Its weights are
 #'   noisier than those of `"logistic"`: with `x` independent of `z` and
 #'   1000 training rows, the median ratio of their standard deviation to
-#'   their mean was 0.19, against 0.09, in simulation.
+#'   their mean was 0.18, against 0.07, in simulation.
 #'
 #' Introduced in kernR 0.0.0.9014 to close the documented-but-
 #' unimplemented sample-split gap in [bd_hsic_test()] (see NEWS).

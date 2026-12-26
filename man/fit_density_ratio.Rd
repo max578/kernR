@@ -85,6 +85,10 @@ values the log odds of \code{x} are then a straight line in \code{z}. When they
 curve, for example because the groups differ in the spread of \code{z}, add
 the squares of \code{z} as columns. \code{\link[=bd_hsic_test]{bd_hsic_test()}} with one column of \code{x}
 does not need this: it passes a propensity score in place of \code{z}.
+The weights of \code{"ranger"} and \code{"xgboost"} follow the exact weights only
+loosely. In one simulated data set with one Gaussian confounder and 1500
+rows, the slope of their log weight on the exact log weight was 0.53 and
+0.66, against about 1 for \code{"logistic"} and \code{"proxymix"}.
 \item \code{"proxymix"} -- Gaussian-mixture density-ratio. Fits one GMM to the
 joint sample cloud \verb{(x, z)} and one to a permuted
 product-of-marginals cloud via \code{proxymix::fit_proxymix(regime = "sample")}; ratios are evaluated in log-space from
@@ -93,7 +97,7 @@ final log-likelihood, iteration count) are surfaced on the
 returned fit; query them via \code{fit$diagnostics}. Its weights are
 noisier than those of \code{"logistic"}: with \code{x} independent of \code{z} and
 1000 training rows, the median ratio of their standard deviation to
-their mean was 0.19, against 0.09, in simulation.
+their mean was 0.18, against 0.07, in simulation.
 }
 
 Introduced in kernR 0.0.0.9014 to close the documented-but-

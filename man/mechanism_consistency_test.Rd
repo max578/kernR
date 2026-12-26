@@ -142,8 +142,9 @@ parameter spread, so a well-identified nuisance covariate does not trip it.
 The weights do not remove the need for a mechanism that holds the effect of
 the confounders on the outcome. In simulation with 200 rows, confounders that
 explained 60\% of the treatment and a mechanism without their effect, the test
-rejected 11\% to 18\% of true nulls at the 5\% level when the effect was linear,
-and nearly all when it was curved.
+rejected 12\% to 18\% of true nulls at the 5\% level when the effect was linear,
+and nearly all when it was curved. With a two-valued treatment that depended
+less on the confounder it rejected 8\%.
 
 With \code{confounders}, the test therefore checks whether the outcome less the
 prediction of the mechanism still depends on them once the treatment is
@@ -158,14 +159,14 @@ of fully omitted effect in at least 99\% of data sets.
 What it can miss or misread:
 \itemize{
 \item Effects of another shape, and confounders that were not supplied.
-\item Small omissions. With five confounders and one left out it found 37\%
+\item Small omissions. With five confounders and one left out it found 40\%
 at 100 rows and 87\% at 200.
 \item It also fires when the treatment effect differs with a confounder in a
 way the mechanism lacks. The test then declines although the effect is
 real.
-\item It declines about 5\% of correct mechanisms, and about 6.5\% when the
+\item It declines about 5\% of correct mechanisms, and about 6\% when the
 noise spreads with a confounder. It judges the mechanism at the posterior
-mean, so an uncertain confounder coefficient adds to that (8.8\% in one
+mean, so an uncertain confounder coefficient adds to that (10\% in one
 setting).
 }
 }

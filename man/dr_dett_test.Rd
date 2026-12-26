@@ -134,10 +134,21 @@ has not been confirmed. It means only that nothing was found. The check can
 also refuse a correct model, in about 5\% of data sets when a confounder has 3
 to 9 distinct values and more rarely otherwise.
 
-With 5 confounders and 100 rows, a wavy interaction between two confounders
-still gave false positives in 13 of 100 data sets at the 5\% level in
-simulations, with no warning. With 200 rows it was 5 to 6 of 100. Between 100
-and 200 rows it was not measured.
+\strong{A fast wavy interaction gives false positives, almost always without a
+warning.} The check almost never finds it, and more rows can make it worse.
+In simulations with 5 confounders \code{z} and no effect, the log odds of treatment
+and the outcome both held the same interaction of two confounders. False
+positives at the 5\% level (1000 data sets, 500 for \verb{1.5 sin(4 z_1) z_2} at 200
+rows):\tabular{lllll}{
+   Interaction \tab Rows \tab \code{bd_hsic_test()} \tab \code{dr_date_test()} \tab \code{dr_dett_test()} \cr
+   \verb{1.5 sin(2 z_1) sin(2 z_2)} \tab 100 \tab 12\% \tab 13\% \tab 12\% \cr
+   \verb{1.5 sin(2 z_1) sin(2 z_2)} \tab 200 \tab 5\% \tab 4\% \tab 4\% \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 100 \tab 37\% \tab 42\% \tab 39\% \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 200 \tab 61\% \tab 67\% \tab not run \cr
+}
+
+
+If the treatment may follow such a pattern, add it as a column.
 
 The fit takes seconds with a few hundred rows. With 1000 rows and 10
 confounders, or with several thousand rows, it can take a minute or more.
