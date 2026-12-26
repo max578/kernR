@@ -231,8 +231,8 @@ verify_manifest <- function(m) {
 #' never a point estimate or a prediction. `abstained` in the typed `summary`
 #' is set from the result's own reliability flags -- `posterior_adequacy$ok`,
 #' `confounder_check$ok` and `baseline_check$ok`
-#' for a mechanism-consistency verdict, `ess_warning` / `density_ratio_warning` for a kernel
-#' test -- so a downstream consumer reading only the manifest sees the same
+#' for a mechanism-consistency verdict, `no_verdict` and the warning flags for a
+#' kernel test -- so a downstream consumer reading only the manifest sees the same
 #' reliability signal the raw result already carried, without having to know
 #' which flag belongs to which verb.
 #'
@@ -349,8 +349,10 @@ as_orchestra_manifest.kernel_test_result <- function(x, ..., run_id = NULL) {
   reliable <- !is_kernR_abstention(x)
   reason <- if (reliable) {
     NA_character_
-  } else if (identical(x$propensity_check, "refused")) {
+  } else if (!is.null(x$propensity_reason)) {
     x$propensity_reason
+  } else if (!is.null(x$no_verdict)) {
+    paste("no verdict,", .no_verdict_label(x$no_verdict))
   } else if (identical(x$model_check, "refused")) {
     x$model_reason
   } else if (ess_warn && dr_warn) {

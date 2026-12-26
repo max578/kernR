@@ -37,8 +37,8 @@
 #' @section Treatment varies within clusters:
 #' The test is [bd_hsic_test()] with `cluster_id`. By default `y` is permuted
 #' among rows of the same cluster with similar propensity scores, as described
-#' in the section Permutation groups of [bd_hsic_test()]. When the propensity
-#' model is refused there, `p_value` is `NA` here too.
+#' in the section Permutation groups of [bd_hsic_test()]. When that test gives no
+#' verdict, `p_value` is `NA` here too.
 #'
 #' Clusters that hold a single treatment value carry no information about the
 #' effect. If there are any, a warning of class

@@ -12,7 +12,7 @@
 #' @param n_permutations Integer. Number of permutations for the null
 #'   distribution. Default is 500.
 #' @param alpha Not used. The result has a p-value and no verdict, so compare
-#'   `p_value` with your own level. Kept so that existing calls still run.
+#'   `p_value` with your own level.
 #' @param seed Integer or `NULL`. Random seed for reproducibility.
 #'
 #' @return An object of class `"kernel_test_result"` with components:

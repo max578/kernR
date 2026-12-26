@@ -27,16 +27,16 @@
 #' A form can be 0 by construction, for example when `K` is constant within
 #' groups of rows and `v` sums to 0 in each. It is then computed as rounding
 #' error, and comparing it with others of its kind gives an arbitrary p-value.
-#' Forms below `1e-10` of `|v|' K |v|` are returned as exactly 0.
+#' Forms below `1e-10` of `|v|' |K| |v|` are returned as exactly 0.
 #'
-#' @param gram Kernel matrix with no negative entries.
+#' @param gram Kernel matrix, centred or not.
 #' @param v Numeric matrix, one vector per column.
 #' @returns Numeric vector, one value per column of `v`.
 #' @noRd
 #' @keywords internal
 .quadratic_forms <- function(gram, v) {
   forms <- colSums(v * (gram %*% v))
-  size <- colSums(abs(v) * (gram %*% abs(v)))
+  size <- colSums(abs(v) * (abs(gram) %*% abs(v)))
   forms[abs(forms) <= 1e-10 * size] <- 0
   forms
 }
@@ -73,26 +73,4 @@ cluster_permutation_hsic <- function(Kx, Ky, weights, clusters,
   }
 
   results
-}
-
-#' Bin-Based Permutation for DR Tests
-#'
-#' Permutes treatment labels within propensity score bins.
-#'
-#' @param treatment Binary treatment vector.
-#' @param propensity_scores Propensity score vector.
-#' @param n_bins Number of bins.
-#'
-#' @return Permuted treatment vector.
-#' @keywords internal
-bin_permute_treatment <- function(treatment, propensity_scores, n_bins = 10L) {
-  bins <- as.integer(cut(propensity_scores,
-    breaks = n_bins,
-    labels = FALSE,
-    include.lowest = TRUE
-  ))
-
-  perm_idx <- stratified_permute_cpp(bins, n_bins)
-  # C++ returns 0-indexed
-  treatment[perm_idx + 1L]
 }

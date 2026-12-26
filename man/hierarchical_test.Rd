@@ -102,8 +102,8 @@ Treatment values closer than 1e-8 of their overall range count as equal.
 
 The test is \code{\link[=bd_hsic_test]{bd_hsic_test()}} with \code{cluster_id}. By default \code{y} is permuted
 among rows of the same cluster with similar propensity scores, as described
-in the section Permutation groups of \code{\link[=bd_hsic_test]{bd_hsic_test()}}. When the propensity
-model is refused there, \code{p_value} is \code{NA} here too.
+in the section Permutation groups of \code{\link[=bd_hsic_test]{bd_hsic_test()}}. When that test gives no
+verdict, \code{p_value} is \code{NA} here too.
 
 Clusters that hold a single treatment value carry no information about the
 effect. If there are any, a warning of class

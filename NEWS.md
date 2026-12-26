@@ -21,6 +21,26 @@
       `between_null`, `between_dropped` and `weight_method` are removed from the
       result. Per-cluster statistics are now in `per_cluster_statistic`.
 
+* `dr_date_test()`, `dr_dett_test()` and `bd_hsic_test()` share a new model of
+  the treatment given the confounders, so their results change. The old models
+  left out interactions of the confounders, and the doubly robust tests also
+  curves. With two confounders that interact, `bd_hsic_test()` rejected more than
+  half of true nulls at the 5% level in simulation (200 rows, two-valued `x`).
+  The new model holds smooth curves and surfaces for pairs of confounders. Its
+  limits are in the section "Propensity model" of `?dr_date_test`.
+    - These tests can now withhold the verdict: `p_value` is `NA`, `no_verdict`
+      gives the reason, and a warning explains it. The reasons are too few rows
+      for the number of confounders (10 confounders need 99 rows), confounders
+      that almost decide the treatment, and a propensity model that fails its
+      check, now also below 100 rows.
+    - `dr_date_test()` and `dr_dett_test()` also withhold it when the effective
+      sample size is below `min_ess_fraction`. Before, they only warned.
+    - `propensity_model = "ranger"` and `"xgboost"` stop with an error in
+      `dr_date_test()`, `dr_dett_test()` and `dr_date_scenario()`. Drop the
+      argument.
+    - `n_bins` of these three functions is now the largest number of permutation
+      groups, 40 by default, and `cross_fit` and `n_folds` apply to the outcome
+      model only.
 * `mechanism_consistency_test()` has a new default null, so results of default
   calls change. `h0_mode = "model_without_treatment"` simulates the outcome from
   the mechanism with every row at the untreated level. The former default,
@@ -53,6 +73,9 @@
   because the randomised transform reused the random numbers of the data. It now
   uses a random number stream of its own. Every result with `type = "draws"` and
   a `seed` changes. The two coverage tests break ties with such a stream too.
+* `dr_date_test()` and `dr_dett_test()` results with a low effective sample size
+  are now recognised by `is_kernR_abstention()`, as its help page said.
+* `tidy()` of a test result has a new column `no_verdict`.
 * `print()` and `tidy()` of a `mechanism_consistency_test()` result name the null
   (`h0_mode`).
 * RBF and Matern kernels and the median bandwidth lost precision for values from

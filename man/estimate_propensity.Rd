@@ -46,6 +46,11 @@ A list of class \code{"propensity_fit"} with components:
 Estimates P(T = 1 | X) using the specified model, with built-in
 cross-fitting support.
 }
+\details{
+\code{\link[=dr_date_test]{dr_date_test()}}, \code{\link[=dr_dett_test]{dr_dett_test()}} and \code{\link[=bd_hsic_test]{bd_hsic_test()}} do not use this
+function. They fit a model of their own, whose chances of treatment are in the
+\code{weights} of a \code{\link[=dr_date_test]{dr_date_test()}} or \code{\link[=dr_dett_test]{dr_dett_test()}} result.
+}
 \examples{
 set.seed(42)
 n <- 300

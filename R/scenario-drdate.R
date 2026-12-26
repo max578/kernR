@@ -35,16 +35,16 @@
 #'   the two manifests (the `real_name` column is excluded). Pass a
 #'   subset to focus the test on specific outputs (e.g. end-of-season
 #'   yield only).
-#' @param propensity_model Forwarded to [dr_date_test()]. Default
-#'   `"logistic"`. In the scenario context the true propensity is 50/50
-#'   by design; logistic recovers that and absorbs any sampling
-#'   imbalance.
+#' @param propensity_model Forwarded to [dr_date_test()]. `"logistic"` is the
+#'   only value. With two ensembles of the same size and the same parameter
+#'   distribution, the fitted chance of the intervention is near 0.5 and the
+#'   model absorbs the sampling imbalance.
 #' @param outcome_model Forwarded to [dr_date_test()]. Default `"krr"`.
 #' @param n_permutations Forwarded to [dr_date_test()]. Default 500.
-#' @param n_bins Forwarded to [dr_date_test()]. Default 10.
+#' @param n_bins Forwarded to [dr_date_test()]. Default 40.
 #' @param regularisation Forwarded to [dr_date_test()]. Default `"cv"`.
 #' @param alpha Numeric. Level of the verdict: `reject` is `TRUE` when `p_value`
-#'   is at most `alpha`. Default 0.05.
+#'   is at most `alpha`, and `NA` when the test gives no verdict. Default 0.05.
 #' @param seed Integer or `NULL`. Random seed.
 #' @param verbose Logical. Default `FALSE`.
 #' @param strict_fidelity Logical. If `FALSE` (default) a mismatch in the
@@ -67,6 +67,13 @@
 #'       `list(type, schedule, final_level, n_levels, costs)` for a
 #'       multi-fidelity run, or `NULL` for a single-fidelity run).}
 #'   }
+#'
+#' @section No verdict:
+#' The parameters are the confounders of [dr_date_test()], so its rules apply.
+#' `p_value` and `reject` are `NA`, with a warning, when the two ensembles hold
+#' very different parameters, or when there are too few realisations for the
+#' number of parameters: 10 parameters need 99 realisations in all, 15 need 204.
+#' See the sections *Strong confounding* and *Propensity model* there.
 #'
 #' @section Fidelity provenance:
 #' A PESTO multi-fidelity run records, in the manifest `fidelity` slot,
@@ -116,11 +123,10 @@
 #' @export
 dr_date_scenario <- function(baseline, intervention,
                               output            = NULL,
-                              propensity_model  = c("logistic", "ranger",
-                                                    "xgboost"),
+                              propensity_model  = "logistic",
                               outcome_model     = c("krr", "zero"),
                               n_permutations    = 500L,
-                              n_bins            = 10L,
+                              n_bins            = 40L,
                               regularisation    = "cv",
                               alpha             = 0.05,
                               seed              = NULL,
@@ -129,7 +135,7 @@ dr_date_scenario <- function(baseline, intervention,
                               ...) {
 
   cl <- match.call()
-  propensity_model <- match.arg(propensity_model)
+  .check_propensity_model(propensity_model, "dr_date_scenario")
   outcome_model    <- match.arg(outcome_model)
 
   .validate_manifest_pair(baseline, intervention)
@@ -411,7 +417,9 @@ print.dr_date_scenario <- function(x, ...) {
   cat("  fidelity      : ", .format_fidelity_summary(x$fidelity),
       "\n", sep = "")
   cat("  Verdict:        ",
-      if (isTRUE(x$reject)) {
+      if (is.na(x$reject)) {
+        "no verdict"
+      } else if (x$reject) {
         "REJECT (distributions differ; intervention has effect)"
       } else {
         "fail to reject (no distributional difference detected)"

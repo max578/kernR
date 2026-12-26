@@ -55,9 +55,11 @@ treated units do not invalidate it, but regions with treated units and no
 controls do.
 
 Both are doubly robust. Each combines a propensity model
-($P(T = 1 \mid X)$, fitted by `estimate_propensity()`) with an outcome
-model, and the estimator stays consistent if either of the two is
-correctly specified. `assess_overlap()` is the companion diagnostic for
+($P(T = 1 \mid X)$, with smooth effects of the covariates and of pairs of
+them) with an outcome model, and the statistic stays consistent if either of
+the two is correctly specified. The p-value rests on the propensity model,
+because the treatment is permuted among units with a similar propensity
+score. `assess_overlap()` is the companion diagnostic for
 the positivity assumption both rely on. `kernel_causal_test()` reaches
 the same tests through a formula, with `method = "dr-date"` or
 `"dr-dett"`. Every call returns a `kernel_test_result` carrying the
@@ -141,15 +143,13 @@ t_dett <- rbinom(n_dett, 1L, plogis(0.5 * x_dett[, 1L]))
 y_dett <- t_dett * rnorm(n_dett, mean = 0.5, sd = 1.5) +
   (1L - t_dett) * rnorm(n_dett) + x_dett[, 1L]
 
-overlap <- assess_overlap(
-  estimate_propensity(t_dett, x_dett)$scores, t_dett
-)
-overlap
-
 fit_dett <- dr_dett_test(y_dett, t_dett, x_dett,
   n_permutations = 299L, seed = 1L
 )
 fit_dett
+
+overlap <- assess_overlap(fit_dett$weights, t_dett)
+overlap
 ```
 
 ### The same question through a formula
@@ -165,6 +165,26 @@ fit_formula <- kernel_causal_test(
   n_permutations = 299L, seed = 1L
 )
 fit_formula
+```
+
+### When there is too little overlap
+
+The same design with a treatment that the first covariate almost decides.
+Few treated units then have a comparable control, and the test gives no
+p-value.
+
+```{r no-verdict}
+set.seed(42L)
+t_strong <- rbinom(n_dett, 1L, plogis(5 * x_dett[, 1L]))
+fit_strong <- withCallingHandlers(
+  dr_dett_test(y_dett, t_strong, x_dett, n_permutations = 299L, seed = 1L),
+  warning = function(w) {
+    message(conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }
+)
+fit_strong$p_value
+fit_strong$no_verdict
 ```
 
 ### The figure: what the mean cannot show
@@ -270,14 +290,16 @@ rather than choosing between them.
 Across the four rows the effective sample size of the weights runs from
 `r round(min(verdicts$ess_pct))` to `r round(max(verdicts$ess_pct))` per
 cent of the observations each test used. That is well clear of the ten
-per cent floor below which both tests set `ess_warning`, and on this run
+per cent floor below which both tests give no verdict, and on this run
 `r if (any_ess_flag) "at least one row trips that flag" else
 "no row trips that flag"`, so none of these verdicts rests on a handful
-of dominant weights.
+of dominant weights. With the treatment that the first covariate almost
+decides, the effective sample size falls to `r round(fit_strong$ess, 1)` for
+`r sum(t_strong)` treated units, and `p_value` is `r fit_strong$p_value`.
 
 ## Limits
 
-All four designs are synthetic, with the propensity model correctly
+All designs are synthetic, with the propensity model correctly
 specified by construction; double robustness is a guarantee about one of
 two models being right, not about both being wrong. These tests report
 that the two distributions differ, not how or by how much: a rejection
@@ -289,7 +311,9 @@ default outcome model would be the better choice whenever the outcome is
 predictable from the covariates. Both tests assume positivity; DR-DETT
 relaxes it to one side but does not remove it, and the overlap
 diagnostic above is a summary of the propensity score, not a proof that
-the assumption holds. Permutation p-values cannot fall below
+the assumption holds. The propensity model covers interactions of two
+covariates, not of three or more, and it needs rows: ten covariates need 99.
+`?dr_date_test` states these limits. Permutation p-values cannot fall below
 `1 / (n_permutations + 1)`.
 
 ## What to read next

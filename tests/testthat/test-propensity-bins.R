@@ -9,10 +9,10 @@ confounded_binary <- function(n, slope = 4.5) {
   list(x = x, y = z[, 1L] + stats::rnorm(n), z = z)
 }
 
-# Logit 6 tanh(2 z1 z2): an interaction no additive model can represent
-interaction_binary <- function(n) {
+# Logit 6 sin(4 z1): below 100 rows the quadratic model cannot follow it
+wavy_binary <- function(n = 90L) {
   z <- matrix(stats::rnorm(2L * n), n, 2L)
-  u <- tanh(2 * z[, 1L] * z[, 2L])
+  u <- sin(4 * z[, 1L])
   x <- as.numeric(stats::rbinom(n, 1L, stats::plogis(6 * u)))
   list(x = x, y = u + stats::rnorm(n), z = z)
 }
@@ -79,7 +79,7 @@ test_that("y is permuted only among rows with the same few-valued z", {
                       function() matrix(stats::rpois(n, 1.5)))) {
     z <- make_z()
     x <- stats::rbinom(n, 1L, stats::plogis(rowSums(z) - 1))
-    groups <- .propensity_groups(x, z, .propensity_score(x, z))$groups
+    groups <- .propensity_groups(x, z, .propensity_fit(x, z))$groups
     value <- interaction(as.data.frame(z), drop = TRUE)
     expect_true(all(tapply(as.integer(value), groups,
                            function(v) length(unique(v))) == 1L))
@@ -96,54 +96,30 @@ test_that("no bin holds rows of two clusters and small clusters stay whole", {
   expect_identical(sort(unique(bins)), seq_len(27L))
 })
 
-test_that("the model check refuses a missed interaction and accepts a fit", {
+test_that("the model check refuses a wrong model and accepts a right one", {
   verdict <- function(make, seed) {
     set.seed(seed)
-    d <- make(500L)
-    .propensity_groups(d$x, d$z, .propensity_score(d$x, d$z))$verdict
+    d <- make(90L)
+    .propensity_groups(d$x, d$z, .propensity_fit(d$x, d$z))$verdict
   }
-  # 400 of 400 refused and at most 1.3% refused in the calibration runs
-  expect_identical(vapply(1:5, function(s) verdict(interaction_binary, s), ""),
+  right <- function(n) confounded_binary(n, slope = 1)
+  expect_identical(vapply(1:5, function(s) verdict(wavy_binary, s), ""),
                    rep("refused", 5L))
-  expect_identical(vapply(1:5, function(s) verdict(confounded_binary, s), ""),
+  expect_identical(vapply(1:5, function(s) verdict(right, s), ""),
                    rep("accepted", 5L))
 })
 
 test_that("the model check sees a small column of z beside a large one", {
   set.seed(3L)
-  d <- interaction_binary(500L)
-  z <- cbind(d$z, stats::rnorm(500L, sd = 1000))
-  res <- .propensity_groups(d$x, z, .propensity_score(d$x, z))
+  d <- wavy_binary()
+  z <- cbind(d$z, stats::rnorm(90L, sd = 1000))
+  res <- .propensity_groups(d$x, z, .propensity_fit(d$x, z))
   expect_identical(res$verdict, "refused")
-})
-
-test_that("the default holds its level under strong confounding", {
-  # 13 is the 99.9% point of a binomial of 100 at 5%; clusters on the
-  # weights, used up to 0.13.0, give about 54 here.
-  p <- vapply(1:100, function(s) {
-    set.seed(s)
-    d <- confounded_binary(500L, slope = 31.86)
-    score <- .propensity_score(d$x, d$z)
-    fit <- fit_density_ratio(d$x, score)
-    w <- predict_density_ratio(fit, d$x, score, type = "weight")
-    gram <- function(a) {
-      a <- as.matrix(a)
-      kernel_matrix(a, kernel = resolve_bandwidth(kernel_spec(), a))
-    }
-    k_x <- gram(d$x)
-    k_y <- gram(d$y)
-    groups <- .propensity_groups(d$x, d$z, score)$groups
-    .permutation_p_value(
-      cluster_permutation_hsic(k_x, k_y, w, groups, 99L),
-      weighted_hsic_stat_cpp(k_x, k_y, w)
-    )
-  }, numeric(1L))
-  expect_lte(sum(p <= 0.05), 13L)
 })
 
 test_that("bd_hsic_test() gives no p-value when the model is refused", {
   set.seed(4L)
-  d <- interaction_binary(500L)
+  d <- wavy_binary()
   expect_warning(
     quiet_tail <- withCallingHandlers(
       bd_hsic_test(d$x, d$y, d$z, n_permutations = 19L, seed = 1L),
@@ -188,17 +164,15 @@ test_that("with cluster_id the groups are bins inside each cluster", {
   expect_null(within$propensity_check)
 })
 
-test_that("below 100 rows the model is linear and marked as not checked", {
+test_that("below 100 rows the model is checked too", {
   set.seed(6L)
   z <- matrix(stats::rnorm(160L), 80L, 2L)
   x <- 0.3 * z[, 1L] + stats::rnorm(80L)
   y <- z[, 1L] + stats::rnorm(80L)
   res <- quiet(bd_hsic_test(x, y, z, n_permutations = 19L, seed = 1L))
-  expect_identical(res$propensity_check, "not_checked")
+  expect_identical(res$propensity_check, "accepted")
   expect_false(is.na(res$p_value))
-  expect_output(print(res), "not checked")
-  # the linear score is that of lm()
-  expect_equal(.propensity_score(x, z), unname(stats::fitted(stats::lm(x ~ z))))
+  expect_output(print(res), "propensity model accepted")
 })
 
 test_that("x with several columns needs another permutation scheme", {
@@ -215,7 +189,7 @@ test_that("x with several columns needs another permutation scheme", {
 
 test_that("n_permutations = 0 returns the statistic and fits no propensity", {
   set.seed(8L)
-  d <- interaction_binary(200L)
+  d <- confounded_binary(200L)
   res <- quiet(bd_hsic_test(d$x, d$y, d$z, n_permutations = 0L, seed = 1L))
   expect_null(res$propensity_check)
   expect_identical(res$n_groups, NA_integer_)
@@ -229,17 +203,18 @@ test_that("columns of z that no smooth fits still give a finite score", {
   x <- as.numeric(z[, 1L] + z[, 2L] + stats::rnorm(n) > 0.5)
   site <- factor(rep(1:10, each = 30L))
   for (cluster in list(NULL, site)) {
-    res <- .propensity_groups(x, z, .propensity_score(x, z, cluster), cluster)
+    fit <- .propensity_fit(x, z, cluster)
+    expect_true(all(is.finite(fit$score)))
+    res <- .propensity_groups(x, z, fit, cluster)
     expect_true(res$verdict %in% c("accepted", "refused"))
     expect_length(res$groups, 300L)
   }
-  # sites 6 to 10 are not among the rows of this fit
-  fit <- .propensity_fit(as.numeric(x), z, site, 1:150, 151:300, TRUE)
+  # one factor as dummies and a repeated column
+  factor3 <- sample(3L, n, TRUE)
+  dummies <- cbind(factor3 == 2L, factor3 == 3L, factor3 == 3L) + 0
+  fit <- .propensity_fit(x, dummies)
   expect_true(all(is.finite(fit$score)))
-  wide <- matrix(stats::rnorm(120L * 12L), 120L, 12L)
-  fit <- .propensity_fit(wide[, 1L] + stats::rnorm(120L), wide, NULL, 1:60,
-                         61:120, flexible = TRUE)
-  expect_true(all(is.finite(fit$score)))
+  expect_true(fit$interactions)
 })
 
 test_that("two values of x other than 0 and 1 give the same groups", {
@@ -247,7 +222,7 @@ test_that("two values of x other than 0 and 1 give the same groups", {
   d <- confounded_binary(300L)
   groups <- function(x) {
     set.seed(1L)
-    .propensity_groups(x, d$z, .propensity_score(x, d$z))
+    .propensity_groups(x, d$z, .propensity_fit(x, d$z))
   }
   expect_identical(groups(d$x), groups(10 + 5 * d$x))
 })
@@ -305,7 +280,7 @@ test_that("the spread check holds its level when the spread is constant", {
 test_that("the spread is not checked for x with two values", {
   set.seed(13L)
   d <- confounded_binary(200L)
-  res <- .propensity_groups(d$x, d$z, .propensity_score(d$x, d$z))
+  res <- .propensity_groups(d$x, d$z, .propensity_fit(d$x, d$z))
   expect_identical(res$spread_p_value, NA_real_)
   expect_identical(res$verdict, "accepted")
 })

@@ -3,13 +3,14 @@
 #
 # kernR's reliability gates -- the ESS floor (`bd_hsic_test()`,
 # `dr_date_test()`, `dr_dett_test()`, `aggregate_downscale()`), the proxymix
-# density-ratio fit-quality gate, the weight-tail gate and the checks of the
-# propensity model (`bd_hsic_test()`), the check of the model of x given z
-# (`conditional_hsic_test()`),
-# and the posterior-adequacy, confounder and baseline guards of
-# `mechanism_consistency_test()` -- already computed a reliability
-# flag (`ess_warning`, `density_ratio_warning`, `weight_tail_warning`,
-# `posterior_adequacy$ok`, `confounder_check$ok`, `baseline_check$ok`) and
+# density-ratio fit-quality gate and the weight-tail gate (`bd_hsic_test()`), the
+# row limit, the overlap limit and the check of the propensity model
+# (`bd_hsic_test()`, `dr_date_test()`, `dr_dett_test()`), the check of the model
+# of x given z (`conditional_hsic_test()`), and the posterior-adequacy,
+# confounder and baseline guards of `mechanism_consistency_test()` -- already
+# computed a reliability flag (`ess_warning`, `density_ratio_warning`,
+# `weight_tail_warning`, `no_verdict`, `posterior_adequacy$ok`,
+# `confounder_check$ok`, `baseline_check$ok`) and
 # an ordinary `warning()`, but attached nothing a cross-member gate could
 # recognise without knowing kernR's field names. The leader-node
 # `is_orchestra_decline()` predicate (`ORCHESTRA_dev/integration/
@@ -52,8 +53,9 @@
 #' Did a kernR result decline to stand behind its own verdict?
 #'
 #' `TRUE` when a reliability gate failed (the ESS floor, the proxymix
-#' density-ratio fit-quality gate, the weight-tail gate or the propensity model
-#' checks of [bd_hsic_test()], the model check of [conditional_hsic_test()], or
+#' density-ratio fit-quality gate or the weight-tail gate of [bd_hsic_test()],
+#' any reason for which [bd_hsic_test()], [dr_date_test()] or [dr_dett_test()]
+#' gives no verdict, the model check of [conditional_hsic_test()], or
 #' the posterior-adequacy, confounder and baseline guards of
 #' [mechanism_consistency_test()]) and
 #' the result was stamped with the typed `kernR_abstention` marker. This is

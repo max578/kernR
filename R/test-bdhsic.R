@@ -31,7 +31,7 @@
 #' @param split_ratio Deprecated and ignored with a warning since 0.14.0: all
 #'   rows are used for the fit and for the test.
 #' @param alpha Not used. The result has a p-value and no verdict, so compare
-#'   `p_value` with your own level. Kept so that existing calls still run.
+#'   `p_value` with your own level.
 #' @param seed Integer or `NULL`. Random seed for reproducibility.
 #' @param verbose Logical. Print progress. Default is `FALSE`.
 #' @param cluster_id Optional vector of length `nrow(x)` identifying
@@ -57,8 +57,8 @@
 #' Under the null hypothesis `y` may be permuted only among rows with the same
 #' distribution of `x` given `z`. The default groups rows by a propensity score,
 #' the fitted value of `x` given `z` on the scale of the linear predictor. The
-#' model is additive with one smooth per column of `z` ([mgcv::gam()], logistic
-#' when `x` has two values). Below 100 rows it is linear.
+#' section *Propensity model* describes the fit, which is logistic when `x` has
+#' two values.
 #'
 #' Score and weights are fitted on all rows, and all rows are tested (up to
 #' 0.13.0 one half was used for each). The fits never use `y`. The weight is
@@ -66,8 +66,7 @@
 #' columns no score exists: the weight is `p*(x) / p(x | z)` and `permutation`
 #' must be `"within_cluster"` or `"naive"`.
 #'
-#' With 100 rows or more, two checks look at the residuals of `x` from a
-#' cross-fitted propensity model:
+#' Two checks look at the residuals of `x` from the propensity model:
 #'
 #' * their mean must not depend on `z`, which fails for example when the model
 #'   misses an interaction;
@@ -77,12 +76,21 @@
 #' When either p-value is 0.05 or less, the bins do not group exchangeable rows.
 #' The test then gives no verdict: `p_value` is `NA`, a warning of class
 #' `kernR_propensity_refused` says why, and [is_kernR_abstention()] returns
-#' `TRUE`. Each check can refuse a correct model, the second in about 5% of data
-#' sets. The checks are not run for `"within_cluster"` and `"naive"`, whose
+#' `TRUE`. Each check can refuse a correct model: the second in about 5% of data
+#' sets, the first also in about 5% when a confounder has 3 to 9 distinct values
+#' and more rarely otherwise.
+#'
+#' There is no verdict either when the rows are too few for the interactions
+#' among the confounders (class `kernR_interactions_not_fitted`), or when a
+#' two-valued `x` is almost certain from `z` for more than 60% of the rows, with
+#' a fitted chance below 1% or above 99% (class `kernR_no_overlap`). The checks
+#' and these two rules do not apply to `"within_cluster"` and `"naive"`, whose
 #' validity rests on the design.
 #'
 #' The fitted density-ratio model is in `result$density_ratio_fit` (see
 #' [fit_density_ratio()]).
+#'
+#' @inheritSection dr_date_test Propensity model
 #'
 #' @section proxymix fit-quality gate:
 #' For `density_ratio = "proxymix"`, the backend surfaces a single
@@ -112,12 +120,19 @@
 #'
 #'   `p_value` is upper-tailed; `p_value_two_sided` doubles the smaller tail.
 #'   `permutation_scheme` names the scheme used and `n_groups` counts its
-#'   groups. `propensity_check` is `"accepted"`, `"refused"` or, below 100
-#'   rows, `"not_checked"`, with `propensity_check_p_value` (mean),
-#'   `propensity_spread_p_value` (spread) and `propensity_reason`; they are
-#'   `NULL` when no propensity bins were formed.
+#'   groups. `no_verdict` is `NULL` when there is a p-value, and otherwise the
+#'   reason: `"interactions_not_fitted"`, `"no_overlap"` or
+#'   `"propensity_refused"`. `propensity_check` is `"accepted"`, `"refused"` or,
+#'   when one of the first two reasons applies, `"not_checked"`, with
+#'   `propensity_check_p_value` (mean), `propensity_spread_p_value` (spread) and
+#'   `propensity_reason`; they are `NULL` when no propensity score was asked
+#'   for.
 #'
 #' @section Strong confounding:
+#' For `x` with two values, more than 60% of fitted chances below 1% or above
+#' 99% leave too few rows to compare, and the test gives no verdict (class
+#' `kernR_no_overlap`). The rest of this section is about the weights.
+#'
 #' When `x` is largely predictable from `z`, a few rows can carry most of the
 #' weight. For jointly Gaussian `x` and `z`, the weights have infinite variance
 #' once `R^2(x | z)` reaches 0.25 if the reference density `p*` is the marginal
@@ -152,7 +167,7 @@
 #'   bound is 1. Binary `x` has no
 #'   bound, so only the first two conditions apply to it.
 #'
-#' The p-value is still returned but should not be trusted. `R^2(x | z)` here
+#' A p-value may still be returned but should not be trusted. `R^2(x | z)` here
 #' is `r2_x_given_z` of the result, and the limits 0.25 and 0.5 hold for
 #' Gaussian `x` and `z`. `conditional_hsic_test()` tests whether `y` depends on
 #' `x` given `z`. It needs `x` to vary among rows with similar `z`, which fails
@@ -183,9 +198,10 @@
 #' (e.g., U-shaped relationships) where the treatment affects higher
 #' moments of the outcome but not necessarily the mean.
 #'
-#' **Small samples.** The minimum sample size is 6. Below 100 rows the
-#' propensity model is linear and is not checked, and below 10 rows without
-#' `cluster_id` there is a single permutation group. Small-N field trials are
+#' **Small samples.** The minimum sample size is 6. With two or more
+#' confounders more rows are needed for a verdict (see the section Propensity
+#' model), and below 10 rows without `cluster_id` there is a single permutation
+#' group. Small-N field trials are
 #' supported, but reliability is not guaranteed by size alone: the ESS-floor
 #' gate (`min_ess_fraction`) will warn when a small or poorly-overlapping
 #' sample yields a weighted statistic dominated by a handful of high-weight
@@ -302,11 +318,10 @@ bd_hsic_test <- function(x, y, z,
   # The weight is p*(x) / p(x | score). For one column of x the propensity score
   # carries all that z tells about x; several columns have no such score. The
   # fits never see y, so they use the rows that are tested.
-  adjust_for <- if (ncol(x) == 1L) {
-    matrix(.propensity_score(x[, 1L], z, cluster_id))
-  } else {
-    z
+  propensity_fit <- if (ncol(x) == 1L) {
+    .propensity_fit(x[, 1L], z, cluster_id)
   }
+  adjust_for <- if (is.null(propensity_fit)) z else matrix(propensity_fit$score)
   if (verbose) message("Fitting the density ratio on ", n, " obs...")
   dr_quality_warning <- FALSE
   dr_fit <- fit_density_ratio(x = x, z = adjust_for, method = density_ratio)
@@ -398,45 +413,47 @@ bd_hsic_test <- function(x, y, z,
     "propensity_within_cluster"
   }
   propensity <- if (use_propensity) {
-    .propensity_groups(x[, 1L], z, adjust_for[, 1L], cluster_id,
-                       max_bins = as.integer(n_clusters))
+    .propensity_verdict(x[, 1L], z, propensity_fit, cluster_id,
+                        max_bins = as.integer(n_clusters))
   }
   clusters <- switch(permutation,
     auto = propensity$groups,
     within_cluster = cluster_int,
     naive = rep(1L, n)
   )
-  propensity_refused <- identical(propensity$verdict, "refused")
+  no_verdict <- propensity$no_verdict
 
   # Permutation null distribution and p-value, or no verdict
-  if (propensity_refused) {
+  if (!is.null(no_verdict)) {
     null_dist <- numeric(0)
     p_value <- NA_real_
     p_value_two_sided <- NA_real_
-    mean_failed <- propensity$check_p_value <= .propensity_check_level
-    propensity_reason <- paste0(
-      if (mean_failed) {
-        "the residuals of `x` given `z` from the propensity model still depend "
-      } else {
-        "the spread of `x` around its propensity model changes with `z`, "
-      },
-      if (mean_failed) "on `z`" else "which the score does not show",
-      " (p = ",
-      formatC(if (mean_failed) {
-        propensity$check_p_value
-      } else {
-        propensity$spread_p_value
-      }, digits = 3L, format = "f"),
-      "), so its bins do not group exchangeable rows"
-    )
-    warning(warningCondition(paste0(
-      "bd_hsic_test(): no verdict, `p_value` is NA: ", propensity_reason,
-      ". ", if (mean_failed) {
-        "Add interactions or transformed confounders as columns of `z`."
-      } else {
-        "A transformation of `x` that evens out its spread may help."
-      }
-    ), class = "kernR_propensity_refused"))
+    propensity_reason <- if (no_verdict == "propensity_refused") {
+      .propensity_refusal(propensity)
+    }
+    mean_failed <- isTRUE(propensity$check_p_value <= .propensity_check_level)
+    .warn_no_verdict("bd_hsic_test", no_verdict, switch(
+      no_verdict,
+      interactions_not_fitted = .too_few_rows_text(n, z, propensity_fit),
+      no_overlap = sprintf(
+        paste0(
+          ". For %.0f%% of the rows `z` decides almost with certainty which of ",
+          "its two values `x` takes (a chance below 1%% or above 99%%), so too ",
+          "few rows are left to compare. It may help to limit the question to ",
+          "rows where both values occur. See the section 'Strong confounding' ",
+          "in ?bd_hsic_test."
+        ),
+        100 * .propensity_certain(propensity_fit)
+      ),
+      propensity_refused = paste0(
+        ": ", propensity_reason, ". ",
+        if (mean_failed) {
+          "Add interactions or transformed confounders as columns of `z`."
+        } else {
+          "A transformation of `x` that evens out its spread may help."
+        }
+      )
+    ))
   } else {
     propensity_reason <- NULL
     null_dist <- if (n_permutations > 0L) {
@@ -475,6 +492,7 @@ bd_hsic_test <- function(x, y, z,
       kernel_y = kernel_y,
       permutation_scheme = permutation_scheme,
       n_groups = if (is.null(clusters)) NA_integer_ else max(clusters),
+      no_verdict = no_verdict,
       propensity_check = propensity$verdict,
       propensity_check_p_value = propensity$check_p_value,
       propensity_spread_p_value = propensity$spread_p_value,
@@ -491,7 +509,7 @@ bd_hsic_test <- function(x, y, z,
   # gate tripped, so a cross-member gate recognises this as a decline
   # without knowing kernR's field names (see R/abstention.R).
   if (ess_warning || dr_quality_warning || weight_tail_warning ||
-        propensity_refused) {
+        !is.null(no_verdict)) {
     result <- .mark_kernR_abstention(result)
   }
   result

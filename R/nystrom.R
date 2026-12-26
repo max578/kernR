@@ -236,7 +236,7 @@ hsic_from_factors <- function(Fxc, Fyc, n) {
 #' @param m_x,m_y Optional integers overriding `m` per factor.
 #' @param n_permutations Integer. Default `500L`.
 #' @param alpha Not used. The result has a p-value and no verdict, so compare
-#'   `p_value` with your own level. Kept so that existing calls still run.
+#'   `p_value` with your own level.
 #' @param seed Integer or `NULL`.
 #' @param regularise Ridge for Nystrom Cholesky (ignored under
 #'   `method = "rff"`). Default `1e-6`.

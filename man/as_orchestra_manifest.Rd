@@ -30,8 +30,8 @@ hypothesis-test or mechanism-consistency calls about a treatment effect,
 never a point estimate or a prediction. \code{abstained} in the typed \code{summary}
 is set from the result's own reliability flags -- \code{posterior_adequacy$ok},
 \code{confounder_check$ok} and \code{baseline_check$ok}
-for a mechanism-consistency verdict, \code{ess_warning} / \code{density_ratio_warning} for a kernel
-test -- so a downstream consumer reading only the manifest sees the same
+for a mechanism-consistency verdict, \code{no_verdict} and the warning flags for a
+kernel test -- so a downstream consumer reading only the manifest sees the same
 reliability signal the raw result already carried, without having to know
 which flag belongs to which verb.
 }

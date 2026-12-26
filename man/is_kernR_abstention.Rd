@@ -14,8 +14,9 @@ A length-1 logical.
 }
 \description{
 \code{TRUE} when a reliability gate failed (the ESS floor, the proxymix
-density-ratio fit-quality gate, the weight-tail gate or the propensity model
-checks of \code{\link[=bd_hsic_test]{bd_hsic_test()}}, the model check of \code{\link[=conditional_hsic_test]{conditional_hsic_test()}}, or
+density-ratio fit-quality gate or the weight-tail gate of \code{\link[=bd_hsic_test]{bd_hsic_test()}},
+any reason for which \code{\link[=bd_hsic_test]{bd_hsic_test()}}, \code{\link[=dr_date_test]{dr_date_test()}} or \code{\link[=dr_dett_test]{dr_dett_test()}}
+gives no verdict, the model check of \code{\link[=conditional_hsic_test]{conditional_hsic_test()}}, or
 the posterior-adequacy, confounder and baseline guards of
 \code{\link[=mechanism_consistency_test]{mechanism_consistency_test()}}) and
 the result was stamped with the typed \code{kernR_abstention} marker. This is

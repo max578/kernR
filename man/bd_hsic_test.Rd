@@ -58,7 +58,7 @@ two-valued confounders, each value is a bin, however few its rows.}
 rows are used for the fit and for the test.}
 
 \item{alpha}{Not used. The result has a p-value and no verdict, so compare
-\code{p_value} with your own level. Kept so that existing calls still run.}
+\code{p_value} with your own level.}
 
 \item{seed}{Integer or \code{NULL}. Random seed for reproducibility.}
 
@@ -107,10 +107,13 @@ warning was raised (see the section Strong confounding).
 
 \code{p_value} is upper-tailed; \code{p_value_two_sided} doubles the smaller tail.
 \code{permutation_scheme} names the scheme used and \code{n_groups} counts its
-groups. \code{propensity_check} is \code{"accepted"}, \code{"refused"} or, below 100
-rows, \code{"not_checked"}, with \code{propensity_check_p_value} (mean),
-\code{propensity_spread_p_value} (spread) and \code{propensity_reason}; they are
-\code{NULL} when no propensity bins were formed.
+groups. \code{no_verdict} is \code{NULL} when there is a p-value, and otherwise the
+reason: \code{"interactions_not_fitted"}, \code{"no_overlap"} or
+\code{"propensity_refused"}. \code{propensity_check} is \code{"accepted"}, \code{"refused"} or,
+when one of the first two reasons applies, \code{"not_checked"}, with
+\code{propensity_check_p_value} (mean), \code{propensity_spread_p_value} (spread) and
+\code{propensity_reason}; they are \code{NULL} when no propensity score was asked
+for.
 }
 \description{
 Tests the do-null hypothesis H_0: p(y | do(x)) = p*(y) using a
@@ -141,9 +144,10 @@ Unlike PDS or Double ML, bd-HSIC can detect non-linear causal effects
 (e.g., U-shaped relationships) where the treatment affects higher
 moments of the outcome but not necessarily the mean.
 
-\strong{Small samples.} The minimum sample size is 6. Below 100 rows the
-propensity model is linear and is not checked, and below 10 rows without
-\code{cluster_id} there is a single permutation group. Small-N field trials are
+\strong{Small samples.} The minimum sample size is 6. With two or more
+confounders more rows are needed for a verdict (see the section Propensity
+model), and below 10 rows without \code{cluster_id} there is a single permutation
+group. Small-N field trials are
 supported, but reliability is not guaranteed by size alone: the ESS-floor
 gate (\code{min_ess_fraction}) will warn when a small or poorly-overlapping
 sample yields a weighted statistic dominated by a handful of high-weight
@@ -154,8 +158,8 @@ points.
 Under the null hypothesis \code{y} may be permuted only among rows with the same
 distribution of \code{x} given \code{z}. The default groups rows by a propensity score,
 the fitted value of \code{x} given \code{z} on the scale of the linear predictor. The
-model is additive with one smooth per column of \code{z} (\code{\link[mgcv:gam]{mgcv::gam()}}, logistic
-when \code{x} has two values). Below 100 rows it is linear.
+section \emph{Propensity model} describes the fit, which is logistic when \code{x} has
+two values.
 
 Score and weights are fitted on all rows, and all rows are tested (up to
 0.13.0 one half was used for each). The fits never use \code{y}. The weight is
@@ -163,8 +167,7 @@ Score and weights are fitted on all rows, and all rows are tested (up to
 columns no score exists: the weight is \code{p*(x) / p(x | z)} and \code{permutation}
 must be \code{"within_cluster"} or \code{"naive"}.
 
-With 100 rows or more, two checks look at the residuals of \code{x} from a
-cross-fitted propensity model:
+Two checks look at the residuals of \code{x} from the propensity model:
 \itemize{
 \item their mean must not depend on \code{z}, which fails for example when the model
 misses an interaction;
@@ -175,8 +178,15 @@ with two values).
 When either p-value is 0.05 or less, the bins do not group exchangeable rows.
 The test then gives no verdict: \code{p_value} is \code{NA}, a warning of class
 \code{kernR_propensity_refused} says why, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns
-\code{TRUE}. Each check can refuse a correct model, the second in about 5\% of data
-sets. The checks are not run for \code{"within_cluster"} and \code{"naive"}, whose
+\code{TRUE}. Each check can refuse a correct model: the second in about 5\% of data
+sets, the first also in about 5\% when a confounder has 3 to 9 distinct values
+and more rarely otherwise.
+
+There is no verdict either when the rows are too few for the interactions
+among the confounders (class \code{kernR_interactions_not_fitted}), or when a
+two-valued \code{x} is almost certain from \code{z} for more than 60\% of the rows, with
+a fitted chance below 1\% or above 99\% (class \code{kernR_no_overlap}). The checks
+and these two rules do not apply to \code{"within_cluster"} and \code{"naive"}, whose
 validity rests on the design.
 
 The fitted density-ratio model is in \code{result$density_ratio_fit} (see
@@ -195,6 +205,10 @@ an untrustworthy verdict is flagged, never reported silently.
 }
 
 \section{Strong confounding}{
+
+For \code{x} with two values, more than 60\% of fitted chances below 1\% or above
+99\% leave too few rows to compare, and the test gives no verdict (class
+\code{kernR_no_overlap}). The rest of this section is about the weights.
 
 When \code{x} is largely predictable from \code{z}, a few rows can carry most of the
 weight. For jointly Gaussian \code{x} and \code{z}, the weights have infinite variance
@@ -231,7 +245,7 @@ bound is 1. Binary \code{x} has no
 bound, so only the first two conditions apply to it.
 }
 
-The p-value is still returned but should not be trusted. \code{R^2(x | z)} here
+A p-value may still be returned but should not be trusted. \code{R^2(x | z)} here
 is \code{r2_x_given_z} of the result, and the limits 0.25 and 0.5 hold for
 Gaussian \code{x} and \code{z}. \code{conditional_hsic_test()} tests whether \code{y} depends on
 \code{x} given \code{z}. It needs \code{x} to vary among rows with similar \code{z}, which fails
@@ -240,6 +254,49 @@ when \code{z} almost determines \code{x}.
 The effective sample size check (\code{min_ess_fraction}) is separate. With
 infinite-variance weights the effective sample size is itself unstable,
 and passing that check says little about heavy tails.
+}
+
+\section{Propensity model}{
+
+\code{\link[=bd_hsic_test]{bd_hsic_test()}}, \code{dr_date_test()} and \code{\link[=dr_dett_test]{dr_dett_test()}} share one model of the
+treatment given the confounders. It is fitted to all rows and never sees the
+outcome. It holds a smooth curve for each confounder and smooth surfaces for
+pairs of confounders, with penalties that shrink what the data do not support
+(\code{\link[mgcv:gam]{mgcv::gam()}}). A confounder with fewer than 10 distinct values enters as a
+linear term, with its products. If it has 3 to 9 distinct values, a curved
+effect of it on the treatment is therefore not in the model. If you expect
+one, add its square as a column.
+
+With few rows, below 100 or with many confounders, the model holds straight
+lines, squares and products only. For \code{d} numeric confounders it needs
+\code{0.75 (d + 1) (d + 2)} rows: 9 for 2 confounders, 32 for 5, 99 for 10 and 204
+for 15. With fewer rows the tests give no verdict, because an interaction that
+is left out can look like an effect of the treatment. Design clusters need one
+and a half rows more each. A single confounder has a straight line only below
+100 rows, so a curved relation usually ends without a verdict there. Its
+square as a second column helps.
+
+The model does not cover interactions among three or more confounders, or
+relations much finer than a few waves over the range of a confounder. A
+surface for pairs needs room: there is none below 100 rows, and none with 10
+confounders below about 195 rows. If you expect a relation that is not
+covered, add it as a column of the confounders.
+
+A check asks whether the residuals of the treatment still depend on the
+confounders. When its p-value is 0.05 or less, the test gives no verdict. It
+finds some wrong models, not all, and fewer the fewer rows there are. With 10
+confounders and 100 rows it finds next to nothing. A model that is accepted
+has not been confirmed. It means only that nothing was found. The check can
+also refuse a correct model, in about 5\% of data sets when a confounder has 3
+to 9 distinct values and more rarely otherwise.
+
+With 5 confounders and 100 rows, a wavy interaction between two confounders
+still gave false positives in 13 of 100 data sets at the 5\% level in
+simulations, with no warning. With 200 rows it was 5 to 6 of 100. Between 100
+and 200 rows it was not measured.
+
+The fit takes seconds with a few hundred rows. With 1000 rows and 10
+confounders, or with several thousand rows, it can take a minute or more.
 }
 
 \examples{

@@ -620,7 +620,7 @@ predict_density_ratio <- function(object, new_x, new_z,
                      "from z, or from a density ratio fitted on few rows. ",
                      "R^2(x | z) is %.2f. "), r2)
     },
-    "The p-value is still returned but should not be trusted. See 'Strong ",
+    "A p-value from these weights should not be trusted. See 'Strong ",
     "confounding' in ?bd_hsic_test. To test whether y depends on x given z, ",
     "use conditional_hsic_test()."
   )

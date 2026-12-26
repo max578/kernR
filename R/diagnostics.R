@@ -39,6 +39,13 @@
 #' scores <- plogis(rnorm(n) + 0.6 * treatment)
 #' assess_overlap(scores, treatment)
 #'
+#' # Overlap for the propensity model of a doubly robust test
+#' z <- matrix(rnorm(2L * n), n, 2L)
+#' treated <- rbinom(n, 1L, plogis(z[, 1L]))
+#' result <- dr_date_test(z[, 1L] + rnorm(n), treated, z,
+#'                        n_permutations = 99L, seed = 1L)
+#' assess_overlap(result$weights, treated)
+#'
 #' @family density ratio and propensity
 #' @export
 assess_overlap <- function(propensity, treatment = NULL) {

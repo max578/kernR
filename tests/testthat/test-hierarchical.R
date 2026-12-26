@@ -134,14 +134,14 @@ test_that("small clusters and two clusters run", {
 })
 
 test_that("a refused propensity model gives NA, as in bd_hsic_test()", {
-  # Logit 6 tanh(2 z1 z2), an interaction the additive propensity model misses
+  # Logit 6 sin(4 z1): below 100 rows the quadratic model cannot follow it
   set.seed(4L)
-  n <- 500L
+  n <- 90L
   z <- matrix(stats::rnorm(2L * n), n, 2L)
-  u <- tanh(2 * z[, 1L] * z[, 2L])
+  u <- sin(4 * z[, 1L])
   d <- list(treatment = stats::rbinom(n, 1L, stats::plogis(6 * u)),
             y = u + stats::rnorm(n), covariates = z,
-            cluster_id = rep(1:5, each = 100L))
+            cluster_id = rep(1:5, each = 18L))
   direct <- suppressWarnings(run_bd(d))
   expect_identical(direct$propensity_check, "refused")
 

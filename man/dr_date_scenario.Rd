@@ -8,10 +8,10 @@ dr_date_scenario(
   baseline,
   intervention,
   output = NULL,
-  propensity_model = c("logistic", "ranger", "xgboost"),
+  propensity_model = "logistic",
   outcome_model = c("krr", "zero"),
   n_permutations = 500L,
-  n_bins = 10L,
+  n_bins = 40L,
   regularisation = "cv",
   alpha = 0.05,
   seed = NULL,
@@ -37,21 +37,21 @@ the two manifests (the \code{real_name} column is excluded). Pass a
 subset to focus the test on specific outputs (e.g. end-of-season
 yield only).}
 
-\item{propensity_model}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default
-\code{"logistic"}. In the scenario context the true propensity is 50/50
-by design; logistic recovers that and absorbs any sampling
-imbalance.}
+\item{propensity_model}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. \code{"logistic"} is the
+only value. With two ensembles of the same size and the same parameter
+distribution, the fitted chance of the intervention is near 0.5 and the
+model absorbs the sampling imbalance.}
 
 \item{outcome_model}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default \code{"krr"}.}
 
 \item{n_permutations}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default 500.}
 
-\item{n_bins}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default 10.}
+\item{n_bins}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default 40.}
 
 \item{regularisation}{Forwarded to \code{\link[=dr_date_test]{dr_date_test()}}. Default \code{"cv"}.}
 
 \item{alpha}{Numeric. Level of the verdict: \code{reject} is \code{TRUE} when \code{p_value}
-is at most \code{alpha}. Default 0.05.}
+is at most \code{alpha}, and \code{NA} when the test gives no verdict. Default 0.05.}
 
 \item{seed}{Integer or \code{NULL}. Random seed.}
 
@@ -99,6 +99,15 @@ The PESTO 0.3.0 \code{\link[PESTO:pesto_ensemble_manifest]{PESTO::pesto_ensemble
 supported input shape; the per-realisation file-I/O for ingestion is
 handled by \code{PESTO::read_manifest()} upstream of this call.
 }
+\section{No verdict}{
+
+The parameters are the confounders of \code{\link[=dr_date_test]{dr_date_test()}}, so its rules apply.
+\code{p_value} and \code{reject} are \code{NA}, with a warning, when the two ensembles hold
+very different parameters, or when there are too few realisations for the
+number of parameters: 10 parameters need 99 realisations in all, 15 need 204.
+See the sections \emph{Strong confounding} and \emph{Propensity model} there.
+}
+
 \section{Fidelity provenance}{
 
 A PESTO multi-fidelity run records, in the manifest \code{fidelity} slot,

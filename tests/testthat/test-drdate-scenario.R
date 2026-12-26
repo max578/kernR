@@ -265,3 +265,20 @@ test_that(".validate_manifest_pair is a graceful no-op without obs_schema/apsim"
   expect_silent(kernR:::.validate_manifest_pair(pair$baseline,
                                                 pair$intervention))
 })
+
+test_that("a scenario test without a verdict says so", {
+  skip_unless_pesto()
+  pair <- .make_scenario_pair()
+  shifted <- pair$intervention
+  params <- as.data.frame(shifted@params)
+  params[-1L] <- lapply(params[-1L], function(v) v + 100)
+  shifted@params <- params
+  expect_warning(
+    res <- dr_date_scenario(pair$baseline, shifted, n_permutations = 50L,
+                            seed = 1L),
+    class = "kernR_no_overlap"
+  )
+  expect_identical(res$p_value, NA_real_)
+  expect_identical(res$reject, NA)
+  expect_output(print(res), "Verdict: +no verdict")
+})

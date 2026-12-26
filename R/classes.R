@@ -32,13 +32,15 @@ print.kernel_test_result <- function(x, ...) {
         if (length(notes) > 0L) paste0("(", paste(notes, collapse = ", "), ")"),
         "\n")
   }
-  if (!is.null(x$propensity_check)) {
+  if (!is.null(x$propensity_check) && x$propensity_check != "not_checked") {
     note <- switch(x$propensity_check,
-      accepted = "model of x given z accepted",
-      refused = "model of x given z refused, no verdict",
-      not_checked = "model of x given z not checked, below 100 rows"
+      accepted = "propensity model accepted",
+      refused = "propensity model refused, no verdict"
     )
     cat("Groups:   ", x$n_groups, paste0("(", note, ")"), "\n")
+  }
+  if (!is.null(x$no_verdict)) {
+    cat("Verdict:   no verdict,", .no_verdict_label(x$no_verdict), "\n")
   }
   if (!is.null(x$model_check) && x$model_check != "not_checked") {
     cat("Model:     x given z", x$model_check,
@@ -57,6 +59,9 @@ summary.kernel_test_result <- function(object, ...) {
   cat("P-value:      ", formatC(object$p_value, digits = 4, format = "f"), "\n")
   cat("Sample size:  ", object$n, "\n")
   cat("Permutations: ", object$n_permutations, "\n")
+  if (!is.null(object$no_verdict)) {
+    cat("Verdict:       no verdict,", .no_verdict_label(object$no_verdict), "\n")
+  }
 
   if (!is.na(object$ess)) {
     cat("Effective SS: ", formatC(object$ess, digits = 1, format = "f"), "\n")

@@ -69,7 +69,7 @@
 #'   ties would then be broken with the random numbers that made the data, and
 #'   a calibrated ensemble can be rejected almost every time.
 #' @param ... For the `pesto_ensemble` and `pesto_ensemble_manifest` methods,
-#'   arguments passed on to the default method, such as `seed`.
+#'   arguments passed on to the default method.
 #'
 #' @returns An object of class `"coverage_test"` with components:
 #'   \describe{

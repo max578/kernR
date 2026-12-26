@@ -208,16 +208,14 @@ knitr::kable(
 
 ### When the test declines to answer
 
-The density-ratio weights are the whole adjustment, so a verdict is worth
-exactly as much as they are. `bd_hsic_test()` checks them twice, with
-the effective sample size of the weights and with the shape of their
-upper tail, and refuses to stand behind a p-value computed from a
-handful of dominant observations. The design
-below is the ordinary way that happens in a field record: too many
-covariates for too few plots. Fifty plots carry a 24-column soil and
-climate block, and the management variable is a function of the whole
-block, so the reweighting has almost no independent information to work
-with.
+A verdict is worth as much as the adjustment behind it. `bd_hsic_test()`
+checks the weights twice, with their effective sample size and with the
+shape of their upper tail. It also fits a model of the treatment given the
+covariates, and gives no p-value when that model is refused or when the
+plots are too few for it. The design below is the ordinary way that happens
+in a field record: too many covariates for too few plots. Fifty plots carry
+a 24-column soil and climate block, and the management variable is a
+function of the whole block.
 
 ```{r ess-floor}
 set.seed(9L)
@@ -280,17 +278,15 @@ produced it, because permuting among plots with a similar score keeps the
 confounding structure in both cases. What differs is where the observed
 statistic lands, and that is what the p-values report.
 
-The last design is the one an analyst most needs to recognise. With 24
-covariates and `r fit_thin$n` rows, a linear model of the
-management variable on the covariates fits the sample too
-well ($R^2$ `r round(fit_thin$r2_x_given_z, 2)`, against a true value
-of 0.5).
-At that strength of confounding no reference density gives the weights
-a finite variance, so the tail check fires, although the effective
-sample size, `r round(fit_thin$ess, 1)` out of `r fit_thin$n`, is above
-its floor of `r fit_thin$min_ess_fraction` of the rows. The test
-still returns a p-value -- `r round(fit_thin$p_value, 3)` on this run --
-and that number should not be used. `is_kernR_abstention()` is
+The last design is the one an analyst most needs to recognise. An
+interaction between two covariates can look like an effect of the treatment,
+and `r fit_thin$n` rows are far too few to allow for the interactions of 24
+covariates. `p_value` is `r fit_thin$p_value`, and `no_verdict` is
+`"`r fit_thin$no_verdict`"`. The tail check fires too: a linear model of the
+management variable fits the sample too well ($R^2$
+`r round(fit_thin$r2_x_given_z, 2)`, against a true value of 0.5), and at that
+strength of confounding no reference density gives the weights a finite
+variance. `is_kernR_abstention()` is
 `r is_kernR_abstention(fit_thin)` and the result carries the class
 `kernR_abstention` ahead of `kernel_test_result`, which is how an
 orchestra consumer downstream recognises that kernR declined to stand
@@ -356,8 +352,9 @@ ESS. The density-ratio step is a fitted model too, so a badly specified
 ratio biases the weighted statistic even when the ESS looks acceptable;
 the ESS floor catches collapse, not misspecification. The
 permutation assumes that plots with a similar propensity score are
-exchangeable. Two checks of the propensity model guard that assumption
-from 100 rows on, but they see only the covariates supplied. When the
+exchangeable. Two checks of the propensity model guard that assumption,
+but they see only the covariates supplied, and they find less the fewer
+plots there are. When the
 design has sites or blocks, pass them as `cluster_id`. Finally the p-values above are permutation p-values and cannot
 fall below `1 / (n_permutations + 1)`.
 

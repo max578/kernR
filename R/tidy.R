@@ -42,6 +42,10 @@ generics::tidy
 #'     \item{n_permutations}{Integer. Number of permutations in the null.}
 #'     \item{ess}{Numeric. Effective sample size of the importance weights, or
 #'       `NA` for unweighted tests.}
+#'     \item{no_verdict}{Character. Why [bd_hsic_test()], [dr_date_test()] or
+#'       [dr_dett_test()] gave no p-value: `"interactions_not_fitted"`,
+#'       `"no_overlap"`, `"propensity_refused"` or `"low_ess"`. `NA` when there
+#'       is a p-value, and for all other tests.}
 #'   }
 #'   Subclasses contribute extra columns where they carry extra fields: an
 #'   `mmd_ppc` result adds `surprise_bits` and `reject`; a
@@ -64,6 +68,7 @@ tidy.kernel_test_result <- function(x, ...) {
     n = as.integer(x$n),
     n_permutations = as.integer(x$n_permutations),
     ess = if (is.null(x$ess)) NA_real_ else as.numeric(x$ess),
+    no_verdict = if (is.null(x$no_verdict)) NA_character_ else x$no_verdict,
     stringsAsFactors = FALSE
   )
 

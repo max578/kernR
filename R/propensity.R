@@ -3,6 +3,10 @@
 #' Estimates P(T = 1 | X) using the specified model, with built-in
 #' cross-fitting support.
 #'
+#' [dr_date_test()], [dr_dett_test()] and [bd_hsic_test()] do not use this
+#' function. They fit a model of their own, whose chances of treatment are in the
+#' `weights` of a [dr_date_test()] or [dr_dett_test()] result.
+#'
 #' @param treatment Binary vector (0/1). Treatment indicator.
 #' @param covariates Numeric matrix or data.frame. Confounders.
 #' @param method Character. `"logistic"` (default), `"ranger"`, or

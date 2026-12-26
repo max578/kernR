@@ -297,13 +297,12 @@ to a balanced two-sample comparison. When the two scenarios come from
 doubly robust correction runs, and it assumes positivity: every
 parameter region with non-zero density under one scenario must have
 non-zero density under the other. Two completely separated posteriors
-give the propensity model perfect separation and the test becomes
-uninformative, returning a p-value near one; the way out is a shared
+give the propensity model perfect separation, and the test then gives no
+verdict: `p_value` is `NA`, with a warning. The way out is a shared
 prior with overlapping calibration data, or a restriction to outputs
-whose causal pathway does not involve the separating parameters. The
-proxymix density-ratio backend that `bd_hsic_test()` already offers, and
-which *Choosing a density-ratio backend* compares, is not among this
-function's propensity options. Finally the null case is a single draw and
+whose causal pathway does not involve the separating parameters. There is
+no verdict either with too few realisations for the number of parameters:
+ten parameters need 99 realisations in all. Finally the null case is a single draw and
 demonstrates a verdict, not a type-I error rate.
 
 ## What to read next

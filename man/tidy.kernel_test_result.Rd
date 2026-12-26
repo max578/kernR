@@ -26,6 +26,10 @@ field.}
 \item{n_permutations}{Integer. Number of permutations in the null.}
 \item{ess}{Numeric. Effective sample size of the importance weights, or
 \code{NA} for unweighted tests.}
+\item{no_verdict}{Character. Why \code{\link[=bd_hsic_test]{bd_hsic_test()}}, \code{\link[=dr_date_test]{dr_date_test()}} or
+\code{\link[=dr_dett_test]{dr_dett_test()}} gave no p-value: \code{"interactions_not_fitted"},
+\code{"no_overlap"}, \code{"propensity_refused"} or \code{"low_ess"}. \code{NA} when there
+is a p-value, and for all other tests.}
 }
 Subclasses contribute extra columns where they carry extra fields: an
 \code{mmd_ppc} result adds \code{surprise_bits} and \code{reject}; a

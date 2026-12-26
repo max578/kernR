@@ -29,7 +29,7 @@ joint_coverage_test(x, ...)
 \code{pesto_ensemble} (see \code{\link[=pesto_ensemble]{pesto_ensemble()}}), or a \code{pesto_ensemble_manifest}.}
 
 \item{...}{For the \code{pesto_ensemble} and \code{pesto_ensemble_manifest} methods,
-arguments passed on to the default method, such as \code{seed}.}
+arguments passed on to the default method.}
 
 \item{observed}{Numeric matrix \verb{n_obs x d} of held-out observations. When \code{x}
 is a \code{pesto_ensemble} carrying an \code{observed} slot, may be \code{NULL}.}

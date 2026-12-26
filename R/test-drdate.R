@@ -8,36 +8,58 @@
 #' @param treatment Binary vector (0/1). Treatment indicator.
 #' @param covariates Numeric matrix, data.frame, or data.table. Confounders.
 #' @param kernel_y Kernel specification for outcome space. Default is RBF.
-#' @param propensity_model Character. Method for propensity estimation:
-#'   `"logistic"` (default), `"ranger"`, or `"xgboost"`.
+#' @param propensity_model Character. `"logistic"` is the only value: the model
+#'   described in the section *Propensity model*. `"ranger"` and `"xgboost"` were
+#'   withdrawn in 0.14.0 and stop with an error of class
+#'   `kernR_propensity_model_withdrawn`.
 #' @param outcome_model Character. `"krr"` (kernel ridge regression,
 #'   default) fits a conditional mean embedding for each arm and forms
 #'   the doubly robust statistic; `"zero"` drops the outcome model and
 #'   returns the inverse-probability-weighted (singly robust) statistic.
-#' @param cross_fit Logical. If `TRUE` (default), both nuisances -- the
-#'   propensity score and the conditional mean embedding -- are estimated
-#'   by `n_folds`-fold cross-fitting and evaluated out-of-fold, as the
-#'   doubly robust theory requires under flexible nuisance estimators. If
-#'   `FALSE`, both are fit in-sample (faster, but the test can be
-#'   anti-conservative).
-#' @param n_folds Integer. Number of cross-fitting folds. Default is 5.
+#' @param cross_fit Logical. If `TRUE` (default), the outcome model is estimated
+#'   by `n_folds`-fold cross-fitting and evaluated out-of-fold. If `FALSE`, it is
+#'   fitted in-sample (faster, but the test can be anti-conservative). The
+#'   propensity model is always fitted to all rows.
+#' @param n_folds Integer. Number of cross-fitting folds of the outcome model.
+#'   Default is 5.
 #' @param n_permutations Integer. Number of permutations. Default is 500.
-#' @param n_bins Integer. Propensity score bins for permutation.
-#'   Default is 10.
+#' @param n_bins Integer. Largest number of propensity score bins, inside which
+#'   the treatment is permuted. Default is 40. A bin holds at least 5 rows, so
+#'   small samples get fewer bins.
 #' @param regularisation Numeric or `"cv"`. Ridge parameter for the CME.
 #'   Default is `"cv"`.
-#' @param min_ess_fraction Numeric in (0, 1). If the effective sample
-#'   size of either arm's inverse-probability weights falls below this
-#'   fraction of `n`, a reliability `warning()` is emitted. Default 0.1.
+#' @param min_ess_fraction Numeric in (0, 1). The test gives no verdict when
+#'   the effective sample size of the weights is below this fraction of all
+#'   rows, or in [dr_dett_test()] of the treated rows. Default 0.1. See the
+#'   section *Strong confounding*.
 #' @param alpha Not used. The result has a p-value and no verdict, so compare
-#'   `p_value` with your own level. Kept so that existing calls still run.
+#'   `p_value` with your own level.
 #' @param seed Integer or `NULL`. Random seed. Permutations are drawn
 #'   through R's RNG, so a fixed `seed` makes the test fully reproducible.
 #' @param verbose Logical. Print progress. Default is `FALSE`.
 #'
 #' @return An object of class `"kernel_test_result"`. The `ess` element
 #'   holds the smaller of the two per-arm effective sample sizes and
-#'   `ess_warning` records whether the reliability floor was hit.
+#'   `ess_warning` records whether it is below its floor. `weights` holds the
+#'   fitted chances of treatment, held to `[0.01, 0.99]`.
+#'
+#'   `no_verdict` is `NULL` when there is a p-value. Otherwise `p_value` is `NA`,
+#'   [is_kernR_abstention()] returns `TRUE`, and `no_verdict` is the first of
+#'   these reasons that applies, each with a warning of its own class:
+#'   \describe{
+#'     \item{`"interactions_not_fitted"`}{Too few rows for the number of
+#'       confounders (`kernR_interactions_not_fitted`).}
+#'     \item{`"no_overlap"`}{The confounders decide the treatment of most rows
+#'       almost with certainty (`kernR_no_overlap`).}
+#'     \item{`"propensity_refused"`}{The check of the propensity model failed
+#'       (`kernR_propensity_refused`). `propensity_reason` says how.}
+#'     \item{`"low_ess"`}{The effective sample size is below its floor
+#'       (`kernR_low_ess`).}
+#'   }
+#'   `propensity_check` is `"accepted"`, `"refused"`, or `"not_checked"` when one
+#'   of the first two reasons applies, with `propensity_check_p_value`.
+#'   `n_groups` counts the bins. With `n_permutations = 0` only the statistic is
+#'   computed and nothing is checked.
 #'
 #' @details
 #' The DR-DATE test (Fawkes, Hu, Evans & Sejdinovic, 2024) constructs
@@ -52,21 +74,90 @@
 #' RKHS. Setting `outcome_model = "zero"` sets \eqn{\hat m_a \equiv 0}
 #' and recovers the inverse-probability-weighted statistic.
 #'
-#' **Double robustness**: the test is consistent if *either* the
+#' **Double robustness**: the statistic is consistent if *either* the
 #' propensity model *or* the outcome (CME) model is correctly specified.
-#' Cross-fitting (`cross_fit = TRUE`) makes this hold under flexible
-#' machine-learning nuisances by removing own-observation overfitting
-#' bias (Chernozhukov et al., 2018).
+#' Cross-fitting of the outcome model (`cross_fit = TRUE`) removes the bias from
+#' fitting and evaluating it on the same rows (Chernozhukov et al., 2018).
 #'
 #' **Permutation null**: the reference distribution permutes treatment
-#' labels *within* propensity-score bins, holding the fitted nuisances
-#' fixed. This is valid under within-bin exchangeability of treatment
-#' given the (binned) propensity score; calibration degrades as the bins
-#' coarsen relative to the propensity variation inside them.
+#' labels *within* propensity-score bins, holding the fitted models
+#' fixed. The p-value therefore rests on the propensity model, whatever the
+#' outcome model.
 #'
 #' **Key advantage**: unlike DML or TMLE which test only for mean
 #' shifts, DR-DATE detects *any* distributional difference including
 #' changes in variance, skewness, or shape.
+#'
+#' @section Propensity model:
+#' [bd_hsic_test()], `dr_date_test()` and [dr_dett_test()] share one model of the
+#' treatment given the confounders. It is fitted to all rows and never sees the
+#' outcome. It holds a smooth curve for each confounder and smooth surfaces for
+#' pairs of confounders, with penalties that shrink what the data do not support
+#' ([mgcv::gam()]). A confounder with fewer than 10 distinct values enters as a
+#' linear term, with its products. If it has 3 to 9 distinct values, a curved
+#' effect of it on the treatment is therefore not in the model. If you expect
+#' one, add its square as a column.
+#'
+#' With few rows, below 100 or with many confounders, the model holds straight
+#' lines, squares and products only. For `d` numeric confounders it needs
+#' `0.75 (d + 1) (d + 2)` rows: 9 for 2 confounders, 32 for 5, 99 for 10 and 204
+#' for 15. With fewer rows the tests give no verdict, because an interaction that
+#' is left out can look like an effect of the treatment. Design clusters need one
+#' and a half rows more each. A single confounder has a straight line only below
+#' 100 rows, so a curved relation usually ends without a verdict there. Its
+#' square as a second column helps.
+#'
+#' The model does not cover interactions among three or more confounders, or
+#' relations much finer than a few waves over the range of a confounder. A
+#' surface for pairs needs room: there is none below 100 rows, and none with 10
+#' confounders below about 195 rows. If you expect a relation that is not
+#' covered, add it as a column of the confounders.
+#'
+#' A check asks whether the residuals of the treatment still depend on the
+#' confounders. When its p-value is 0.05 or less, the test gives no verdict. It
+#' finds some wrong models, not all, and fewer the fewer rows there are. With 10
+#' confounders and 100 rows it finds next to nothing. A model that is accepted
+#' has not been confirmed. It means only that nothing was found. The check can
+#' also refuse a correct model, in about 5% of data sets when a confounder has 3
+#' to 9 distinct values and more rarely otherwise.
+#'
+#' With 5 confounders and 100 rows, a wavy interaction between two confounders
+#' still gave false positives in 13 of 100 data sets at the 5% level in
+#' simulations, with no warning. With 200 rows it was 5 to 6 of 100. Between 100
+#' and 200 rows it was not measured.
+#'
+#' The fit takes seconds with a few hundred rows. With 1000 rows and 10
+#' confounders, or with several thousand rows, it can take a minute or more.
+#'
+#' @section Strong confounding:
+#' The doubly robust tests compare treated and untreated rows that had a similar
+#' chance of being treated. When the confounders decide almost completely who is
+#' treated, few such rows exist, and a few rows carry most of the weight.
+#'
+#' `ess` says how many equally weighted rows the comparison is worth. If it is
+#' below `min_ess_fraction` (default 0.1) of all rows, or in [dr_dett_test()] of
+#' the treated rows, the test gives no verdict: `p_value` is `NA`, a warning of
+#' class `kernR_low_ess` says why, and [is_kernR_abstention()] returns `TRUE`.
+#' The statistic and `ess` are still returned. Use [assess_overlap()] to see
+#' where the groups differ.
+#'
+#' The tests also give no verdict when for more than 60% of the rows the fitted
+#' chance of treatment is below 1% or above 99% (class `kernR_no_overlap`). `ess`
+#' can be large in that case, because all these rows get the same weight, and it
+#' does not show the problem.
+#'
+#' A verdict can still be a little too ready to find an effect when confounding
+#' is strong. In simulations without any effect, where one standard deviation of
+#' a confounder multiplied the odds of treatment by 20 to 150, the verdicts given
+#' at the 5% level were wrong more often than in 5 of 100: about 6 of 100 for
+#' `dr_date_test()` (95% interval 5.3 to 6.6) and about 8 of 100 for
+#' [dr_dett_test()] (7.4 to 9.3). With odds multiplied by 4.5 it was about 5 of
+#' 100 for both. Treat a
+#' p-value just below your level with care when [assess_overlap()] reports poor
+#' overlap.
+#'
+#' Lowering `min_ess_fraction` brings the p-value back. It does not make it
+#' reliable.
 #'
 #' @references
 #' Fawkes, J., Hu, R., Evans, R. J., & Sejdinovic, D. (2024). Doubly
@@ -93,19 +184,19 @@
 #' @export
 dr_date_test <- function(y, treatment, covariates,
                          kernel_y = kernel_spec(),
-                         propensity_model = c("logistic", "ranger", "xgboost"),
+                         propensity_model = "logistic",
                          outcome_model = c("krr", "zero"),
                          cross_fit = TRUE,
                          n_folds = 5L,
                          n_permutations = 500L,
-                         n_bins = 10L,
+                         n_bins = 40L,
                          regularisation = "cv",
                          min_ess_fraction = 0.1,
                          alpha = 0.05,
                          seed = NULL,
                          verbose = FALSE) {
   cl <- match.call()
-  propensity_model <- match.arg(propensity_model)
+  .check_propensity_model(propensity_model, "dr_date_test")
   outcome_model <- match.arg(outcome_model)
   n_permutations <- as.integer(n_permutations)
   n_folds <- as.integer(n_folds)
@@ -124,13 +215,11 @@ dr_date_test <- function(y, treatment, covariates,
 
   if (!is.null(seed)) set.seed(seed)
 
-  # Estimate propensity scores (cross-fitted by default)
-  if (verbose) message("Estimating propensity scores...")
-  ps <- estimate_propensity(treatment, covariates,
-    method = propensity_model,
-    cross_fit = cross_fit, n_folds = n_folds
-  )
-  e_hat <- ps$scores
+  # Propensity model of all rows. It never sees y.
+  if (verbose) message("Fitting the propensity model...")
+  propensity_fit <- .propensity_fit(treatment, covariates)
+  e_hat <- pmin(pmax(propensity_fit$mean, .propensity_trim),
+                1 - .propensity_trim)
 
   # Resolve kernel and compute outcome kernel matrix
   kernel_y <- resolve_bandwidth(kernel_y, y)
@@ -165,30 +254,47 @@ dr_date_test <- function(y, treatment, covariates,
   ess0 <- effective_sample_size(((1 - treatment) / (1 - e_hat))[treatment == 0L])
   ess <- min(ess1, ess0)
   ess_warning <- ess < min_ess_fraction * n
-  if (warn_reliability && ess_warning) {
-    warning(sprintf(
-      paste0(
-        "Effective sample size %.1f (%.1f%% of n) is below the %.0f%% ",
-        "floor; the propensity weights are concentrated and the test ",
-        "may be unreliable."
-      ),
-      ess, 100 * ess / n, 100 * min_ess_fraction
-    ), call. = FALSE)
+
+  # Permutation groups, or the reason to give no verdict. A call without
+  # permutations returns the statistic only.
+  low_ess <- sprintf(
+    paste0(
+      "The treated and untreated rows are too different to compare: after ",
+      "weighting, the group with less information counts for about %.0f ",
+      "rows, of %d in all."
+    ),
+    ess, n
+  )
+  propensity <- if (n_permutations > 0L) {
+    .dr_verdict(
+      "dr_date_test",
+      treatment,
+      covariates,
+      propensity_fit,
+      max_bins = as.integer(n_bins),
+      ess_warning = ess_warning,
+      low_ess = low_ess
+    )
   }
+  no_verdict <- propensity$no_verdict
 
   # Observed statistic
   stat_obs <- compute_dr_date_stat(Ky, treatment, e_hat, C1, C0)
 
   if (verbose) message("Computing ", n_permutations, " permutations...")
-  null_dist <- numeric(n_permutations)
-  for (p in seq_len(n_permutations)) {
-    t_perm <- bin_permute_treatment(treatment, e_hat, n_bins)
+  null_dist <- numeric(if (is.null(no_verdict)) n_permutations else 0L)
+  for (p in seq_along(null_dist)) {
+    t_perm <- .permute_within(treatment, propensity$groups)
     null_dist[p] <- compute_dr_date_stat(Ky, t_perm, e_hat, C1, C0)
   }
 
-  p_value <- .permutation_p_value(null_dist, stat_obs)
+  p_value <- if (is.null(no_verdict)) {
+    .permutation_p_value(null_dist, stat_obs)
+  } else {
+    NA_real_
+  }
 
-  structure(
+  result <- structure(
     list(
       statistic = stat_obs,
       p_value = p_value,
@@ -198,6 +304,11 @@ dr_date_test <- function(y, treatment, covariates,
       null_distribution = null_dist,
       ess = ess,
       ess_warning = ess_warning,
+      no_verdict = no_verdict,
+      n_groups = if (n_permutations > 0L) propensity$n_bins,
+      propensity_check = propensity$verdict,
+      propensity_check_p_value = propensity$check_p_value,
+      propensity_reason = propensity$reason,
       weights = e_hat,
       kernel_x = NULL,
       kernel_y = kernel_y,
@@ -205,6 +316,7 @@ dr_date_test <- function(y, treatment, covariates,
     ),
     class = "kernel_test_result"
   )
+  if (is.null(no_verdict)) result else .mark_kernR_abstention(result)
 }
 
 #' Compute DR-DATE Test Statistic (augmented IPW)

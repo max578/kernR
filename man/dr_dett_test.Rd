@@ -9,12 +9,12 @@ dr_dett_test(
   treatment,
   covariates,
   kernel_y = kernel_spec(),
-  propensity_model = c("logistic", "ranger", "xgboost"),
+  propensity_model = "logistic",
   outcome_model = c("krr", "zero"),
   cross_fit = TRUE,
   n_folds = 5L,
   n_permutations = 500L,
-  n_bins = 10L,
+  n_bins = 40L,
   regularisation = "cv",
   min_ess_fraction = 0.1,
   alpha = 0.05,
@@ -31,37 +31,40 @@ dr_dett_test(
 
 \item{kernel_y}{Kernel specification for outcome space. Default is RBF.}
 
-\item{propensity_model}{Character. Method for propensity estimation:
-\code{"logistic"} (default), \code{"ranger"}, or \code{"xgboost"}.}
+\item{propensity_model}{Character. \code{"logistic"} is the only value: the model
+described in the section \emph{Propensity model}. \code{"ranger"} and \code{"xgboost"} were
+withdrawn in 0.14.0 and stop with an error of class
+\code{kernR_propensity_model_withdrawn}.}
 
 \item{outcome_model}{Character. \code{"krr"} (kernel ridge regression,
 default) fits a conditional mean embedding for each arm and forms
 the doubly robust statistic; \code{"zero"} drops the outcome model and
 returns the inverse-probability-weighted (singly robust) statistic.}
 
-\item{cross_fit}{Logical. If \code{TRUE} (default), both nuisances -- the
-propensity score and the conditional mean embedding -- are estimated
-by \code{n_folds}-fold cross-fitting and evaluated out-of-fold, as the
-doubly robust theory requires under flexible nuisance estimators. If
-\code{FALSE}, both are fit in-sample (faster, but the test can be
-anti-conservative).}
+\item{cross_fit}{Logical. If \code{TRUE} (default), the outcome model is estimated
+by \code{n_folds}-fold cross-fitting and evaluated out-of-fold. If \code{FALSE}, it is
+fitted in-sample (faster, but the test can be anti-conservative). The
+propensity model is always fitted to all rows.}
 
-\item{n_folds}{Integer. Number of cross-fitting folds. Default is 5.}
+\item{n_folds}{Integer. Number of cross-fitting folds of the outcome model.
+Default is 5.}
 
 \item{n_permutations}{Integer. Number of permutations. Default is 500.}
 
-\item{n_bins}{Integer. Propensity score bins for permutation.
-Default is 10.}
+\item{n_bins}{Integer. Largest number of propensity score bins, inside which
+the treatment is permuted. Default is 40. A bin holds at least 5 rows, so
+small samples get fewer bins.}
 
 \item{regularisation}{Numeric or \code{"cv"}. Ridge parameter for the CME.
 Default is \code{"cv"}.}
 
-\item{min_ess_fraction}{Numeric in (0, 1). If the effective sample
-size of either arm's inverse-probability weights falls below this
-fraction of \code{n}, a reliability \code{warning()} is emitted. Default 0.1.}
+\item{min_ess_fraction}{Numeric in (0, 1). The test gives no verdict when
+the effective sample size of the weights is below this fraction of all
+rows, or in \code{\link[=dr_dett_test]{dr_dett_test()}} of the treated rows. Default 0.1. See the
+section \emph{Strong confounding}.}
 
 \item{alpha}{Not used. The result has a p-value and no verdict, so compare
-\code{p_value} with your own level. Kept so that existing calls still run.}
+\code{p_value} with your own level.}
 
 \item{seed}{Integer or \code{NULL}. Random seed. Permutations are drawn
 through R's RNG, so a fixed \code{seed} makes the test fully reproducible.}
@@ -71,8 +74,8 @@ through R's RNG, so a fixed \code{seed} makes the test fully reproducible.}
 \value{
 An object of class \code{"kernel_test_result"}. The \code{ess} element
 holds the effective sample size of the control reconstruction
-weights and \code{ess_warning} records whether the reliability floor was
-hit.
+weights and \code{ess_warning} records whether it is below its floor. All other
+elements are as in \code{\link[=dr_date_test]{dr_date_test()}}, \code{no_verdict} included.
 }
 \description{
 Tests whether the distribution of the treated potential outcome Y(1)
@@ -97,6 +100,81 @@ that every treated unit has comparable controls. It may be 0, so units that
 could never be treated do no harm. Where nearly every unit is treated the
 odds grow without bound, and \code{\link[=dr_date_test]{dr_date_test()}} fails there too.
 }
+\section{Propensity model}{
+
+\code{\link[=bd_hsic_test]{bd_hsic_test()}}, \code{dr_date_test()} and \code{\link[=dr_dett_test]{dr_dett_test()}} share one model of the
+treatment given the confounders. It is fitted to all rows and never sees the
+outcome. It holds a smooth curve for each confounder and smooth surfaces for
+pairs of confounders, with penalties that shrink what the data do not support
+(\code{\link[mgcv:gam]{mgcv::gam()}}). A confounder with fewer than 10 distinct values enters as a
+linear term, with its products. If it has 3 to 9 distinct values, a curved
+effect of it on the treatment is therefore not in the model. If you expect
+one, add its square as a column.
+
+With few rows, below 100 or with many confounders, the model holds straight
+lines, squares and products only. For \code{d} numeric confounders it needs
+\code{0.75 (d + 1) (d + 2)} rows: 9 for 2 confounders, 32 for 5, 99 for 10 and 204
+for 15. With fewer rows the tests give no verdict, because an interaction that
+is left out can look like an effect of the treatment. Design clusters need one
+and a half rows more each. A single confounder has a straight line only below
+100 rows, so a curved relation usually ends without a verdict there. Its
+square as a second column helps.
+
+The model does not cover interactions among three or more confounders, or
+relations much finer than a few waves over the range of a confounder. A
+surface for pairs needs room: there is none below 100 rows, and none with 10
+confounders below about 195 rows. If you expect a relation that is not
+covered, add it as a column of the confounders.
+
+A check asks whether the residuals of the treatment still depend on the
+confounders. When its p-value is 0.05 or less, the test gives no verdict. It
+finds some wrong models, not all, and fewer the fewer rows there are. With 10
+confounders and 100 rows it finds next to nothing. A model that is accepted
+has not been confirmed. It means only that nothing was found. The check can
+also refuse a correct model, in about 5\% of data sets when a confounder has 3
+to 9 distinct values and more rarely otherwise.
+
+With 5 confounders and 100 rows, a wavy interaction between two confounders
+still gave false positives in 13 of 100 data sets at the 5\% level in
+simulations, with no warning. With 200 rows it was 5 to 6 of 100. Between 100
+and 200 rows it was not measured.
+
+The fit takes seconds with a few hundred rows. With 1000 rows and 10
+confounders, or with several thousand rows, it can take a minute or more.
+}
+
+\section{Strong confounding}{
+
+The doubly robust tests compare treated and untreated rows that had a similar
+chance of being treated. When the confounders decide almost completely who is
+treated, few such rows exist, and a few rows carry most of the weight.
+
+\code{ess} says how many equally weighted rows the comparison is worth. If it is
+below \code{min_ess_fraction} (default 0.1) of all rows, or in \code{\link[=dr_dett_test]{dr_dett_test()}} of
+the treated rows, the test gives no verdict: \code{p_value} is \code{NA}, a warning of
+class \code{kernR_low_ess} says why, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns \code{TRUE}.
+The statistic and \code{ess} are still returned. Use \code{\link[=assess_overlap]{assess_overlap()}} to see
+where the groups differ.
+
+The tests also give no verdict when for more than 60\% of the rows the fitted
+chance of treatment is below 1\% or above 99\% (class \code{kernR_no_overlap}). \code{ess}
+can be large in that case, because all these rows get the same weight, and it
+does not show the problem.
+
+A verdict can still be a little too ready to find an effect when confounding
+is strong. In simulations without any effect, where one standard deviation of
+a confounder multiplied the odds of treatment by 20 to 150, the verdicts given
+at the 5\% level were wrong more often than in 5 of 100: about 6 of 100 for
+\code{dr_date_test()} (95\% interval 5.3 to 6.6) and about 8 of 100 for
+\code{\link[=dr_dett_test]{dr_dett_test()}} (7.4 to 9.3). With odds multiplied by 4.5 it was about 5 of
+100 for both. Treat a
+p-value just below your level with care when \code{\link[=assess_overlap]{assess_overlap()}} reports poor
+overlap.
+
+Lowering \code{min_ess_fraction} brings the p-value back. It does not make it
+reliable.
+}
+
 \examples{
 set.seed(42)
 n <- 300

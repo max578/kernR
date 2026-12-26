@@ -5,11 +5,13 @@
 #' subpopulation. Every kind of unit must have some chance of being untreated.
 #'
 #' @inheritParams dr_date_test
+#' @inheritSection dr_date_test Propensity model
+#' @inheritSection dr_date_test Strong confounding
 #'
 #' @return An object of class `"kernel_test_result"`. The `ess` element
 #'   holds the effective sample size of the control reconstruction
-#'   weights and `ess_warning` records whether the reliability floor was
-#'   hit.
+#'   weights and `ess_warning` records whether it is below its floor. All other
+#'   elements are as in [dr_date_test()], `no_verdict` included.
 #'
 #' @details
 #' DR-DETT is analogous to DR-DATE but focuses on the **effect on the
@@ -48,19 +50,19 @@
 #' @export
 dr_dett_test <- function(y, treatment, covariates,
                          kernel_y = kernel_spec(),
-                         propensity_model = c("logistic", "ranger", "xgboost"),
+                         propensity_model = "logistic",
                          outcome_model = c("krr", "zero"),
                          cross_fit = TRUE,
                          n_folds = 5L,
                          n_permutations = 500L,
-                         n_bins = 10L,
+                         n_bins = 40L,
                          regularisation = "cv",
                          min_ess_fraction = 0.1,
                          alpha = 0.05,
                          seed = NULL,
                          verbose = FALSE) {
   cl <- match.call()
-  propensity_model <- match.arg(propensity_model)
+  .check_propensity_model(propensity_model, "dr_dett_test")
   outcome_model <- match.arg(outcome_model)
   n_permutations <- as.integer(n_permutations)
   n_folds <- as.integer(n_folds)
@@ -79,12 +81,10 @@ dr_dett_test <- function(y, treatment, covariates,
 
   if (!is.null(seed)) set.seed(seed)
 
-  # Estimate propensity scores (cross-fitted by default)
-  ps <- estimate_propensity(treatment, covariates,
-    method = propensity_model,
-    cross_fit = cross_fit, n_folds = n_folds
-  )
-  e_hat <- ps$scores
+  # Propensity model of all rows. It never sees y.
+  propensity_fit <- .propensity_fit(treatment, covariates)
+  e_hat <- pmin(pmax(propensity_fit$mean, .propensity_trim),
+                1 - .propensity_trim)
 
   kernel_y <- resolve_bandwidth(kernel_y, y)
   Ky <- kernel_matrix(y, kernel = kernel_y)
@@ -114,30 +114,46 @@ dr_dett_test <- function(y, treatment, covariates,
   n1 <- sum(treatment)
   ess <- effective_sample_size(((1 - treatment) * e_hat / (1 - e_hat))[treatment == 0L])
   ess_warning <- ess < min_ess_fraction * n1
-  if (warn_reliability && ess_warning) {
-    warning(sprintf(
-      paste0(
-        "Control-reconstruction effective sample size %.1f (%.1f%% of ",
-        "n_treated) is below the %.0f%% floor; the treatment-odds ",
-        "weights are concentrated and the test may be unreliable."
-      ),
-      ess, 100 * ess / n1, 100 * min_ess_fraction
-    ), call. = FALSE)
+
+  # Permutation groups, or the reason to give no verdict. A call without
+  # permutations returns the statistic only.
+  low_ess <- sprintf(
+    paste0(
+      "The untreated rows are too different from the treated ones: after ",
+      "weighting, they count for about %.0f rows, of %d treated."
+    ),
+    ess, n1
+  )
+  propensity <- if (n_permutations > 0L) {
+    .dr_verdict(
+      "dr_dett_test",
+      treatment,
+      covariates,
+      propensity_fit,
+      max_bins = as.integer(n_bins),
+      ess_warning = ess_warning,
+      low_ess = low_ess
+    )
   }
+  no_verdict <- propensity$no_verdict
 
   # Compute DR-DETT statistic
   stat_obs <- compute_dr_dett_stat(Ky, treatment, e_hat, C0)
 
   # Permutation null
-  null_dist <- numeric(n_permutations)
-  for (p in seq_len(n_permutations)) {
-    t_perm <- bin_permute_treatment(treatment, e_hat, n_bins)
+  null_dist <- numeric(if (is.null(no_verdict)) n_permutations else 0L)
+  for (p in seq_along(null_dist)) {
+    t_perm <- .permute_within(treatment, propensity$groups)
     null_dist[p] <- compute_dr_dett_stat(Ky, t_perm, e_hat, C0)
   }
 
-  p_value <- .permutation_p_value(null_dist, stat_obs)
+  p_value <- if (is.null(no_verdict)) {
+    .permutation_p_value(null_dist, stat_obs)
+  } else {
+    NA_real_
+  }
 
-  structure(
+  result <- structure(
     list(
       statistic = stat_obs,
       p_value = p_value,
@@ -147,6 +163,11 @@ dr_dett_test <- function(y, treatment, covariates,
       null_distribution = null_dist,
       ess = ess,
       ess_warning = ess_warning,
+      no_verdict = no_verdict,
+      n_groups = if (n_permutations > 0L) propensity$n_bins,
+      propensity_check = propensity$verdict,
+      propensity_check_p_value = propensity$check_p_value,
+      propensity_reason = propensity$reason,
       weights = e_hat,
       kernel_x = NULL,
       kernel_y = kernel_y,
@@ -154,6 +175,7 @@ dr_dett_test <- function(y, treatment, covariates,
     ),
     class = "kernel_test_result"
   )
+  if (is.null(no_verdict)) result else .mark_kernR_abstention(result)
 }
 
 #' Compute DR-DETT Test Statistic (augmented IPW, effect on the treated)

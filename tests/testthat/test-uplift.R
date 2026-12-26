@@ -68,26 +68,17 @@ test_that("DR-DATE reports per-arm ESS and warns on overlap collapse", {
   expect_true(is.finite(res$ess))
   expect_false(is.na(res$ess))
 
-  # Near-deterministic assignment -> extreme weights -> tiny ESS -> warning.
-  # Muffle the incidental glm separation warning so only the ESS reliability
-  # warning is asserted.
+  # Near-deterministic assignment leaves too few rows to compare.
   set.seed(4)
   xb <- matrix(rnorm(n * 2), n, 2)
   tb <- rbinom(n, 1, plogis(10 * xb[, 1]))
   yb <- tb + xb[, 1] + rnorm(n)
   expect_warning(
-    withCallingHandlers(
-      dr_date_test(yb, tb, xb,
-        outcome_model = "zero",
-        n_permutations = 30, seed = 1
-      ),
-      warning = function(w) {
-        if (grepl("fitted probabilities", conditionMessage(w))) {
-          invokeRestart("muffleWarning")
-        }
-      }
+    dr_date_test(yb, tb, xb,
+      outcome_model = "zero",
+      n_permutations = 30, seed = 1
     ),
-    "[Ee]ffective sample size"
+    class = "kernR_no_overlap"
   )
 })
 
