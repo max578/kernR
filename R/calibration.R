@@ -47,6 +47,20 @@
 #' under-powered pass for a real one. `detectable` reports the smallest
 #' deviation from a slope of 1 that this sample could resolve.
 #'
+#' @section Error rate of the verdict:
+#' The interval of the slope is a percentile bootstrap interval, so 5% is
+#' approximate. In simulations of calibrated predictions (true slope 1, 1,000
+#' data sets a setting, 500 resamples, default `conf_level`), `"miscalibrated"`
+#' was returned in 5.4% to 5.9% of data sets with normal errors and 50 to 300
+#' rows. Two settings gave more:
+#' \itemize{
+#'   \item 20 rows: 7.2% with normal errors.
+#'   \item heavy-tailed errors (t with 3 degrees of freedom): 9.5% with 20
+#'     rows, 7.1% with 50, 7.5% with 100 and 6.7% with 300.
+#' }
+#' With few rows or heavy tails, read a `"miscalibrated"` verdict whose
+#' interval only just excludes 1 with that in mind.
+#'
 #' @param x Numeric vector of predictions, or an object with a method.
 #' @param observed Numeric vector of realised outcomes, the same length as `x`.
 #' @param n_boot Bootstrap replicates for the percentile intervals.
