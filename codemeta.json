@@ -4,7 +4,7 @@
   "identifier": "kernR",
   "name": "kernR: Kernel-Based Causal Distributional Testing",
   "version": "0.14.0",
-  "dateModified": "2026-12-26",
+  "dateModified": "2026-12-27",
   "description": "Kernel-based hypothesis tests for causal inference and distributional treatment effects, including backdoor-adjusted HSIC and doubly robust kernel statistics (DR-DATE, DR-DETT).",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/max578/kernR",
