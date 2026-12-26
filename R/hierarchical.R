@@ -1,7 +1,7 @@
 #' Hierarchical Kernel Causal Test
 #'
-#' Tests for a treatment effect in clustered data, such as patients within
-#' hospitals or plots within farms. The level at which treatment was assigned
+#' Tests for a treatment effect in clustered data: patients within hospitals,
+#' plots within farms. The level at which treatment was assigned
 #' decides which test runs, and it is read from the data. When treatment varies
 #' within at least one cluster, `y` is permuted within clusters. When every
 #' cluster holds a single treatment value, whole clusters are permuted.

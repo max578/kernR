@@ -119,7 +119,7 @@ gaussian_score <- function(mean = NULL, sigma = NULL) {
 #' target weights, or use [mmd_test()] against a reference sample.
 #'
 #' The target must not be estimated from the sample being tested. A score
-#' whose parameters were fitted to `x`, such as
+#' whose parameters were fitted to `x`, as in
 #' `gaussian_score(mean = colMeans(x), sigma = cov(x))`, leaves the bootstrap
 #' null too wide (Key et al., 2025). With that score and normal data the test
 #' rejected in at most 1 of 1000 simulated data sets at the 5% level

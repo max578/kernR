@@ -49,10 +49,10 @@
 #'
 #' @section Error rate of the verdict:
 #' The interval of the slope is a percentile bootstrap interval, so 5% is
-#' approximate. In simulations of calibrated predictions (true slope 1, 1,000
-#' data sets a setting, 500 resamples, default `conf_level`), `"miscalibrated"`
-#' was returned in 5.4% to 5.9% of data sets with normal errors and 50 to 300
-#' rows. Two settings gave more:
+#' approximate. In simulations of calibrated predictions (true slope 1, 500
+#' resamples, default `conf_level`), `"miscalibrated"` was returned in 6.8% of
+#' 3,000 data sets with normal errors and 50 or 300 rows (95% interval 6.0% to
+#' 7.8%). Few rows and heavy tails, with 1,000 data sets a setting, gave:
 #' \itemize{
 #'   \item 20 rows: 7.2% with normal errors.
 #'   \item heavy-tailed errors (t with 3 degrees of freedom): 9.5% with 20

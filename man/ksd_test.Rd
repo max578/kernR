@@ -86,7 +86,7 @@ such a target, also compare the share of the sample near each mode with the
 target weights, or use \code{\link[=mmd_test]{mmd_test()}} against a reference sample.
 
 The target must not be estimated from the sample being tested. A score
-whose parameters were fitted to \code{x}, such as
+whose parameters were fitted to \code{x}, as in
 \code{gaussian_score(mean = colMeans(x), sigma = cov(x))}, leaves the bootstrap
 null too wide (Key et al., 2025). With that score and normal data the test
 rejected in at most 1 of 1000 simulated data sets at the 5\% level

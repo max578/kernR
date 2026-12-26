@@ -5,9 +5,9 @@
 * `hierarchical_test()` now runs a single test that depends on how treatment
   was assigned, instead of combining within- and between-cluster statistics.
   In simulation with a covariate driving treatment within clusters, the combined
-  test of 0.13.0 rejected up to 64% of true nulls at the 5% level. The new test
-  rejected 3.6 to 6.2% across nine settings with treatment varying within
-  clusters (500 data sets each).
+  test of 0.13.0 rejected up to 64% of true nulls at the 5% level. With 20
+  clusters, the new test rejected 5.2% when each had 50 rows and 7.0% when they
+  had 10 to 150 rows (1,000 data sets each).
     - Treatment that varies within clusters: `bd_hsic_test()` with `cluster_id`.
       `method` now defaults to `"bd-hsic"`. `"dr-date"` and `"dr-dett"` stop
       with an error here. Use the default instead.
@@ -85,8 +85,8 @@
 * `print()` and `tidy()` of a `mechanism_consistency_test()` result name the null
   (`h0_mode`).
 * RBF and Matern kernels and the median bandwidth lost precision for values from
-  about 1e6, such as time stamps in seconds. Adding a constant to a variable no
-  longer changes them beyond rounding.
+  about 1e6 (time stamps in seconds are above 1e9). Adding a constant to a
+  variable no longer changes them beyond rounding.
 * The median bandwidth could collapse to almost zero when equal values differed
   only by rounding, for example after centring. Such values now count as equal.
 * `bd_hsic_test()`, `conditional_hsic_test()`, `dr_date_test()`,
