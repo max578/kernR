@@ -215,14 +215,37 @@ test_that("validate_input returns one matrix for every kind of table", {
                    m[, "a", drop = FALSE])
 })
 
-test_that("a non-numeric column is dropped with a warning in both tables", {
-  df <- data.frame(a = c(1, 2, 3), label = c("u", "v", "w"), b = c(4, 5, 6))
-  expected <- cbind(a = c(1, 2, 3), b = c(4, 5, 6))
-  for (table in list(df, data.table::as.data.table(df))) {
-    expect_warning(res <- validate_input(table, "z"),
-                   "Non-numeric columns in `z` dropped", fixed = TRUE)
-    expect_identical(res, expected)
+test_that("a column that is not numeric stops with its name in the message", {
+  labels <- list(factor(c("u", "v", "w")), c("u", "v", "w"),
+                 c(TRUE, FALSE, TRUE), as.Date("2026-01-01") + 0:2)
+  for (label in labels) {
+    df <- data.frame(a = c(1, 2, 3), site = label, b = c(4, 5, 6))
+    for (table in list(df, data.table::as.data.table(df))) {
+      expect_error(validate_input(table, "z"), "`z`.*not numeric \\(site\\)")
+    }
   }
+})
+
+test_that("no test runs without a confounder that is a factor", {
+  set.seed(3L)
+  n <- 60L
+  z <- data.frame(site = factor(rep(c("u", "v", "w"), 20L)),
+                  noise = stats::rnorm(n))
+  x <- rep(0:1, 30L)
+  y <- stats::rnorm(n)
+  runs <- list(
+    function(z) bd_hsic_test(x, y, z, n_permutations = 9L),
+    function(z) conditional_hsic_test(x, y, z, n_permutations = 9L),
+    function(z) dr_date_test(y, x, z, n_permutations = 9L),
+    function(z) dr_dett_test(y, x, z, n_permutations = 9L),
+    function(z) {
+      hierarchical_test(y, x, z, rep(1:6, each = 10L), n_permutations = 9L)
+    }
+  )
+  for (run in runs) expect_error(run(z), "not numeric \\(site\\)")
+  # The coding that the message gives is accepted
+  coded <- stats::model.matrix(~ ., data = z)[, -1]
+  expect_identical(colnames(validate_input(coded)), c("sitev", "sitew", "noise"))
 })
 
 test_that("an integer64 column stops with its name in the message", {

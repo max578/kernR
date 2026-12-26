@@ -185,7 +185,7 @@
     )
   } else {
     sprintf(
-      "the spread of `%s` around its propensity model changes with `%s`, which the score does not show",
+      "the check of the spread of `%s` given `%s` found a misfit of the propensity model",
       x_name,
       z_name
     )
@@ -194,7 +194,7 @@
     finding,
     " (p = ",
     formatC(p_value, digits = 3L, format = "f"),
-    "), so its bins do not group exchangeable rows"
+    "), so its bins may not group exchangeable rows"
   )
 }
 

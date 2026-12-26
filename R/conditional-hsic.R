@@ -32,13 +32,15 @@
 #'
 #' @section Power:
 #' In simulation (two normal confounders, `x` normal given `z` with R^2 0.4
-#' or 0.8, 5% level, 100 data sets per setting), the test rejected in 84% to
-#' 100% of data sets for a linear effect of `x` on `y` at `n = 200` and
-#' `n = 500`, 95% to 100% for a U-shaped effect, 75% to 100% for an effect
-#' on the spread of `y` only, and 100% for an effect whose sign turns around
-#' a circle of `z` values. It was weaker for an effect whose sign follows the
-#' sign of one confounder (36% at `n = 200`, 88% at `n = 500`) and for a
-#' small linear-plateau response whose slope grows with `z` (15% to 53%).
+#' or 0.8, 5% level, 1000 data sets per setting at `n = 200` and 500 at
+#' `n = 500`), the test detected a linear effect of `x` on `y` in about 80% of
+#' data sets at `n = 200` and 95% at `n = 500`, a U-shaped effect in 91% to
+#' 96%, an effect on the spread of `y` only in 67% to 95%, and an effect whose
+#' sign turns around a circle of `z` values in about 95%. The 4% to 7% of data
+#' sets without a verdict count as not detected. The test was weaker for an
+#' effect whose sign follows the sign of one confounder (33% at `n = 200`, 87%
+#' at `n = 500`) and for a small linear-plateau response whose slope grows with
+#' `z` (19% to 56%).
 #'
 #' @section Models of x given z:
 #' `x_model` sets how the null copies of `x` are drawn.
@@ -52,8 +54,8 @@
 #'   of `x` changes with `z`. See the next section. When `x` takes exactly two
 #'   values, the model is a logistic regression on the same terms and the
 #'   copies are Bernoulli draws from the fitted probabilities. This test is
-#'   approximate: with two normal confounders, its type I error at the 5%
-#'   level was 7% (14 of 200 data sets at `n = 100`).
+#'   approximate: with two normal confounders and `n = 100` it rejected 2.6% of
+#'   true nulls at the 5% level (4000 data sets), so it was cautious.
 #' * `"strata"`: `x` is permuted within strata, groups of rows with
 #'   identical `z` (and cluster). The test is exact when the rows of a
 #'   stratum are exchangeable. `z` must take repeated values; rows alone in
@@ -68,18 +70,26 @@
 #' statistic contains `z`, so a part of the mean of `x` that the model misses
 #' looks like an effect. So does a spread of `x` that changes with `z`: with a
 #' standard deviation proportional to `exp(0.2 z_2)` and no effect of `x`, the
-#' unchecked test rejected in 78 of 100 data sets at `n = 500`.
+#' unchecked test rejected in 82% of 1000 data sets at `n = 500`.
 #'
 #' With `x_model = "gaussian"` the model is therefore checked first. The
 #' residuals of `x` are compared with those of 200 copies of `x` drawn from the
 #' model, once for a mean and once for a spread that depends on `z`, each at the
 #' 2.5% level. When either check fails there is no verdict: `p_value` is `NA`,
 #' with a warning of class `kernR_x_model_refused`. A right normal model is
-#' refused in at most 5% of data sets. For a two-valued `x` only the mean is
+#' refused in about 5% of data sets. For a two-valued `x` only the mean is
 #' checked. When `z` takes so few values that the model fits a mean to each,
 #' no mean can be missed and `model_check_p_value` is 1. The checks do not see
 #' a spread that differs between clusters but not with `z`, and they can miss a
 #' small departure.
+#'
+#' So a p-value that gets past the checks is not always reliable. In 2000 data
+#' sets with the changing spread above, the checks refused 1930, and 15 of the
+#' 70 p-values that were returned (21%) were false rejections. Skewed noise in
+#' `x` does the same to a lesser degree. With exponential noise around a linear
+#' mean and `n = 160`, they refused 287 of 1000 data sets, and 73 of the 713
+#' p-values returned (10%) were false rejections. The test is exact only when
+#' the model is right, and passing the checks does not show that it is.
 #'
 #' Without the check, in 1000 simulated data sets per setting with no
 #' effect of `x`, and the mean of `x` proportional to `sin(2 z_1) + z_2^2`,
@@ -87,8 +97,8 @@
 #'
 #' | R^2 of `x` on `z` | 0.10 | 0.25 | 0.40 | 0.60 | 0.80 | 0.95 |
 #' |---|---|---|---|---|---|---|
-#' | `n = 200` | 5% | 6% | 8% | 14% | 51% | 99.7% |
-#' | `n = 500` | 6% | 9% | 18% | 50% | 99.5% | 100% |
+#' | `n = 200` | 5% | 5% | 7% | 15% | 52% | 99.9% |
+#' | `n = 500` | 7% | 10% | 16% | 50% | 99.6% | 100% |
 #'
 #' After a refusal, plot the residual of `x` against each column of `z` and add
 #' the missing terms as columns of `z`, or pass a function as `x_model` when the
@@ -353,17 +363,20 @@ conditional_hsic_test <- function(
   if (refused) {
     out$reason <- paste0(
       if (mean_failed) {
-        "the mean of `x` given `z` is not the one the model fits"
+        "the check of the mean of `x` given `z` found a misfit"
       } else {
-        "the spread of `x` around its fitted mean changes with `z`"
+        "the check of the spread of `x` given `z` found a misfit"
       },
       " (p = ", formatC(if (mean_failed) mean_p else spread_p, digits = 3L,
                         format = "f"), ")"
     )
     out$remedy <- if (mean_failed) {
-      "Add transformed confounders as columns of `z`."
+      "Transformed confounders as columns of `z` may help."
     } else {
-      "A transformation of `x` that evens out its spread may help."
+      paste(
+        "The spread of `x` may change with `z`, or its noise may be skewed or",
+        "heavy-tailed. A transformation of `x` may help."
+      )
     }
   }
   out

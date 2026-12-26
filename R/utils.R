@@ -24,9 +24,12 @@ validate_input <- function(x, name = "x", min_n = 1L, min_d = 1L) {
     }
     num_cols <- vapply(x, is.numeric, logical(1))
     if (!all(num_cols)) {
-      warning("Non-numeric columns in `", name, "` dropped.", call. = FALSE)
+      stop("`", name, "` has columns that are not numeric (",
+           paste(names(x)[!num_cols], collapse = ", "),
+           "). Code them as numbers first, for example factors as 0/1 columns ",
+           "with model.matrix(~ ., data = ", name, ")[, -1].", call. = FALSE)
     }
-    x <- as.matrix(x[, num_cols, drop = FALSE])
+    x <- as.matrix(x)
   } else {
     x <- as.matrix(x)
   }

@@ -73,7 +73,7 @@
 #' * their spread must not depend on `z` beyond the score (not checked for `x`
 #'   with two values).
 #'
-#' When either p-value is 0.05 or less, the bins do not group exchangeable rows.
+#' When either p-value is 0.05 or less, the bins may not group exchangeable rows.
 #' The test then gives no verdict: `p_value` is `NA`, a warning of class
 #' `kernR_propensity_refused` says why, and [is_kernR_abstention()] returns
 #' `TRUE`. Each check can refuse a correct model: the second in about 5% of data
@@ -86,6 +86,14 @@
 #' a fitted chance below 1% or above 99% (class `kernR_no_overlap`). The checks
 #' and these two rules do not apply to `"within_cluster"` and `"naive"`, whose
 #' validity rests on the design.
+#'
+#' This is not Algorithm 1 of Hu, Sejdinovic and Evans (2024), which clusters
+#' the rows by conditional mean embeddings. Their Theorem 3 asks for groups of
+#' rows with the same `p(x | z)`. For a two-valued `x` the propensity is that
+#' distribution, so the bins approximate such groups when the propensity model
+#' is right. For other `x` the score holds only the mean of `x` given `z`, and
+#' the bins approximate such groups only if nothing else about `x` depends on
+#' `z`. The second check looks for a changing spread and can miss a small one.
 #'
 #' The fitted density-ratio model is in `result$density_ratio_fit` (see
 #' [fit_density_ratio()]).
@@ -315,9 +323,9 @@ bd_hsic_test <- function(x, y, z,
 
   if (!is.null(seed)) set.seed(seed)
 
-  # The weight is p*(x) / p(x | score). For one column of x the propensity score
-  # carries all that z tells about x; several columns have no such score. The
-  # fits never see y, so they use the rows that are tested.
+  # The weight is p*(x) / p(x | score). For a two-valued x the score is
+  # that law. For other x it is the mean only, hence the spread check. Several
+  # columns have no score. The fits never see y, so all rows are used.
   propensity_fit <- if (ncol(x) == 1L) {
     .propensity_fit(x[, 1L], z, cluster_id)
   }
@@ -450,7 +458,10 @@ bd_hsic_test <- function(x, y, z,
         if (mean_failed) {
           "Add interactions or transformed confounders as columns of `z`."
         } else {
-          "A transformation of `x` that evens out its spread may help."
+          paste(
+            "The spread of `x` may change with `z`, or its noise may be skewed",
+            "or heavy-tailed. A transformation of `x` may help."
+          )
         }
       )
     ))

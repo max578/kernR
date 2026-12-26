@@ -108,13 +108,15 @@ columns of \code{z} and of \code{r_y}, and \code{H} is the centring matrix.
 \section{Power}{
 
 In simulation (two normal confounders, \code{x} normal given \code{z} with R^2 0.4
-or 0.8, 5\% level, 100 data sets per setting), the test rejected in 84\% to
-100\% of data sets for a linear effect of \code{x} on \code{y} at \code{n = 200} and
-\code{n = 500}, 95\% to 100\% for a U-shaped effect, 75\% to 100\% for an effect
-on the spread of \code{y} only, and 100\% for an effect whose sign turns around
-a circle of \code{z} values. It was weaker for an effect whose sign follows the
-sign of one confounder (36\% at \code{n = 200}, 88\% at \code{n = 500}) and for a
-small linear-plateau response whose slope grows with \code{z} (15\% to 53\%).
+or 0.8, 5\% level, 1000 data sets per setting at \code{n = 200} and 500 at
+\code{n = 500}), the test detected a linear effect of \code{x} on \code{y} in about 80\% of
+data sets at \code{n = 200} and 95\% at \code{n = 500}, a U-shaped effect in 91\% to
+96\%, an effect on the spread of \code{y} only in 67\% to 95\%, and an effect whose
+sign turns around a circle of \code{z} values in about 95\%. The 4\% to 7\% of data
+sets without a verdict count as not detected. The test was weaker for an
+effect whose sign follows the sign of one confounder (33\% at \code{n = 200}, 87\%
+at \code{n = 500}) and for a small linear-plateau response whose slope grows with
+\code{z} (19\% to 56\%).
 }
 
 \section{Models of x given z}{
@@ -131,8 +133,8 @@ too often, and more data makes it worse. The same holds when the spread
 of \code{x} changes with \code{z}. See the next section. When \code{x} takes exactly two
 values, the model is a logistic regression on the same terms and the
 copies are Bernoulli draws from the fitted probabilities. This test is
-approximate: with two normal confounders, its type I error at the 5\%
-level was 7\% (14 of 200 data sets at \code{n = 100}).
+approximate: with two normal confounders and \code{n = 100} it rejected 2.6\% of
+true nulls at the 5\% level (4000 data sets), so it was cautious.
 \item \code{"strata"}: \code{x} is permuted within strata, groups of rows with
 identical \code{z} (and cluster). The test is exact when the rows of a
 stratum are exchangeable. \code{z} must take repeated values; rows alone in
@@ -150,25 +152,33 @@ The test holds its level only if the model of \code{x} given \code{z} is right. 
 statistic contains \code{z}, so a part of the mean of \code{x} that the model misses
 looks like an effect. So does a spread of \code{x} that changes with \code{z}: with a
 standard deviation proportional to \verb{exp(0.2 z_2)} and no effect of \code{x}, the
-unchecked test rejected in 78 of 100 data sets at \code{n = 500}.
+unchecked test rejected in 82\% of 1000 data sets at \code{n = 500}.
 
 With \code{x_model = "gaussian"} the model is therefore checked first. The
 residuals of \code{x} are compared with those of 200 copies of \code{x} drawn from the
 model, once for a mean and once for a spread that depends on \code{z}, each at the
 2.5\% level. When either check fails there is no verdict: \code{p_value} is \code{NA},
 with a warning of class \code{kernR_x_model_refused}. A right normal model is
-refused in at most 5\% of data sets. For a two-valued \code{x} only the mean is
+refused in about 5\% of data sets. For a two-valued \code{x} only the mean is
 checked. When \code{z} takes so few values that the model fits a mean to each,
 no mean can be missed and \code{model_check_p_value} is 1. The checks do not see
 a spread that differs between clusters but not with \code{z}, and they can miss a
 small departure.
 
+So a p-value that gets past the checks is not always reliable. In 2000 data
+sets with the changing spread above, the checks refused 1930, and 15 of the
+70 p-values that were returned (21\%) were false rejections. Skewed noise in
+\code{x} does the same to a lesser degree. With exponential noise around a linear
+mean and \code{n = 160}, they refused 287 of 1000 data sets, and 73 of the 713
+p-values returned (10\%) were false rejections. The test is exact only when
+the model is right, and passing the checks does not show that it is.
+
 Without the check, in 1000 simulated data sets per setting with no
 effect of \code{x}, and the mean of \code{x} proportional to \verb{sin(2 z_1) + z_2^2},
 the test with \code{x_model = "gaussian"} rejected at the 5\% level in:\tabular{lllllll}{
    R^2 of \code{x} on \code{z} \tab 0.10 \tab 0.25 \tab 0.40 \tab 0.60 \tab 0.80 \tab 0.95 \cr
-   \code{n = 200} \tab 5\% \tab 6\% \tab 8\% \tab 14\% \tab 51\% \tab 99.7\% \cr
-   \code{n = 500} \tab 6\% \tab 9\% \tab 18\% \tab 50\% \tab 99.5\% \tab 100\% \cr
+   \code{n = 200} \tab 5\% \tab 5\% \tab 7\% \tab 15\% \tab 52\% \tab 99.9\% \cr
+   \code{n = 500} \tab 7\% \tab 10\% \tab 16\% \tab 50\% \tab 99.6\% \tab 100\% \cr
 }
 
 

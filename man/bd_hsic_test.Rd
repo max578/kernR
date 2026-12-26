@@ -175,7 +175,7 @@ misses an interaction;
 with two values).
 }
 
-When either p-value is 0.05 or less, the bins do not group exchangeable rows.
+When either p-value is 0.05 or less, the bins may not group exchangeable rows.
 The test then gives no verdict: \code{p_value} is \code{NA}, a warning of class
 \code{kernR_propensity_refused} says why, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns
 \code{TRUE}. Each check can refuse a correct model: the second in about 5\% of data
@@ -188,6 +188,14 @@ two-valued \code{x} is almost certain from \code{z} for more than 60\% of the ro
 a fitted chance below 1\% or above 99\% (class \code{kernR_no_overlap}). The checks
 and these two rules do not apply to \code{"within_cluster"} and \code{"naive"}, whose
 validity rests on the design.
+
+This is not Algorithm 1 of Hu, Sejdinovic and Evans (2024), which clusters
+the rows by conditional mean embeddings. Their Theorem 3 asks for groups of
+rows with the same \code{p(x | z)}. For a two-valued \code{x} the propensity is that
+distribution, so the bins approximate such groups when the propensity model
+is right. For other \code{x} the score holds only the mean of \code{x} given \code{z}, and
+the bins approximate such groups only if nothing else about \code{x} depends on
+\code{z}. The second check looks for a changing spread and can miss a small one.
 
 The fitted density-ratio model is in \code{result$density_ratio_fit} (see
 \code{\link[=fit_density_ratio]{fit_density_ratio()}}).
@@ -290,10 +298,21 @@ has not been confirmed. It means only that nothing was found. The check can
 also refuse a correct model, in about 5\% of data sets when a confounder has 3
 to 9 distinct values and more rarely otherwise.
 
-With 5 confounders and 100 rows, a wavy interaction between two confounders
-still gave false positives in 13 of 100 data sets at the 5\% level in
-simulations, with no warning. With 200 rows it was 5 to 6 of 100. Between 100
-and 200 rows it was not measured.
+\strong{A fast wavy interaction gives false positives, almost always without a
+warning.} The check almost never finds it, and more rows can make it worse.
+In simulations with 5 confounders \code{z} and no effect, the log odds of treatment
+and the outcome both held the same interaction of two confounders. False
+positives at the 5\% level (1000 data sets, 500 for \verb{1.5 sin(4 z_1) z_2} at 200
+rows):\tabular{lllll}{
+   Interaction \tab Rows \tab \code{bd_hsic_test()} \tab \code{dr_date_test()} \tab \code{dr_dett_test()} \cr
+   \verb{1.5 sin(2 z_1) sin(2 z_2)} \tab 100 \tab 12\% \tab 13\% \tab 12\% \cr
+   \verb{1.5 sin(2 z_1) sin(2 z_2)} \tab 200 \tab 5\% \tab 4\% \tab 4\% \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 100 \tab 37\% \tab 42\% \tab 39\% \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 200 \tab 61\% \tab 67\% \tab not run \cr
+}
+
+
+If the treatment may follow such a pattern, add it as a column.
 
 The fit takes seconds with a few hundred rows. With 1000 rows and 10
 confounders, or with several thousand rows, it can take a minute or more.
