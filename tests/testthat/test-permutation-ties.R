@@ -44,3 +44,18 @@ test_that(".permutation_p_value() treats rounding as a tie and nothing wider", {
   expect_identical(.permutation_p_value(c(-0.3, -0.4), -observed), 2 / 3)
   expect_identical(.permutation_p_value(0.3 * (1 - 1e-6), 0.3), 1 / 2)
 })
+
+test_that(".permutation_p_value() keeps ties of a statistic that is 0", {
+  expect_identical(.permutation_p_value(c(0, -1e-16, 0.2, -0.1), 6e-16), 4 / 5)
+  expect_identical(.permutation_p_value(c(-1e-6, 0.2), 6e-16), 2 / 3)
+})
+
+test_that("mmd_test() counts ties of a statistic that is 0", {
+  # With 8 ones of 20 against 5 of 20 the unbiased statistic is exactly 0
+  x <- rep(c(1, 0), c(8L, 12L))
+  y <- rep(c(1, 0), c(5L, 15L))
+  exact <- exact_p_binary(20, 40, 13, 8)
+  fit <- mmd_test(x, y, n_permutations = 4000L, seed = 1L)
+  expect_lt(abs(fit$statistic), 1e-12)
+  expect_lt(abs(fit$p_value - exact), mc_band(exact, 4000))
+})

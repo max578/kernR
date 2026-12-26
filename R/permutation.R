@@ -2,10 +2,12 @@
 #'
 #' Returns `(1 + r) / (1 + B)` for `B` draws, `r` of them at least as large as
 #' the observed statistic (Phipson and Smyth 2010). A draw below the observed
-#' statistic by no more than `sqrt(.Machine$double.eps)` of its size counts as
-#' equal to it. On discrete data many permutations leave the statistic
-#' unchanged, but the sums run in another order and differ in the last digits;
-#' an exact comparison loses about half of those ties.
+#' statistic by no more than `sqrt(.Machine$double.eps)` of the largest absolute
+#' value among the statistic and the draws counts as equal to it. On discrete
+#' data many permutations leave the statistic unchanged, but the sums run in
+#' another order and differ in the last digits; an exact comparison loses about
+#' half of those ties. The statistic alone cannot set the scale: it can be 0 by
+#' construction and is then computed as rounding error.
 #'
 #' @param null_dist Numeric vector of draws from the null distribution.
 #' @param statistic Observed statistic, a single number.
@@ -18,7 +20,8 @@
 #' @noRd
 #' @keywords internal
 .permutation_p_value <- function(null_dist, statistic) {
-  tolerance <- sqrt(.Machine$double.eps) * abs(statistic)
+  size <- max(abs(statistic), abs(null_dist))
+  tolerance <- sqrt(.Machine$double.eps) * size
   (1 + sum(null_dist >= statistic - tolerance)) / (1 + length(null_dist))
 }
 

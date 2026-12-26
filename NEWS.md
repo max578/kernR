@@ -59,6 +59,12 @@
   and 1 whatever the data held, so a treatment coded 1 and 2 could stop with an
   error or be compared with a level not in the data. The levels now come from
   the data, and the default `baseline` is the lower one.
+* The permutation and bootstrap tests gave p-values that were too small on
+  discrete data, because draws equal to the observed statistic differ from it in
+  the last digits and only about half of them were counted. They now count as
+  ties, also when the statistic is 0. In simulation `mmd_test()` on two-valued
+  samples of 30 rejected 7.0% of true nulls at the 5% level before, and 2.9% now.
+  Results on continuous data do not change.
 * `coverage_test()` rejected almost every calibrated forecast of counts and
   other discrete outputs, because observations tie with the draws. Ties are now
   broken at random, and the new argument `seed` makes the result reproducible.
