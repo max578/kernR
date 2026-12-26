@@ -1,57 +1,142 @@
-# kernR (development version)
+# kernR 0.14.0
+
+This release corrects errors that made several tests of kernR 0.13.0 and
+earlier report effects that were not there, or miss effects that were. **Please
+repeat analyses that used:**
+
+* `bd_hsic_test()`, `dr_date_test()`, `dr_dett_test()`, `dr_date_scenario()`,
+  `hierarchical_test()` and `kernel_causal_test()`
+* `mechanism_consistency_test()`
+* `predict_density_ratio()` and `estimate_density_ratio()` weights
+* `hsic_sensitivity()` with `total_order_test = "cond_perm"`
+* `concordance_test_nystrom()`, or `concordance_test()` above `n_exact_max`
+  rows, with groups of different sizes
+* `assess_overlap()`
+* any permutation or coverage test on counts or other discrete data
+* `conditional_calibration_test()` with `type = "draws"` and a `seed`
+* any test with an RBF or Matern kernel on values above about 1e6
+* any test that adjusts for confounders, given a data frame with a factor, text,
+  logical or date column
+
+Rates below are rejections of true nulls at the 5% level in simulation. Data
+sets in which the new test gives no verdict (3% to 8%) count as not rejected.
+
+## What was wrong
+
+* **Density-ratio weights, used by `bd_hsic_test()`.** The `ranger`, `xgboost`
+  and `proxymix` backends returned the reciprocal of the back-door weight, so
+  they adjusted in the wrong direction. The weights of the default `logistic` backend were nearly
+  constant, so it hardly adjusted. The `rulsif` backend ignored the confounders.
+  With one linear confounder and 300 rows the default test rejected 16.6%,
+  and now 4.8%.
+* **Permutations of `bd_hsic_test()`.** `y` was permuted within groups that did
+  not hold rows with a similar distribution of `x` given `z`. It is now permuted
+  among rows with a similar fitted propensity score.
+* **`hierarchical_test()`.** The between-cluster part could not change the
+  p-value. With `method = "bd-hsic"` and a covariate that drives treatment
+  within 20 clusters of 50 rows, it rejected in 60 of 60 data sets. The new test
+  rejects 5.2% (1,000 data sets), and 7.0% with clusters of 10 to 150 rows and a
+  weaker covariate. For treatment assigned to whole clusters the p-value depended
+  on the seed: 0.37, 0.04 and 0.85 in one data set.
+* **`dr_date_test()` and `dr_dett_test()`.** Their default model of the treatment
+  had no curves or interactions. With a curved relation and 200 rows they rejected
+  8.3% and 13.0%, and now 4.8% and 6.8%.
+* **`mechanism_consistency_test()`.** With confounders that explain 60% of the
+  treatment, the default null rejected in 200 of 200 data sets. The new null
+  rejects about 5% when the mechanism holds the effect of the confounders.
+* **Confounders that are not numeric.** A factor, text, logical or date column
+  in a data frame was dropped with a warning and the test still gave a p-value.
+  Such columns now stop with an error that names them and shows how to code them.
+* **`hsic_sensitivity(total_order_test = "cond_perm")`** did not use the input it
+  tested. It now permutes that input, which is right for independent inputs.
+* **`concordance_test_nystrom()`** used the wrong group sizes in its null. With
+  groups of 10 and 200 rows two standard deviations apart, p was 0.97 where the
+  exact test gives 0.002.
+
+## Known limit
+
+* When treatment and outcome both follow the same fast wavy interaction of two
+  confounders, the tests still give false positives, almost never with a warning,
+  and more rows can make it worse. In one simulated case with 5 confounders,
+  `bd_hsic_test()` rejected 37% of true nulls with 100 rows and 61% with 200.
+  That is more than 0.13.0 (17% and 31%). `dr_date_test()` rejected 42% and 67%,
+  less than 0.13.0 (61% and 93%). See the section "Propensity model" of
+  `?dr_date_test`.
 
 ## Breaking changes
 
-* `hierarchical_test()` now runs a single test that depends on how treatment
-  was assigned, instead of combining within- and between-cluster statistics.
-  In simulation with a covariate driving treatment within clusters, the combined
-  test of 0.13.0 rejected up to 64% of true nulls at the 5% level. With 20
-  clusters, the new test rejected 5.2% when each had 50 rows and 7.0% when they
-  had 10 to 150 rows (1,000 data sets each).
-    - Treatment that varies within clusters: `bd_hsic_test()` with `cluster_id`.
-      `method` now defaults to `"bd-hsic"`. `"dr-date"` and `"dr-dett"` stop
-      with an error here. Use the default instead.
-    - Treatment assigned to whole clusters: a permutation test across clusters.
-      It needs at least 5 clusters, assumes no cluster-level confounding and
-      does not use the covariates.
-    - With 5 to 7 whole clusters, every permutation of the clusters is used. The
-      p-value is exact and `n_permutations` has no effect.
-    - `weight_method` is removed and stops with an error. Drop it from the call.
-    - `within_stats`, `within_stat`, `within_null`, `between_stat`,
-      `between_null`, `between_dropped` and `weight_method` are removed from the
-      result. Per-cluster statistics are now in `per_cluster_statistic`.
-
-* `dr_date_test()`, `dr_dett_test()` and `bd_hsic_test()` share a new model of
-  the treatment given the confounders, so their results change. The old models
-  left out interactions of the confounders, and the doubly robust tests also
-  curves. With two confounders that interact, `bd_hsic_test()` rejected more than
-  half of true nulls at the 5% level in simulation (200 rows, two-valued `x`).
-  The new model holds smooth curves and surfaces for pairs of confounders. Its
-  limits are in the section "Propensity model" of `?dr_date_test`.
-    - These tests can now withhold the verdict: `p_value` is `NA`, `no_verdict`
-      gives the reason, and a warning explains it. The reasons are too few rows
-      for the number of confounders (10 confounders need 99 rows), confounders
-      that almost decide the treatment, and a propensity model that fails its
-      check, now also below 100 rows.
-    - `dr_date_test()` and `dr_dett_test()` also withhold it when the effective
-      sample size is below `min_ess_fraction`. Before, they only warned.
-    - `propensity_model = "ranger"` and `"xgboost"` stop with an error in
-      `dr_date_test()`, `dr_dett_test()` and `dr_date_scenario()`. Drop the
+* `bd_hsic_test()`, `dr_date_test()` and `dr_dett_test()` share a new model of
+  the treatment given the confounders, with smooth curves and surfaces for pairs
+  of confounders. Its limits are in the section "Propensity model" of
+  `?dr_date_test`. The package now imports mgcv and splines.
+* These tests can withhold the verdict: `p_value` is `NA`, `no_verdict` gives the
+  reason and a warning explains it. The reasons are too few rows for the number
+  of confounders (10 confounders need 99 rows), confounders that almost decide
+  the treatment, and a treatment model that fails its check.
+* `bd_hsic_test()`:
+    - All rows are used for the fit and for the test. `split_ratio` is ignored
+      with a warning.
+    - `n_clusters` is the largest number of propensity bins, 40 by default.
+      `"auto"` is no longer accepted.
+    - `density_ratio = "rulsif"` stops with an error.
+    - With `cluster_id`, the bins are formed inside each cluster. Use
+      `permutation = "within_cluster"` for treatment randomised within clusters.
+    - `n`, `weights` and `ess` of the result refer to all rows.
+    - It is slower. With 1000 rows and 10 confounders the treatment model can
+      take a minute or more.
+    - `x` with several columns needs `permutation = "within_cluster"` or
+      `"naive"`.
+* `dr_date_test()`, `dr_dett_test()` and `dr_date_scenario()`:
+    - `propensity_model = "ranger"` and `"xgboost"` stop with an error. Drop the
       argument.
-    - `n_bins` of these three functions is now the largest number of permutation
-      groups, 40 by default, and `cross_fit` and `n_folds` apply to the outcome
-      model only.
-* `mechanism_consistency_test()` has a new default null, so results of default
-  calls change. `h0_mode = "model_without_treatment"` simulates the outcome from
-  the mechanism with every row at the untreated level. The former default,
-  `"permute_within_model"`, is withdrawn and stops with an error: with
-  confounders that explain 60% of the treatment it rejected 16% of true nulls at
-  the 5% level, against 5% for the new default.
-    - With `confounders`, the test now checks that the mechanism holds their
-      effect on the outcome. If not, it warns and declines its verdict
-      (`confounder_check`). It also declines about 5% of correct mechanisms.
-    - Set `baseline` to the untreated level when the treatment is a dose. If it
-      is missing and matters, the test warns and declines (`baseline_check`).
+    - `n_bins` is the largest number of permutation groups, 40 by default.
+      `cross_fit` and `n_folds` apply to the outcome model only.
+    - They also withhold the verdict when the effective sample size is below
+      `min_ess_fraction` of the rows (of the treated rows in `dr_dett_test()`).
+      Before, they only warned.
+* `hierarchical_test()` runs one test that depends on how treatment was assigned:
+    - Treatment that varies within clusters: `bd_hsic_test()` with `cluster_id`.
+      `method` now defaults to `"bd-hsic"`. `"dr-date"` and `"dr-dett"` stop with
+      an error here.
+    - Treatment assigned to whole clusters: a permutation test across clusters.
+      It needs at least 5 clusters, assumes no cluster-level confounding and does
+      not use the covariates. With 5 to 7 clusters it is exact and
+      `n_permutations` has no effect.
+    - `weight_method` stops with an error. The elements `within_stats`,
+      `between_stat` and `weight_method` of `result$hierarchical` are gone. When
+      treatment varies within clusters, `per_cluster_statistic` holds the
+      statistics by cluster.
+* `mechanism_consistency_test()`: the default is
+  `h0_mode = "model_without_treatment"`, which simulates the outcome with every
+  row at the untreated level. `"permute_within_model"` stops with an error.
+    - With `confounders`, the test checks that the mechanism holds their effect
+      on the outcome (`confounder_check`).
+    - Set `baseline` to the untreated level when the treatment is a dose. If
+      `confounders` are given, `baseline` is not, and it matters,
+      `baseline_check` fails.
+    - When a check fails, the test warns and `is_kernR_abstention()` is `TRUE`.
+      `decision` and `p_h0` are still filled, but do not rely on them.
+* `predict_density_ratio()` with `type = "ratio"` returns the reciprocal of its
+  old value, and `"log_ratio"` has the opposite sign. A `logistic` fit saved from
+  0.13.0 or earlier stops with an error and must be refitted.
+* `hsic_sensitivity()` has a new argument `design`, placed before
+  `n_clusters_cp`, which is now ignored with a warning. The total-effect test
+  warns when inputs are correlated. Use `conditional_hsic_test()` for those.
+* The weights of `fit_density_ratio()` use the scaled reference density of Hu,
+  Sejdinovic and Evans (2024, section 3.2.2) with the `logistic` and `proxymix`
+  backends, which keeps their variance smaller.
+
+## New features
+
+* `conditional_hsic_test()` tests whether `y` is independent of `x` given `z`. It
+  can find effects that change sign with `z`, and works where `z` predicts `x` too
+  well for `bd_hsic_test()`. It gives no verdict when its model of `x` fails a
+  check. Its help page gives the rate of false positives that remain.
+* `bd_hsic_test()` returns `p_value_two_sided`, `n_groups`, the p-values of the
+  checks of its treatment model and `weight_tail_k`, the tail shape of the
+  weights. It warns when the weights are too heavy-tailed to be trusted.
+* `tidy()` of a test result has a new column `no_verdict`, filled for
+  `bd_hsic_test()`, `dr_date_test()` and `dr_dett_test()`.
 
 ## Bug fixes
 
@@ -63,7 +148,7 @@
   discrete data, because draws equal to the observed statistic differ from it in
   the last digits and only about half of them were counted. They now count as
   ties, also when the statistic is 0. In simulation `mmd_test()` on two-valued
-  samples of 30 rejected 7.0% of true nulls at the 5% level before, and 2.9% now.
+  samples of 30 rejected 6.5% of true nulls at the 5% level before, and 2.9% now.
   Results on continuous data do not change.
 * `coverage_test()` rejected almost every calibrated forecast of counts and
   other discrete outputs, because observations tie with the draws. Ties are now
@@ -81,7 +166,6 @@
   a `seed` changes. The two coverage tests break ties with such a stream too.
 * `dr_date_test()` and `dr_dett_test()` results with a low effective sample size
   are now recognised by `is_kernR_abstention()`, as its help page said.
-* `tidy()` of a test result has a new column `no_verdict`.
 * `print()` and `tidy()` of a `mechanism_consistency_test()` result name the null
   (`h0_mode`).
 * RBF and Matern kernels and the median bandwidth lost precision for values from
@@ -89,9 +173,9 @@
   variable no longer changes them beyond rounding.
 * The median bandwidth could collapse to almost zero when equal values differed
   only by rounding, for example after centring. Such values now count as equal.
-* `bd_hsic_test()`, `conditional_hsic_test()`, `dr_date_test()`,
-  `dr_dett_test()` and `hierarchical_test()` rejected every data.table as not
-  numeric. A data.table now gives the same result as a data.frame.
+* `bd_hsic_test()`, `dr_date_test()`, `dr_dett_test()` and
+  `hierarchical_test()` rejected every data.table as not numeric. A data.table
+  now gives the same result as a data.frame.
 * The same tests now stop when a table has an `integer64` column, which was read
   as meaningless numbers. Convert such columns with `as.numeric()`.
 * `assess_overlap()` reported more overlap the more treatment depended on the
@@ -100,6 +184,14 @@
   distribution functions, so its values differ from 0.13.0 and
   `overlap_warning` can change. Missing scores and an empty group now stop with
   an error.
+* `conditional_calibration_test()` with fewer than 100 rows returns
+  `reject = NA` with its verdict `"undetermined"`. It could return `TRUE`.
+* `fit_density_ratio(method = "xgboost")` could give every row the same weight
+  for a two-valued `x`. The noise sample is now redrawn, and a fit that still
+  separates nothing stops with an error.
+* The `proxymix` backend allows 1000 EM steps in place of 100, so fewer fits are
+  flagged as not converged.
+* HSIC statistics overflowed above 46,340 rows.
 
 ## Documentation
 
@@ -108,13 +200,19 @@
   no effect.
 * `?joint_coverage_test` no longer says that the average-rank pre-rank misses
   errors of correlation. It can detect them more often than band depth.
-* `?ksd_test` warns that parameters fitted to a few other rows make the test
-  reject too often.
+* `?ksd_test` warns that parameters fitted to the tested rows make the test
+  almost never reject, and parameters fitted to a few other rows make it reject
+  too often.
+* The reference for conditional mean embeddings is now Song, Fukumizu and
+  Gretton (2013).
 * `?fit_density_ratio` explains when a two-valued `x` needs squared confounders.
 * `?dist_regression` says that the fit has no intercept.
 * `?dr_dett_test`, its vignette and the warning of `assess_overlap()` stated the
   overlap condition the wrong way round. The test needs P(T = 1 | X) to stay
   away from 1, not from 0.
+* `?hsic_sensitivity` says that its first-order index is the square of the index
+  of Da Veiga.
+* The quick start in the README printed p-values that its code does not give.
 
 # kernR 0.13.0
 
