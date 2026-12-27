@@ -2,11 +2,9 @@
 
 Inverts a known aggregation operator `Y = T(X) + eps` to recover the
 fine-scale latent `X` from coarse / aggregate observations `Y`, using a
-Gaussian-mixture prior on the latent. Implements the
-aggregate-likelihood / kernel-downsizing framework (Sejdinovic et al.)
-as a kernR-side method consuming an optional
+Gaussian-mixture prior on the latent. The prior can be a fitted
 [`proxymix::fit_proxymix()`](https://max578.github.io/proxymix/reference/fit_proxymix.html)
-latent prior.
+model.
 
 ## Usage
 
@@ -101,8 +99,8 @@ This is the **third** downscaling method in kernR, structurally
 different from the existing pair:
 
 - [`kernel_downscale()`](https://max578.github.io/kernR/reference/kernel_downscale.md)
-  (CME, Park-Muandet-Fukumizu-Sejdinovic 2013) – paired (coarse, fine)
-  training data; supervised regression.
+  (CME, Song-Fukumizu-Gretton 2013) – paired (coarse, fine) training
+  data; supervised regression.
 
 - [`dist_regression()`](https://max578.github.io/kernR/reference/dist_regression.md)
   (Szabo-Sriperumbudur-Poczos-Gretton 2016) –

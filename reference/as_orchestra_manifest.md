@@ -5,11 +5,11 @@ The federation's emit / adapt generic. Both methods set
 hypothesis-test or mechanism-consistency calls about a treatment effect,
 never a point estimate or a prediction. `abstained` in the typed
 `summary` is set from the result's own reliability flags –
-`posterior_adequacy$ok` for a mechanism-consistency verdict,
-`ess_warning` / `density_ratio_warning` for a kernel test – so a
-downstream consumer reading only the manifest sees the same reliability
-signal the raw result already carried, without having to know which flag
-belongs to which verb.
+`posterior_adequacy$ok`, `confounder_check$ok` and `baseline_check$ok`
+for a mechanism-consistency verdict, `no_verdict` and the warning flags
+for a kernel test – so a downstream consumer reading only the manifest
+sees the same reliability signal the raw result already carried, without
+having to know which flag belongs to which verb.
 
 ## Usage
 
@@ -68,6 +68,6 @@ verdict <- mechanism_consistency_test(post, mechanism, X = matrix(1, n, 1),
 m <- as_orchestra_manifest(verdict)
 m@summary$headline
 #> [1] "mechanism_consistent_effect [ungrounded]"
-m@summary$abstained  # FALSE: the posterior-adequacy gate passed
+m@summary$abstained  # FALSE: no guard of the test fired
 #> [1] FALSE
 ```

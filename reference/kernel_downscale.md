@@ -4,10 +4,9 @@ Predicts fine-resolution outputs at new coarse-resolution inputs via
 conditional mean embedding (CME) regression in an RKHS. Given paired
 coarse-fine training data `(coarse, fine)`, fits the operator \\E\[Y
 \mid X = x\]\\ in closed form via kernel ridge regression and returns
-predictions at `new_coarse`. This is the
-Park-Muandet-Fukumizu-Sejdinovic conditional-mean-embedding scheme,
-specialised to the regression form needed for spatial / temporal
-downscaling.
+predictions at `new_coarse`. This is the conditional-mean-embedding
+scheme of Song, Fukumizu & Gretton (2013), specialised to the regression
+form needed for spatial / temporal downscaling.
 
 ## Usage
 
@@ -109,9 +108,11 @@ interpretable kernel-bandwidth degrees-of-freedom knob.
 
 ## References
 
-Park, J., Muandet, K., Fukumizu, K., & Sejdinovic, D. (2013). *Kernel
-embeddings of conditional distributions.* IEEE Signal Processing
-Magazine.
+Song, L., Fukumizu, K., & Gretton, A. (2013). *Kernel embeddings of
+conditional distributions: A unified kernel framework for nonparametric
+inference in graphical models.* IEEE Signal Processing Magazine, 30(4),
+98-111.
+[doi:10.1109/MSP.2013.2252713](https://doi.org/10.1109/MSP.2013.2252713)
 
 Muandet, K., Fukumizu, K., Sriperumbudur, B., & Scholkopf, B. (2017).
 *Kernel mean embedding of distributions: A review and beyond.*

@@ -13,7 +13,7 @@ O(n^2), with m &amp;lt;&amp;lt; n controlling the speed / accuracy trade-off."><
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ O(n^2), with m &amp;lt;&amp;lt; n controlling the speed / accuracy trade-off."><
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>HSIC Independence Test via Low-Rank Factorisation</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/nystrom.R" class="external-link"><code>R/nystrom.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/nystrom.R" class="external-link"><code>R/nystrom.R</code></a></small>
       <div class="d-none name"><code>hsic_test_nystrom.Rd</code></div>
     </div>
 
@@ -101,7 +101,8 @@ landmarks or RFF features). Used for both factors unless <code>m_x</code> /
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>Numeric in <code>(0, 1)</code>. Default <code>0.05</code>.</p></dd>
+<dd><p>Not used. The result has a p-value and no verdict, so compare
+<code>p_value</code> with your own level.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>

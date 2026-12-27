@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Choosing a density-ratio backend</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-proxymix-binding.Rmd" class="external-link"><code>vignettes/kernR-proxymix-binding.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/vignettes/kernR-proxymix-binding.Rmd" class="external-link"><code>vignettes/kernR-proxymix-binding.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-proxymix-binding.Rmd</code></div>
     </div>
 
@@ -135,13 +135,15 @@ weight distribution behind it.</p>
 </h3>
 <p>A synthetic design of 200 observations: a two-column Gaussian
 confounder, a treatment that is a linear-Gaussian function of its first
-column, and an outcome carrying a genuine causal effect of 0.7 per unit
-of treatment plus a confounded path through the second column.</p>
+column
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+about 0.3), and an outcome carrying a genuine causal effect of 0.7 per
+unit of treatment plus a confounded path through the second column.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026L</span><span class="op">)</span></span>
 <span><span class="va">n_obs</span> <span class="op">&lt;-</span> <span class="fl">200L</span></span>
 <span><span class="va">z_conf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span> <span class="op">*</span> <span class="fl">2L</span><span class="op">)</span>, <span class="va">n_obs</span>, <span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="va">x_treat</span> <span class="op">&lt;-</span> <span class="va">z_conf</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">x_treat</span> <span class="op">&lt;-</span> <span class="fl">0.65</span> <span class="op">*</span> <span class="va">z_conf</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span><span class="op">)</span></span>
 <span><span class="va">y_out</span> <span class="op">&lt;-</span> <span class="fl">0.7</span> <span class="op">*</span> <span class="va">x_treat</span> <span class="op">+</span> <span class="va">z_conf</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span>, sd <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -181,31 +183,31 @@ design, one row per available backend.</caption>
 <tbody>
 <tr class="odd">
 <td align="left">logistic</td>
-<td align="right">199.4</td>
-<td align="right">0.997</td>
-<td align="right">0.886</td>
-<td align="right">1.202</td>
+<td align="right">130.2</td>
+<td align="right">0.651</td>
+<td align="right">0.000</td>
+<td align="right">5.437</td>
 </tr>
 <tr class="even">
 <td align="left">ranger</td>
-<td align="right">156.0</td>
-<td align="right">0.780</td>
-<td align="right">0.238</td>
-<td align="right">3.213</td>
+<td align="right">170.0</td>
+<td align="right">0.850</td>
+<td align="right">0.302</td>
+<td align="right">2.796</td>
 </tr>
 <tr class="odd">
 <td align="left">xgboost</td>
-<td align="right">81.3</td>
-<td align="right">0.407</td>
-<td align="right">0.092</td>
-<td align="right">7.079</td>
+<td align="right">146.3</td>
+<td align="right">0.732</td>
+<td align="right">0.096</td>
+<td align="right">3.799</td>
 </tr>
 <tr class="even">
 <td align="left">proxymix</td>
-<td align="right">14.3</td>
-<td align="right">0.071</td>
-<td align="right">0.017</td>
-<td align="right">46.966</td>
+<td align="right">129.2</td>
+<td align="right">0.646</td>
+<td align="right">0.000</td>
+<td align="right">4.074</td>
 </tr>
 </tbody>
 </table>
@@ -245,11 +247,13 @@ wider the distribution, the fewer observations are really contributing.
 <div class="section level3">
 <h3 id="the-causal-test-under-each-backend">The causal test under each backend<a class="anchor" aria-label="anchor" href="#the-causal-test-under-each-backend"></a>
 </h3>
-<p>Any backend whose weights collapse makes <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>
-raise its effective-sample-size warning. The runner below captures those
-messages instead of letting them print as conditions, so that they can
-be quoted where the prose reads them and the vignette still renders
-without warnings.</p>
+<p>When a backend’s weights cannot carry the test,
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> warns and marks the result as an abstention:
+when their effective sample size collapses, or when their upper tail is
+too heavy for the weighted statistic to have a finite variance. The
+runner below captures those messages instead of letting them print as
+conditions, so that they can be quoted where the prose reads them and
+the vignette still renders without warnings.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gate_messages</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
 <span><span class="va">run_bd</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">method</span><span class="op">)</span> <span class="op">{</span></span>
@@ -259,52 +263,60 @@ without warnings.</p>
 <span>      n_permutations <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span>    <span class="op">)</span>,</span>
 <span>    warning <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">w</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">gate_messages</span><span class="op">[[</span><span class="va">method</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span></span>
+<span>      <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>, <span class="st">"bd_hsic_test()"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="va">gate_messages</span><span class="op">[[</span><span class="va">method</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gate_messages</span><span class="op">[</span><span class="va">method</span><span class="op">]</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span></span>
+<span>          <span class="va">gate_messages</span><span class="op">[</span><span class="va">method</span><span class="op">]</span><span class="op">)</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" "</span><span class="op">)</span></span>
+<span>      <span class="op">}</span></span>
 <span>      <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">invokeRestart</a></span><span class="op">(</span><span class="st">"muffleWarning"</span><span class="op">)</span></span>
 <span>    <span class="op">}</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">bd_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span>nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dr_fits</span><span class="op">)</span><span class="op">)</span>, <span class="va">run_bd</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gate_messages</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "proxymix"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "ranger"  "xgboost"</span></span></code></pre></div>
 <table class="table">
 <caption>bd-HSIC on the same design under each available backend, 199
-cluster permutations.</caption>
+permutations.</caption>
 <thead><tr class="header">
 <th align="left">Backend</th>
 <th align="right">Statistic</th>
 <th align="right">p-value</th>
-<th align="right">ESS on the test split</th>
+<th align="right">ESS</th>
+<th align="right">Tail k</th>
 <th align="left">Declined</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">logistic</td>
-<td align="right">0.0211</td>
-<td align="right">0.155</td>
-<td align="right">99.9</td>
+<td align="right">0.0114</td>
+<td align="right">0.005</td>
+<td align="right">111.1</td>
+<td align="right">0.51</td>
 <td align="left">FALSE</td>
 </tr>
 <tr class="even">
 <td align="left">ranger</td>
-<td align="right">0.0227</td>
+<td align="right">0.0224</td>
 <td align="right">0.005</td>
-<td align="right">77.7</td>
-<td align="left">FALSE</td>
+<td align="right">149.3</td>
+<td align="right">-0.20</td>
+<td align="left">TRUE</td>
 </tr>
 <tr class="odd">
 <td align="left">xgboost</td>
-<td align="right">0.0165</td>
+<td align="right">0.0196</td>
 <td align="right">0.005</td>
-<td align="right">40.7</td>
-<td align="left">FALSE</td>
+<td align="right">125.7</td>
+<td align="right">0.23</td>
+<td align="left">TRUE</td>
 </tr>
 <tr class="even">
 <td align="left">proxymix</td>
-<td align="right">0.0062</td>
-<td align="right">0.320</td>
-<td align="right">3.4</td>
-<td align="left">TRUE</td>
+<td align="right">0.0130</td>
+<td align="right">0.005</td>
+<td align="right">107.2</td>
+<td align="right">0.50</td>
+<td align="left">FALSE</td>
 </tr>
 </tbody>
 </table>
@@ -313,43 +325,52 @@ cluster permutations.</caption>
 <div class="section level2">
 <h2 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a>
 </h2>
-<p>The backend choice changes the answer on this design, which is the
-most useful thing this comparison has to report. The weights come out
-very differently: the effective sample size runs from 14.3 to 199.4 out
-of 200 observations, 7 to 100 per cent, and the largest single weight
-from 1.2 to 46.97. The figure shows the same fact as a picture: logistic
-produces a tight cloud around the unit weight, and proxymix a cloud
-spanning orders of magnitude.</p>
-<p>Those weights carry through to the verdict. The 4 backends return
-p-values of logistic 0.155, ranger 0.005, xgboost 0.005, proxymix 0.32,
-so on a design with a causal effect of 0.7 per unit built into it, 2 of
-4 detect it. The mechanism is not only that the statistic changes – the
-four statistics all sit between 0.0062 and 0.0227, within a factor of
-3.7 of each other – but that the <em>null</em> changes with it. Without
-an explicit <code>cluster_id</code>, <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> builds
-its permutation clusters from the density-ratio weights themselves, so a
-backend that produces different weights is scored against a different
-null distribution. Two backends can therefore agree on what they
-measured and disagree on what it means.</p>
-<p>The <code>proxymix</code> row is the one to read closely. Its
-effective sample size on the test split falls to 3.4, the gate fires,
-and the result is stamped as an abstention: TRUE in the
-<code>Declined</code> column. A two-component mixture is the wrong model
-for a joint density with one mode, the fitted ratio is extreme where the
-two mixtures disagree in the tails, and the package refuses to stand
-behind the p-value that follows rather than reporting 0.32 as a verdict.
-The gate says so in its own words:</p>
+<p>The backend choice decides whether the test answers on this design,
+which is the most useful thing this comparison has to report. The
+weights come out very differently: the effective sample size runs from
+129.2 to 170 out of 200 observations, 65 to 85 per cent, and the largest
+single weight from 2.8 to 5.44. The figure shows the same fact as a
+picture: ranger produces a tight cloud around the unit weight, and
+proxymix a cloud spanning orders of magnitude.</p>
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+of the treatment on the confounders is 0.28. The <code>ranger</code> and
+<code>xgboost</code> backends weight against the marginal law of the
+treatment, and those weights have infinite variance once
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+reaches 0.25. The <code>logistic</code> and <code>proxymix</code>
+backends weight against a narrower reference law that keeps the variance
+finite up to 0.5. Of the 4 backends, 2 returned a verdict (logistic,
+proxymix) and 2 declined (ranger, xgboost). Their messages give the
+reason in each case:</p>
 <blockquote>
-<p>bd_hsic_test(): ESS (3.4) is below 10% of n_test (100). The weighted
-test statistic is dominated by a small number of high-weight
-observations; the resulting p-value is not a reliable verdict. Increase
-n, switch density_ratio backend, or tighten the design.</p>
+<p><strong>ranger</strong>: bd_hsic_test(): x depends strongly on z:
+R^2(x | z) is 0.28, with upper 95% bound 0.37. From 0.25 on, weights
+with the marginal reference (p_star_scale = 1) have infinite variance
+(Gaussian x and z). A p-value from these weights should not be trusted.
+See ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on
+x given z, use conditional_hsic_test().</p>
 </blockquote>
-<p>That is the behaviour to want from a backend that has been handed a
-density it cannot represent. <em>Does the treatment cause the outcome,
-or do they share a cause?</em> shows the same gate firing for the
-opposite reason, on a design with too many covariates rather than the
-wrong mixture.</p>
+<blockquote>
+<p><strong>xgboost</strong>: bd_hsic_test(): x depends strongly on z:
+R^2(x | z) is 0.28, with upper 95% bound 0.37. From 0.25 on, weights
+with the marginal reference (p_star_scale = 1) have infinite variance
+(Gaussian x and z). A p-value from these weights should not be trusted.
+See ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on
+x given z, use conditional_hsic_test().</p>
+</blockquote>
+<p>A declined result still carries a p-value, shown in the table, but it
+is not a verdict. The p-values are logistic 0.005, ranger 0.005, xgboost
+0.005, proxymix 0.005, on a design with a causal effect of 0.7 per unit
+built into it. The statistics sit between 0.0114 and 0.0224, within a
+factor of 2 of each other. The permutation groups come from the
+propensity score and are the same under every backend, but the weights
+enter every permuted statistic, so the null distribution differs between
+backends as well.</p>
+<p><em>Does the treatment cause the outcome, or do they share a
+cause?</em> shows the same checks firing on a design with too many
+covariates for its plots, and <code><a href="../reference/conditional_hsic_test.html">conditional_hsic_test()</a></code> asks
+a narrower question that strongly confounded data can still answer.</p>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
@@ -363,15 +384,16 @@ expected to reverse part of it. The classifier backends have a tuning
 surface this vignette does not touch – forest size, boosting depth and
 rounds, the noise-sample count – and only the defaults are compared. The
 proxymix backend is run with two mixture components against a design
-with one mode per cloud, which is deliberately the wrong specification
-and is why its weights are extreme; a fair comparison on a multimodal
-design would need its own vignette. Nothing here establishes which
-p-value is correct: the design has a real causal effect, so a backend
-that fails to detect it has lost power, but this single run cannot
-separate lost power from an unlucky permutation draw. Above all, no
-backend can establish that the adjustment set is complete, and an
-incomplete one produces a confident wrong answer under every backend at
-once.</p>
+with one mode, which is a misspecification. A fair comparison on a
+multimodal design would need its own vignette. The tree backends decline
+once the treatment’s
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+on the confounders may reach 0.25, so on more strongly confounded data
+the choice narrows to <code>logistic</code> and <code>proxymix</code>. A
+single run cannot separate a real difference between backends from an
+unlucky draw of the data or of the permutations. Above all, no backend
+can establish that the adjustment set is complete, and an incomplete one
+produces a confident wrong answer under every backend at once.</p>
 </div>
 <div class="section level2">
 <h2 id="when-to-reach-for-which">When to reach for which<a class="anchor" aria-label="anchor" href="#when-to-reach-for-which"></a>
@@ -448,25 +470,26 @@ all fixed. Package versions follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
+<span><span class="co">#&gt; [1] kernR_0.14.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] mvnfast_0.2.8       Matrix_1.7-6        gtable_0.3.6       </span></span>
-<span><span class="co">#&gt;  [4] jsonlite_2.0.0      compiler_4.6.2      ranger_0.18.0      </span></span>
-<span><span class="co">#&gt;  [7] Rcpp_1.1.2          jquerylib_0.1.4     systemfonts_1.3.6  </span></span>
-<span><span class="co">#&gt; [10] scales_1.4.0        textshaping_1.1.0   yaml_2.3.12        </span></span>
-<span><span class="co">#&gt; [13] fastmap_1.2.0       lattice_0.23-1      ggplot2_4.0.5      </span></span>
-<span><span class="co">#&gt; [16] R6_2.6.1            generics_0.1.4      proxymix_0.17.0    </span></span>
-<span><span class="co">#&gt; [19] knitr_1.52          desc_1.4.3          bslib_0.12.0       </span></span>
-<span><span class="co">#&gt; [22] RColorBrewer_1.1-3  rlang_1.3.0         cachem_1.1.0       </span></span>
-<span><span class="co">#&gt; [25] xfun_0.63           fs_2.1.0            sass_0.5.0         </span></span>
-<span><span class="co">#&gt; [28] S7_1.0.1            otel_0.3.0          viridisLite_0.4.3  </span></span>
-<span><span class="co">#&gt; [31] cli_3.6.6           withr_3.0.3         pkgdown_2.2.1      </span></span>
-<span><span class="co">#&gt; [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         </span></span>
-<span><span class="co">#&gt; [37] xgboost_3.2.1.1     lifecycle_1.0.5     vctrs_0.7.4        </span></span>
-<span><span class="co">#&gt; [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
-<span><span class="co">#&gt; [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.32     </span></span>
-<span><span class="co">#&gt; [46] tools_4.6.2         htmltools_0.5.9</span></span></code></pre></div>
+<span><span class="co">#&gt;  [4] jsonlite_2.1.0      compiler_4.6.2      ranger_0.18.0      </span></span>
+<span><span class="co">#&gt;  [7] Rcpp_1.1.2          jquerylib_0.1.4     splines_4.6.2      </span></span>
+<span><span class="co">#&gt; [10] systemfonts_1.3.6   scales_1.4.0        textshaping_1.1.0  </span></span>
+<span><span class="co">#&gt; [13] yaml_2.3.12         fastmap_1.2.0       lattice_0.23-1     </span></span>
+<span><span class="co">#&gt; [16] ggplot2_4.0.5       R6_2.6.1            generics_0.1.4     </span></span>
+<span><span class="co">#&gt; [19] proxymix_0.17.0     knitr_1.53          desc_1.4.3         </span></span>
+<span><span class="co">#&gt; [22] bslib_0.12.0        RColorBrewer_1.1-3  rlang_1.3.0        </span></span>
+<span><span class="co">#&gt; [25] cachem_1.1.0        xfun_0.64           fs_2.1.0           </span></span>
+<span><span class="co">#&gt; [28] sass_0.5.0          S7_1.0.1            otel_0.3.0         </span></span>
+<span><span class="co">#&gt; [31] viridisLite_0.4.3   cli_3.6.6           mgcv_1.9-4         </span></span>
+<span><span class="co">#&gt; [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.12.0.9000  </span></span>
+<span><span class="co">#&gt; [37] digest_0.6.39       grid_4.6.2          xgboost_3.2.1.1    </span></span>
+<span><span class="co">#&gt; [40] nlme_3.1-171        lifecycle_1.0.5     vctrs_0.7.4        </span></span>
+<span><span class="co">#&gt; [43] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
+<span><span class="co">#&gt; [46] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     </span></span>
+<span><span class="co">#&gt; [49] tools_4.6.2         htmltools_0.5.9</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

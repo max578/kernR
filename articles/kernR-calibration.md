@@ -282,8 +282,8 @@ fit_reg
 #> 
 #>   Conditional calibration test (draws)
 #> 
-#> Statistic:  -0.001616, p = 0.9750 (wild bootstrap, 199 replicates)
-#> Marginal:   -0.001799, p = 0.8700 (same statistic, covariates ignored)
+#> Statistic:  -0.001391, p = 0.9200 (wild bootstrap, 199 replicates)
+#> Marginal:   -0.001331, p = 0.6950 (same statistic, covariates ignored)
 #> N:          200
 #> Kernel X:   rbf (bw = 0.9615, standardised covariates)
 #> Verdict:    not_rejected
@@ -307,8 +307,8 @@ fit_avg
 #> 
 #>   Conditional calibration test (draws)
 #> 
-#> Statistic:  0.009765, p = 0.0050 (wild bootstrap, 199 replicates)
-#> Marginal:   -0.001379, p = 0.7000 (same statistic, covariates ignored)
+#> Statistic:  0.009719, p = 0.0050 (wild bootstrap, 199 replicates)
+#> Marginal:   -0.001034, p = 0.5600 (same statistic, covariates ignored)
 #> N:          200
 #> Kernel X:   rbf (bw = 0.9615, standardised covariates)
 #> Verdict:    miscalibrated
@@ -447,8 +447,8 @@ when you have only draws, with one ensemble shared by all observations.
 | target as an unnormalised log density | ksd_test(numeric_score) | -0.00225 | 0.630 | FALSE |
 | three sources agree | concordance_test() | 0.00132 | 0.365 | FALSE |
 | engine_c shifted by 1 | concordance_test() | 0.38710 | 0.005 | TRUE |
-| Poisson regression forecast | conditional_calibration_test() | -0.00162 | 0.975 | FALSE |
-| forecast that ignores x | conditional_calibration_test() | 0.00976 | 0.005 | TRUE |
+| Poisson regression forecast | conditional_calibration_test() | -0.00139 | 0.920 | FALSE |
+| forecast that ignores x | conditional_calibration_test() | 0.00972 | 0.005 | TRUE |
 | mixture forecast of pairs | conditional_calibration_test() | -0.00146 | 0.930 | FALSE |
 | correlation signs reversed | conditional_calibration_test() | 0.02061 | 0.005 | TRUE |
 
@@ -479,9 +479,9 @@ localises it: the two discrepancies involving `engine_c` are 0.179 and
 The figure of the three samples shows the same fact as geometry: one
 cloud has moved as a body and the other two have not.
 
-The Poisson regression forecast gives a conditional p-value of 0.975 and
+The Poisson regression forecast gives a conditional p-value of 0.92 and
 is not rejected. The forecast that ignores `x` gives 0.005 and is
-rejected, while its marginal p-value is 0.7. A check that looks only at
+rejected, while its marginal p-value is 0.56. A check that looks only at
 the overall distribution of the transform values would have passed it.
 
 The mixture forecast of pairs has a p-value of 0.93 and is not rejected.
@@ -581,16 +581,16 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.13.0
+#> [1] kernR_0.14.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
+#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.53         
+#>  [4] rlang_1.3.0         xfun_0.64           otel_0.3.0         
 #>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
-#> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
+#> [10] data.table_1.18.6.1 jsonlite_2.1.0      labeling_0.4.3     
 #> [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  
 #> [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       
-#> [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     
+#> [19] rmarkdown_2.33      grid_4.6.2          evaluate_1.0.5     
 #> [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        
 #> [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 
 #> [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       

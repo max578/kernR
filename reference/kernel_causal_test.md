@@ -65,11 +65,12 @@ print(result)
 #> 
 #>    DR-DATE Test
 #> 
-#> Statistic: 0.0801612 
+#> Statistic: 0.0754661 
 #> P-value:   0.0099 
 #> N:         200 
 #> Perms:     100 
 #> Kernel Y:  rbf (bw = 1.007)
-#> ESS:       82.2 
+#> ESS:       85.5 
+#> Groups:    40 (propensity model accepted) 
 #> 
 ```

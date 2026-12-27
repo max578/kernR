@@ -42,7 +42,8 @@ hsic_test(
 
 - alpha:
 
-  Numeric. Significance level. Default is 0.05.
+  Not used. The result has a p-value and no verdict, so compare
+  `p_value` with your own level.
 
 - seed:
 
@@ -83,6 +84,14 @@ An object of class `"kernel_test_result"` with components:
 - call:
 
   The matched call.
+
+## Discrete data
+
+With discrete data many permutations leave the statistic unchanged. They
+count as equal to the observed value, up to rounding error, so the
+p-value is valid but conservative. For two independent binary variables
+with 30 to 120 rows, the test at the 5% level rejected in 2.8% to 4.8%
+of simulated data sets.
 
 ## References
 

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,7 +62,7 @@
 <!-- badges: start -->
 
 <p><strong>Kernel-Based Causal Distributional Testing for R</strong></p>
-<p>kernR implements kernel-based hypothesis tests for causal inference and distributional treatment effects. It detects effects that standard methods (t-tests, linear regression, Double ML) miss entirely — including non-linear causal associations, variance shifts, and distributional changes that leave the mean unchanged.</p>
+<p>kernR implements kernel-based hypothesis tests for causal inference and distributional treatment effects. It can detect effects that standard methods (t-tests, linear regression, Double ML) miss, including non-linear causal associations, variance shifts, and distributional changes that leave the mean unchanged.</p>
 <div class="section level2">
 <h2 id="key-features">Key Features<a class="anchor" aria-label="anchor" href="#key-features"></a>
 </h2>
@@ -75,10 +75,12 @@
 <strong>Backdoor-adjusted HSIC (bd-HSIC)</strong> — tests causal association after adjusting for confounders via density ratio estimation <a href="https://jmlr.org/papers/v25/21-1409.html" class="external-link">(Hu, Sejdinovic &amp; Evans, 2024)</a>
 </li>
 <li>
-<strong>Doubly robust distributional tests (DR-DATE, DR-DETT)</strong> — tests for distributional treatment effects with double robustness <a href="https://openreview.net/pdf?id=5g5zFVj33K" class="external-link">(Fawkes, Hu, Evans &amp; Sejdinovic, 2024)</a>
+<strong>Conditional HSIC</strong> — tests whether an outcome depends on a treatment at fixed values of the confounders</li>
+<li>
+<strong>Doubly robust distributional tests (DR-DATE, DR-DETT)</strong> — tests for distributional treatment effects with a doubly robust statistic <a href="https://openreview.net/pdf?id=5g5zFVj33K" class="external-link">(Fawkes, Hu, Evans &amp; Sejdinovic, 2024)</a>
 </li>
 <li>
-<strong>Hierarchical/nested data</strong> — within-cluster and between-cluster decomposition for clustered data (farms, hospitals, schools)</li>
+<strong>Hierarchical/nested data</strong> — tests for a treatment effect in clustered data (farms, hospitals, schools), within clusters or across them depending on how treatment was assigned</li>
 <li>
 <strong>Formula interface</strong> — <code>kernel_causal_test(y ~ treatment | confounders, data = df)</code>
 </li>
@@ -97,7 +99,7 @@
 <li>
 <a href="https://CRAN.R-project.org/package=DoubleML" class="external-link">DoubleML</a> implements double (debiased) machine learning for partially linear and interactive regression models, including instrumental-variable versions.</li>
 </ul>
-<p>dHSIC and energy test independence and differences between distributions without adjusting for confounders. DoubleML estimates an average treatment effect. kernR adds tests that adjust for confounders (bd-HSIC) and doubly robust tests of whether a treatment changes the whole outcome distribution (DR-DATE, DR-DETT), and a test for clustered data that permutes within clusters.</p>
+<p>dHSIC and energy test independence and differences between distributions without adjusting for confounders. DoubleML estimates an average treatment effect. kernR adds tests that adjust for confounders (bd-HSIC) and doubly robust tests of whether a treatment changes the whole outcome distribution (DR-DATE, DR-DETT), and a test for clustered data that permutes within clusters, or whole clusters when treatment was assigned to them.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -122,9 +124,9 @@
 <span></span>
 <span><span class="co"># Detect non-linear dependence (HSIC)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, sd <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>  <span class="co"># quadratic relationship</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/cor.test.html" class="external-link">cor.test</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">$</span><span class="va">p.value</span>            <span class="co"># Pearson: p = 0.85 (misses it!)</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">2</span>, <span class="fl">2</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, sd <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>  <span class="co"># U-shaped relationship</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/cor.test.html" class="external-link">cor.test</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">$</span><span class="va">p.value</span>           <span class="co"># Pearson: p = 0.89 (misses it)</span></span>
 <span><span class="fu"><a href="reference/hsic_test.html">hsic_test</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>        <span class="co"># HSIC:    p = 0.002 (detects it)</span></span>
 <span></span>
 <span><span class="co"># Test for distributional treatment effect (DR-DATE)</span></span>
@@ -135,8 +137,8 @@
 <span>              <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">treatment</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span>  <span class="co"># but NOT the mean</span></span>
 <span>              <span class="va">covariates</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test</a></span><span class="op">(</span><span class="va">outcome</span><span class="op">[</span><span class="va">treatment</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span>, <span class="va">outcome</span><span class="op">[</span><span class="va">treatment</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span><span class="op">)</span>  <span class="co"># p = 0.72 (blind)</span></span>
-<span><span class="fu"><a href="reference/dr_date_test.html">dr_date_test</a></span><span class="op">(</span><span class="va">outcome</span>, <span class="va">treatment</span>, <span class="va">covariates</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>    <span class="co"># p = 0.002 (sees it)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test</a></span><span class="op">(</span><span class="va">outcome</span><span class="op">[</span><span class="va">treatment</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span>, <span class="va">outcome</span><span class="op">[</span><span class="va">treatment</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span><span class="op">)</span>  <span class="co"># p = 0.94 (blind)</span></span>
+<span><span class="fu"><a href="reference/dr_date_test.html">dr_date_test</a></span><span class="op">(</span><span class="va">outcome</span>, <span class="va">treatment</span>, <span class="va">covariates</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>    <span class="co"># p = 0.026 (sees it)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="when-to-use-kernr">When to Use kernR<a class="anchor" aria-label="anchor" href="#when-to-use-kernr"></a>
@@ -171,26 +173,26 @@
 <td>Does X causally affect Y? (with confounders)</td>
 <td>Double ML</td>
 <td><code><a href="reference/bd_hsic_test.html">bd_hsic_test()</a></code></td>
-<td>Non-parametric; no functional form assumptions</td>
+<td>Detects non-linear effects; relies on a fitted model of X given the confounders</td>
 </tr>
 <tr>
 <td>Does treatment change the outcome distribution?</td>
 <td>
 <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test()</a></code> / TMLE</td>
 <td><code><a href="reference/dr_date_test.html">dr_date_test()</a></code></td>
-<td>Full distributional comparison; doubly robust</td>
+<td>Full distributional comparison; doubly robust statistic, p-value relies on the treatment model</td>
 </tr>
 <tr>
 <td>Effect on treated subgroup only?</td>
 <td>—</td>
 <td><code><a href="reference/dr_dett_test.html">dr_dett_test()</a></code></td>
-<td>One-sided overlap; robust in imperfect settings</td>
+<td>Allows units that could never be treated</td>
 </tr>
 <tr>
-<td>Clustered/hierarchical data?</td>
+<td>Does treatment have an effect in clustered data? (plots in farms)</td>
 <td>Mixed models</td>
 <td><code><a href="reference/hierarchical_test.html">hierarchical_test()</a></code></td>
-<td>Non-parametric + proper permutation within clusters</td>
+<td>Non-parametric; permutes within clusters, or whole clusters if they were treated as a whole</td>
 </tr>
 </tbody>
 </table>
@@ -203,12 +205,7 @@
 <li><p><strong>Hu, R., Sejdinovic, D., &amp; Evans, R. J.</strong> (2024). A kernel test for causal association via noise contrastive backdoor adjustment. <em>Journal of Machine Learning Research</em>, 25(160), 1–56. <a href="https://jmlr.org/papers/v25/21-1409.html" class="external-link">Paper</a> | <a href="https://github.com/MrHuff/kgformula" class="external-link">Original code</a></p></li>
 <li><p><strong>Fawkes, J., Hu, R., Evans, R. J., &amp; Sejdinovic, D.</strong> (2024). Doubly robust kernel statistics for testing distributional treatment effects. <em>Transactions on Machine Learning Research</em>. <a href="https://openreview.net/pdf?id=5g5zFVj33K" class="external-link">Paper</a> | <a href="https://github.com/Jakefawkes/DR_distributional_test" class="external-link">Original code</a></p></li>
 </ol>
-<p>The hierarchical extension for nested/clustered data is a novel contribution of kernR.</p>
-</div>
-<div class="section level2">
-<h2 id="python-companion">Python Companion<a class="anchor" aria-label="anchor" href="#python-companion"></a>
-</h2>
-<p>A Python translation is available as <a href="https://github.com/AAGI-AUS/kernP" class="external-link"><strong>kernP</strong></a> with an equivalent API built on NumPy/SciPy/scikit-learn.</p>
+<p>The tests for clustered data are kernR’s extension of these methods.</p>
 </div>
 <div class="section level2">
 <h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,16 +59,15 @@
       <img src="../logo.png" class="logo" alt=""><h1>When plots sit inside farms</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-hierarchical.Rmd" class="external-link"><code>vignettes/kernR-hierarchical.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/vignettes/kernR-hierarchical.Rmd" class="external-link"><code>vignettes/kernR-hierarchical.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-hierarchical.Rmd</code></div>
     </div>
 
     
     
-<!-- Render time: ~11 s under rmarkdown::render(); macOS aarch64, R 4.5.2,
-     one core. Five hierarchical DR-DATE tests at 99 within-cluster
-     permutations on 600 observations in 20 clusters; the permutation loop
-     dominates. -->
+<!-- Render time: ~5 s under rmarkdown::render(); macOS aarch64, R 4.6.1,
+     one core. Three tests at 199 permutations on 600 observations in 20
+     clusters, and one at all 119 permutations of 5 clusters. -->
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/max578/kernR" class="external-link">kernR</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -79,37 +78,30 @@
 farms differ in ways I did not measure and cannot control for, and every
 test I know assumes my plots are independent, which they plainly are
 not. If I hand the whole file to a two-sample test, am I measuring the
-fertiliser or am I measuring the farms?</em> This vignette answers that
-on a synthetic twenty-farm trial: it shows what the clustered test does
-with the data, how much of the signal is within farms and how much is
-between them, and what the same machinery says when the treatment does
-nothing at all.</p>
+fertiliser or am I measuring the farms?</em> This vignette works through
+a synthetic twenty-farm trial in which the fertiliser went to single
+plots, the same trial with no fertiliser effect, and a trial in which
+whole farms were fertilised or not.</p>
 </div>
 <div class="section level2">
 <h2 id="what">What<a class="anchor" aria-label="anchor" href="#what"></a>
 </h2>
-<p><code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code> runs any of the package’s causal
-tests on data with a known grouping, and does two things a flat test
-does not. It <em>decomposes</em> the statistic into a within-cluster
-part – the test run inside each cluster and averaged – and a
-between-cluster part, computed on the cluster-level summaries; and it
-builds the permutation null by shuffling <em>within</em> clusters only,
-so cluster-level variation stays in the null instead of being counted as
-signal.</p>
-<p>The two parts are combined according to <code>weight_method</code>.
-<code>"equal"</code> gives the within and between components the same
-weight; <code>"icc"</code> weights them by the intraclass correlation
-estimated from the data, moving weight to the between component when the
-clusters genuinely differ; <code>"within_only"</code> discards the
-between component, which is the conservative choice when cluster-level
-comparisons are not credible. <code>method</code> selects the test that
-runs inside the decomposition, here <code>"dr-date"</code>, the doubly
-robust distributional treatment-effect test described in <em>A treatment
-that changes the spread and not the mean</em>.</p>
-<p>The result is a <code>kernel_test_result</code> with an extra
-<code>hierarchical</code> element carrying <code>within_stats</code>
-(one statistic per cluster), <code>between_stat</code>,
-<code>n_clusters</code> and the <code>weight_method</code> used.</p>
+<p><code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code> tests for a treatment effect in
+grouped data. It takes the outcome, the treatment, the covariates and
+the farm of each plot. The test depends on whether treatment varies
+within farms.</p>
+<p><strong>Treatment varies within farms.</strong> The test compares
+plots of the same farm and adjusts for the plot covariates. Yields are
+permuted within farms, among plots with similar propensity scores (the
+probability of treatment given the covariates). This is
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> with <code>cluster_id</code>.</p>
+<p><strong>Treatment assigned to whole farms.</strong> The test compares
+farms, by permuting the treatments across them. It needs at least 5
+farms. It assumes that nothing about a farm drove both its treatment and
+its yield, as when farms are randomised. It does not use the
+covariates.</p>
+<p><code>hierarchical$design</code> in the result says which test was
+run: <code>"within_cluster"</code> or <code>"whole_cluster"</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="do">Do<a class="anchor" aria-label="anchor" href="#do"></a>
@@ -117,11 +109,10 @@ that changes the spread and not the mean</em>.</p>
 <div class="section level3">
 <h3 id="a-synthetic-twenty-farm-trial">A synthetic twenty-farm trial<a class="anchor" aria-label="anchor" href="#a-synthetic-twenty-farm-trial"></a>
 </h3>
-<p>Twenty farms, thirty plots each. Each farm carries its own random
-effect on yield with standard deviation 2, which is twice the residual
-noise; soil covariates drive treatment assignment, so the design is
-observational rather than randomised; and the treatment has a real
-average effect of 0.8 yield units.</p>
+<p>Twenty farms have thirty plots each. The farm effects on yield have a
+standard deviation of 2, twice that of the plot noise. The first soil
+covariate is a confounder: it raises both the chance of treatment and
+the yield. Treatment raises yield by 0.8 units.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
 <span><span class="va">n_farms</span> <span class="op">&lt;-</span> <span class="fl">20L</span></span>
@@ -134,203 +125,208 @@ average effect of 0.8 yield units.</p>
 <span><span class="va">yield</span> <span class="op">&lt;-</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">treatment</span> <span class="op">+</span> <span class="va">farm_effect</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">soil</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_icc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
 <span>  y <span class="op">=</span> <span class="va">yield</span>, treatment <span class="op">=</span> <span class="va">treatment</span>, covariates <span class="op">=</span> <span class="va">soil</span>,</span>
-<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, method <span class="op">=</span> <span class="st">"dr-date"</span>,</span>
-<span>  n_permutations <span class="op">=</span> <span class="fl">99L</span>, weight_method <span class="op">=</span> <span class="st">"icc"</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, n_permutations <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">fit_icc</span></span>
+<span><span class="va">fit</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Hierarchical-DRDATE Test</span></span>
+<span><span class="co">#&gt;    Hierarchical bd-HSIC (within clusters) Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.00874629 </span></span>
-<span><span class="co">#&gt; P-value:   0.0100 </span></span>
+<span><span class="co">#&gt; Statistic: 0.00117956 </span></span>
+<span><span class="co">#&gt; P-value:   0.0050 </span></span>
 <span><span class="co">#&gt; N:         600 </span></span>
-<span><span class="co">#&gt; Perms:     99 </span></span>
-<span><span class="co">#&gt; Kernel Y:  rbf (bw = 2.642)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="the-decomposition">The decomposition<a class="anchor" aria-label="anchor" href="#the-decomposition"></a>
-</h3>
+<span><span class="co">#&gt; Perms:     199 </span></span>
+<span><span class="co">#&gt; Kernel X:  rbf (bw =     1)</span></span>
+<span><span class="co">#&gt; Kernel Y:  rbf (bw = 2.642)</span></span>
+<span><span class="co">#&gt; ESS:       583.2 </span></span>
+<span><span class="co">#&gt; Tail k:    0.102 (threshold 0.7) </span></span>
+<span><span class="co">#&gt; Groups:    300 (propensity model accepted) </span></span>
+<span><span class="co">#&gt; Clusters:  20 (treatment varies within clusters)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">within_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">fit_icc</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">$</span><span class="va">within_stats</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">between</span> <span class="op">&lt;-</span> <span class="va">fit_icc</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">$</span><span class="va">between_stat</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>within_mean <span class="op">=</span> <span class="va">within_mean</span>, between <span class="op">=</span> <span class="va">between</span>,</span>
-<span>        combined <span class="op">=</span> <span class="va">fit_icc</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span>, <span class="fl">4L</span><span class="op">)</span></span>
-<span><span class="co">#&gt; within_mean     between    combined </span></span>
-<span><span class="co">#&gt;      0.0941     -0.0041      0.0087</span></span>
-<span><span class="va">fit_icc</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">$</span><span class="va">n_clusters</span></span>
-<span><span class="co">#&gt; [1] 20</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="the-three-weighting-conventions-on-the-same-data">The three weighting conventions on the same data<a class="anchor" aria-label="anchor" href="#the-three-weighting-conventions-on-the-same-data"></a>
-</h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_equal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
-<span>  y <span class="op">=</span> <span class="va">yield</span>, treatment <span class="op">=</span> <span class="va">treatment</span>, covariates <span class="op">=</span> <span class="va">soil</span>,</span>
-<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, method <span class="op">=</span> <span class="st">"dr-date"</span>,</span>
-<span>  n_permutations <span class="op">=</span> <span class="fl">99L</span>, weight_method <span class="op">=</span> <span class="st">"equal"</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit_within</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
-<span>  y <span class="op">=</span> <span class="va">yield</span>, treatment <span class="op">=</span> <span class="va">treatment</span>, covariates <span class="op">=</span> <span class="va">soil</span>,</span>
-<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, method <span class="op">=</span> <span class="st">"dr-date"</span>,</span>
-<span>  n_permutations <span class="op">=</span> <span class="fl">99L</span>, weight_method <span class="op">=</span> <span class="st">"within_only"</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>The same trial under the three weighting conventions, each
-against a 99-draw within-cluster permutation null.</caption>
-<colgroup>
-<col width="17%">
-<col width="60%">
-<col width="12%">
-<col width="9%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">weight_method</th>
-<th align="left">Behaviour</th>
-<th align="right">Statistic</th>
-<th align="right">p-value</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">equal</td>
-<td align="left">within and between weighted alike</td>
-<td align="right">0.0450</td>
-<td align="right">0.01</td>
-</tr>
-<tr class="even">
-<td align="left">icc</td>
-<td align="left">weighted by the estimated intraclass correlation</td>
-<td align="right">0.0087</td>
-<td align="right">0.01</td>
-</tr>
-<tr class="odd">
-<td align="left">within_only</td>
-<td align="left">between component discarded</td>
-<td align="right">0.0941</td>
-<td align="right">0.01</td>
-</tr>
-</tbody>
-</table>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">)</span></span>
+<span><span class="co">#&gt; List of 3</span></span>
+<span><span class="co">#&gt;  $ design             : chr "within_cluster"</span></span>
+<span><span class="co">#&gt;  $ n_clusters         : int 20</span></span>
+<span><span class="co">#&gt;  $ n_constant_clusters: int 0</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-same-trial-with-no-treatment-effect">The same trial with no treatment effect<a class="anchor" aria-label="anchor" href="#the-same-trial-with-no-treatment-effect"></a>
 </h3>
-<p>The identical farms, plots, soil and treatment assignment, with the
-treatment term removed from the yield.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
-<span><span class="va">yield_null</span> <span class="op">&lt;-</span> <span class="va">farm_effect</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">soil</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span><span class="op">)</span></span>
+<p>These are the same data with the treatment effect taken out of the
+yield.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">yield_null</span> <span class="op">&lt;-</span> <span class="va">yield</span> <span class="op">-</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">treatment</span></span>
 <span><span class="va">fit_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
 <span>  y <span class="op">=</span> <span class="va">yield_null</span>, treatment <span class="op">=</span> <span class="va">treatment</span>, covariates <span class="op">=</span> <span class="va">soil</span>,</span>
-<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, method <span class="op">=</span> <span class="st">"dr-date"</span>,</span>
-<span>  n_permutations <span class="op">=</span> <span class="fl">99L</span>, weight_method <span class="op">=</span> <span class="st">"icc"</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, n_permutations <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_null</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.36</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.745</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="the-figure-where-the-signal-sits">The figure: where the signal sits<a class="anchor" aria-label="anchor" href="#the-figure-where-the-signal-sits"></a>
+<h3 id="farm-by-farm">Farm by farm<a class="anchor" aria-label="anchor" href="#farm-by-farm"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">within_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  farm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">fit_icc</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">$</span><span class="va">within_stats</span><span class="op">)</span>,</span>
-<span>  statistic <span class="op">=</span> <span class="va">fit_icc</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">$</span><span class="va">within_stats</span></span>
+<p><code>per_cluster_statistic</code> holds the statistic computed
+inside each farm.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">farm_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  farm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_farms</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span>,</span>
+<span>  statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">per_cluster_statistic</span>, <span class="va">fit_null</span><span class="op">$</span><span class="va">per_cluster_statistic</span><span class="op">)</span>,</span>
+<span>  trial <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"treatment effect"</span>, <span class="st">"no effect"</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">n_farms</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">within_df</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">farm</span>, y <span class="op">=</span> <span class="va">statistic</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#440154"</span>, size <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span></span>
-<span>    yintercept <span class="op">=</span> <span class="va">within_mean</span>, colour <span class="op">=</span> <span class="st">"#21918c"</span>, linewidth <span class="op">=</span> <span class="fl">0.9</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span></span>
-<span>    yintercept <span class="op">=</span> <span class="va">between</span>, colour <span class="op">=</span> <span class="st">"#FDE725"</span>, linewidth <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span></span>
-<span>    <span class="st">"text"</span>, x <span class="op">=</span> <span class="fl">1</span>, y <span class="op">=</span> <span class="va">within_mean</span>, label <span class="op">=</span> <span class="st">"within-cluster mean"</span>,</span>
-<span>    hjust <span class="op">=</span> <span class="fl">0</span>, vjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.7</span>, colour <span class="op">=</span> <span class="st">"#21918c"</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span></span>
-<span>    <span class="st">"text"</span>, x <span class="op">=</span> <span class="fl">1</span>, y <span class="op">=</span> <span class="va">between</span>, label <span class="op">=</span> <span class="st">"between-cluster statistic"</span>,</span>
-<span>    hjust <span class="op">=</span> <span class="fl">0</span>, vjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.7</span>, colour <span class="op">=</span> <span class="st">"#B8A400"</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
+<span>  <span class="va">farm_df</span>,</span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">farm</span>, y <span class="op">=</span> <span class="va">statistic</span>, colour <span class="op">=</span> <span class="va">trial</span>, shape <span class="op">=</span> <span class="va">trial</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span></span>
+<span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"no effect"</span> <span class="op">=</span> <span class="st">"#21918c"</span>, <span class="st">"treatment effect"</span> <span class="op">=</span> <span class="st">"#440154"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
-<span>    x <span class="op">=</span> <span class="st">"farm"</span>, y <span class="op">=</span> <span class="st">"DR-DATE statistic (unitless)"</span>,</span>
-<span>    title <span class="op">=</span> <span class="st">"Within-farm and between-farm contributions"</span></span>
+<span>    x <span class="op">=</span> <span class="st">"farm"</span>, y <span class="op">=</span> <span class="st">"bd-HSIC statistic (unitless)"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"The statistic inside each farm"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="kernR-hierarchical_files/figure-html/fig-decomposition-1.png" class="r-plt" alt="Per-farm within-cluster DR-DATE statistic for the trial with a real treatment effect (points), against the single between-cluster statistic (dashed line) and the mean of the within-cluster statistics (solid line). The spread across farms is what the combined statistic averages over, and what a flat test would silently mix with the between-farm contrast." width="1050"><p class="caption">
-Per-farm within-cluster DR-DATE statistic for the trial with a real
-treatment effect (points), against the single between-cluster statistic
-(dashed line) and the mean of the within-cluster statistics (solid
-line). The spread across farms is what the combined statistic averages
-over, and what a flat test would silently mix with the between-farm
-contrast.
+<img src="kernR-hierarchical_files/figure-html/fig-farms-1.png" class="r-plt" alt="Statistic computed inside each farm, for the trial with a treatment effect and for the same trial without one." width="1050"><p class="caption">
+Statistic computed inside each farm, for the trial with a treatment
+effect and for the same trial without one.
 </p>
 </div>
+</div>
+<div class="section level3">
+<h3 id="whole-farms-treated">Whole farms treated<a class="anchor" aria-label="anchor" href="#whole-farms-treated"></a>
+</h3>
+<p>Now ten of the twenty farms, chosen at random, are treated on every
+plot, with an effect of 3 yield units. The call has the same form.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">43L</span><span class="op">)</span></span>
+<span><span class="va">farm_treated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, each <span class="op">=</span> <span class="va">n_farms</span> <span class="op">/</span> <span class="fl">2L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">treatment_farm</span> <span class="op">&lt;-</span> <span class="va">farm_treated</span><span class="op">[</span><span class="va">farm_id</span><span class="op">]</span></span>
+<span><span class="va">yield_farm</span> <span class="op">&lt;-</span> <span class="va">yield_null</span> <span class="op">+</span> <span class="fl">3</span> <span class="op">*</span> <span class="va">treatment_farm</span></span>
+<span><span class="va">fit_farm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
+<span>  y <span class="op">=</span> <span class="va">yield_farm</span>, treatment <span class="op">=</span> <span class="va">treatment_farm</span>, covariates <span class="op">=</span> <span class="va">soil</span>,</span>
+<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, n_permutations <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_farm</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;    Hierarchical HSIC (whole clusters) Test</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Statistic: 0.0108185 </span></span>
+<span><span class="co">#&gt; P-value:   0.0600 </span></span>
+<span><span class="co">#&gt; N:         600 </span></span>
+<span><span class="co">#&gt; Perms:     199 </span></span>
+<span><span class="co">#&gt; Kernel Y:  rbf (bw = 3.052)</span></span>
+<span><span class="co">#&gt; Clusters:  20 (treatment assigned to whole clusters) </span></span>
+<span><span class="co">#&gt; Assumes:   no cluster-level confounding; covariates are not used </span></span>
+<span><span class="co">#&gt; Smallest p: &lt; 0.0001 (exact permutation p-value cannot be lower)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="five-farms">Five farms<a class="anchor" aria-label="anchor" href="#five-farms"></a>
+</h3>
+<p>This trial has the first five farms only, two treated and three not,
+with an effect of 10 yield units. With 5 to 7 farms the test uses every
+permutation of the farms, so the call needs no
+<code>n_permutations</code> or <code>seed</code>.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">five</span> <span class="op">&lt;-</span> <span class="va">farm_id</span> <span class="op">&lt;=</span> <span class="fl">5L</span></span>
+<span><span class="va">treatment_five</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">[</span><span class="va">farm_id</span><span class="op">[</span><span class="va">five</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">yield_five</span> <span class="op">&lt;-</span> <span class="va">yield_null</span><span class="op">[</span><span class="va">five</span><span class="op">]</span> <span class="op">+</span> <span class="fl">10</span> <span class="op">*</span> <span class="va">treatment_five</span></span>
+<span><span class="va">fit_five</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
+<span>  y <span class="op">=</span> <span class="va">yield_five</span>, treatment <span class="op">=</span> <span class="va">treatment_five</span>, covariates <span class="op">=</span> <span class="va">soil</span><span class="op">[</span><span class="va">five</span>, <span class="op">]</span>,</span>
+<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span><span class="op">[</span><span class="va">five</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_five</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;    Hierarchical HSIC (whole clusters) Test</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Statistic: 0.0772525 </span></span>
+<span><span class="co">#&gt; P-value:   0.1000 </span></span>
+<span><span class="co">#&gt; N:         150 </span></span>
+<span><span class="co">#&gt; Perms:     119 </span></span>
+<span><span class="co">#&gt; Kernel Y:  rbf (bw = 4.358)</span></span>
+<span><span class="co">#&gt; Clusters:  5 (treatment assigned to whole clusters, all permutations used) </span></span>
+<span><span class="co">#&gt; Assumes:   no cluster-level confounding; covariates are not used </span></span>
+<span><span class="co">#&gt; Smallest p: 0.1000 (exact permutation p-value cannot be lower)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="code-written-for-kernr-0-13-0">Code written for kernR 0.13.0<a class="anchor" aria-label="anchor" href="#code-written-for-kernr-0-13-0"></a>
+</h3>
+<p>A call that uses the removed argument <code>weight_method</code>
+stops:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/hierarchical_test.html">hierarchical_test</a></span><span class="op">(</span></span>
+<span>  y <span class="op">=</span> <span class="va">yield</span>, treatment <span class="op">=</span> <span class="va">treatment</span>, covariates <span class="op">=</span> <span class="va">soil</span>,</span>
+<span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, weight_method <span class="op">=</span> <span class="st">"icc"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> hierarchical_test(): `weight_method` was removed in kernR 0.14.0. The within-cluster and between-cluster parts are no longer combined: the design decides which test runs. Treatment that varies within clusters is tested within clusters, as "within_only" did. Drop the argument.</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
 <h2 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a>
 </h2>
-<p>On the trial with a real effect, the intraclass-correlation weighting
-returns a combined statistic of 0.00875 with a p-value of 0.01 against a
-99-draw within-cluster null. The decomposition says where that comes
-from: the mean within-farm statistic is 0.0941 and the between-farm
-statistic is -0.00409, across 20 clusters. The figure shows the
-within-farm statistics are not interchangeable – they range from 0.0106
-to 0.327 – so the combined number is an average over farms that differ
-in how strongly the treatment registers, not a single well-determined
-quantity.</p>
-<p>The three weighting conventions give statistics of 0.045 (equal),
-0.00875 (intraclass correlation) and 0.0941 (within only). They are not
-the same number and are not meant to be: each is a different summary of
-the same decomposition, and the choice belongs to the analyst before the
-data are seen, not after the p-values are read.</p>
-<p>With the treatment term removed the same test returns a p-value of
-0.36. The farm effects are still there, still large relative to the
-residual noise, and the within-cluster permutation scheme keeps them out
-of the verdict, which is the reason for using it.</p>
+<p><strong>Plots treated within farms.</strong> With a real effect the
+p-value is 0.005, the smallest that 199 permutations can give. With the
+effect removed it is 0.745, although the farms differ as much as
+before.</p>
+<p>The per-farm statistics range from 0.0003 to 0.0152 in the trial with
+an effect, and reach 0.0051 without one. They are descriptive and do not
+test single farms.</p>
+<p><strong>Whole farms treated.</strong> The p-value is 0.06, above 0.05
+despite an effect of 3 units. The trial has 600 plots, but treatment was
+assigned to only 20 farms. Because farms differ this much, power comes
+from adding farms, not plots per farm.</p>
+<p>Check the line <code>Assumes:</code> against your design. It holds
+here because the treated farms were drawn at random. If the better farms
+had chosen to fertilise, the test could not tell the fertiliser from the
+farms.</p>
+<p><strong>Five farms.</strong> The p-value is 0.1 despite an effect of
+10 units. There are only 10 ways to choose two treated farms out of
+five. The p-value therefore cannot be below 0.1, the value printed as
+<code>Smallest p:</code>. A trial like this is too small for a test at
+the 5% level, however large the effect. With two treatments you need at
+least seven farms: with three treated and four not, the exact p-value
+can be as low as 0.029.</p>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
-<p>This is a synthetic trial, with balanced clusters of exactly thirty
-plots and a single level of nesting. Real designs are unbalanced and
-often nested more deeply, and <code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code> takes one
-<code>cluster_id</code> vector, so a plots-in-paddocks-in-farms design
-has to be collapsed to the level the analyst is willing to call
-exchangeable. The decomposition reports the two components on the raw
-statistic scale and does not weight the within-cluster statistics by
-cluster size, so an unbalanced design should be summarised with care. A
-single null run cannot demonstrate a type-I error rate; the null trial
-above shows one draw, not a calibration study, and a claim about
-false-positive control would need a repeated-sampling experiment this
-vignette does not run. The intraclass correlation used by
-<code>weight_method = "icc"</code> is estimated from the same data as
-the statistic, so its weight carries the noise of that estimate.</p>
+<p>These are single synthetic data sets with thirty plots on every farm.
+They do not measure the type-I error rate or the power of the tests.</p>
+<p><code>cluster_id</code> takes one level of grouping. For plots in
+paddocks in farms, use the paddock if treatment varies within paddocks.
+If whole paddocks were treated, using the paddock ignores which farm it
+belongs to.</p>
+<p>When treatment varies within farms, the test adjusts only for the
+covariates you supply. If the propensity model fits poorly, you get a
+warning and <code>p_value</code> is <code>NA</code>. Farms in which
+every plot had the same treatment carry no information about the effect,
+and a warning gives their number.</p>
+<p>When whole farms are treated, the test adjusts for nothing, even if
+you supply farm-level covariates.</p>
 </div>
 <div class="section level2">
 <h2 id="what-to-read-next">What to read next<a class="anchor" aria-label="anchor" href="#what-to-read-next"></a>
 </h2>
-<p><em>Multi-site trials and the permutation null</em> runs the
-clustered permutation scheme through <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>
-instead, for a continuous treatment, and reports the per-cluster
-breakdown as a diagnostic for site-specific effect modification. <em>A
-treatment that changes the spread and not the mean</em> is the flat
-version of the test that runs inside the decomposition here. <em>Getting
-started with kernR</em> introduces the kernel and permutation machinery
-all of these share.</p>
+<p><em>Multi-site trials and the permutation null</em> uses
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> with <code>cluster_id</code> for a
+continuous treatment. <em>Does the treatment cause the outcome, or do
+they share a cause?</em> explains the adjustment for covariates. <em>A
+treatment that changes the spread and not the mean</em> covers the
+doubly robust tests, for data without groups. <em>Getting started with
+kernR</em> introduces kernels and permutation tests.</p>
 </div>
 <div class="section level2">
 <h2 id="reproduce">Reproduce<a class="anchor" aria-label="anchor" href="#reproduce"></a>
 </h2>
-<p>Seed <code>42</code> for the synthetic trial and for the null
-variant; <code>seed = 1L</code> passed to every test so the propensity
-fit and the within-cluster permutation draws are fixed. Package versions
-follow.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>Seed <code>42</code> generates the trial and seed <code>43</code>
+draws the ten treated farms. The tests on twenty farms use
+<code>seed = 1L</code>. The test on five farms uses no random
+numbers.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -353,23 +349,25 @@ follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
+<span><span class="co">#&gt; [1] kernR_0.14.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>
-<span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         </span></span>
-<span><span class="co">#&gt;  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     </span></span>
-<span><span class="co">#&gt; [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  </span></span>
-<span><span class="co">#&gt; [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       </span></span>
-<span><span class="co">#&gt; [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     </span></span>
-<span><span class="co">#&gt; [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        </span></span>
-<span><span class="co">#&gt; [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 </span></span>
-<span><span class="co">#&gt; [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       </span></span>
-<span><span class="co">#&gt; [31] systemfonts_1.3.6   digest_0.6.39       R6_2.6.1           </span></span>
-<span><span class="co">#&gt; [34] bslib_0.12.0        withr_3.0.3         tools_4.6.2        </span></span>
-<span><span class="co">#&gt; [37] gtable_0.3.6        pkgdown_2.2.1       ggplot2_4.0.5      </span></span>
-<span><span class="co">#&gt; [40] cachem_1.1.0        desc_1.4.3</span></span></code></pre></div>
+<span><span class="co">#&gt;  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     </span></span>
+<span><span class="co">#&gt;  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    </span></span>
+<span><span class="co">#&gt;  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       </span></span>
+<span><span class="co">#&gt; [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      </span></span>
+<span><span class="co">#&gt; [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           </span></span>
+<span><span class="co">#&gt; [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         </span></span>
+<span><span class="co">#&gt; [19] desc_1.4.3          pillar_1.11.1       bslib_0.12.0       </span></span>
+<span><span class="co">#&gt; [22] RColorBrewer_1.1-3  rlang_1.3.0         cachem_1.1.0       </span></span>
+<span><span class="co">#&gt; [25] xfun_0.64           fs_2.1.0            sass_0.5.0         </span></span>
+<span><span class="co">#&gt; [28] S7_1.0.1            otel_0.3.0          cli_3.6.6          </span></span>
+<span><span class="co">#&gt; [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         </span></span>
+<span><span class="co">#&gt; [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         </span></span>
+<span><span class="co">#&gt; [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        </span></span>
+<span><span class="co">#&gt; [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
+<span><span class="co">#&gt; [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     </span></span>
+<span><span class="co">#&gt; [46] tools_4.6.2         htmltools_0.5.9</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

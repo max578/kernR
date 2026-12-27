@@ -11,7 +11,7 @@ broom::tidy() and generics::tidy() both dispatch here."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ broom::tidy() and generics::tidy() both dispatch here."><meta property="og:image
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Tidy a Mechanism-Consistency Result</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/tidy.R" class="external-link"><code>R/tidy.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/tidy.R" class="external-link"><code>R/tidy.R</code></a></small>
       <div class="d-none name"><code>tidy.mechanism_consistency_result.Rd</code></div>
     </div>
 
@@ -94,6 +94,9 @@ model-implied H1 band, in <code>[0, 1]</code>.</p></dd>
 <dt>borderline</dt>
 <dd><p>Logical. Whether the consistency label is fragile.</p></dd>
 
+<dt>h0_mode</dt>
+<dd><p>Character. The null the p-value refers to.</p></dd>
+
 <dt>n</dt>
 <dd><p>Integer. The sample size.</p></dd>
 
@@ -129,8 +132,8 @@ fact that a verdict built on an un-declared mechanism is <code>"ungrounded"</cod
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    term  statistic    p.value                    decision</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 mechanism_consistency 0.06587821 0.01234568 mechanism_consistent_effect</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    grounding h1_percentile borderline  n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 ungrounded         0.425      FALSE 60</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    grounding h1_percentile borderline                 h0_mode  n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 ungrounded        0.4125      FALSE model_without_treatment 60</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

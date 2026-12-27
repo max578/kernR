@@ -72,7 +72,14 @@ conditional_calibration_test(
 - seed:
 
   Integer or `NULL`. Random seed for the randomised transform and the
-  bootstrap multipliers.
+  bootstrap multipliers. With `type = "draws"` both use a random number
+  stream derived from `seed`, separate from the one that
+  `set.seed(seed)` starts, so `seed` may be the seed the data were made
+  with. If you leave `seed` as `NULL` with `type = "draws"`, do not
+  repeat the [`set.seed()`](https://rdrr.io/r/base/Random.html) call
+  that made the data just before the test: the randomised transform
+  would then use the random numbers that made the data, and a calibrated
+  forecast can be rejected far too often.
 
 - gradient:
 
@@ -127,7 +134,8 @@ An object of class
 
 - reject:
 
-  Logical, `p_value <= alpha`.
+  Logical, `p_value <= alpha`, or `NA` when `verdict` is
+  `"undetermined"`.
 
 - pit:
 

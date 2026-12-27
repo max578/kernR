@@ -61,6 +61,10 @@ A one-row `data.frame` with columns:
 
   Logical. Whether the consistency label is fragile.
 
+- h0_mode:
+
+  Character. The null the p-value refers to.
+
 - n:
 
   Integer. The sample size.
@@ -96,6 +100,6 @@ res <- mechanism_consistency_test(post, mitscherlich, X = matrix(1, n, 1L),
 tidy(res)
 #>                    term  statistic    p.value                    decision
 #> 1 mechanism_consistency 0.06587821 0.01234568 mechanism_consistent_effect
-#>    grounding h1_percentile borderline  n
-#> 1 ungrounded         0.425      FALSE 60
+#>    grounding h1_percentile borderline                 h0_mode  n
+#> 1 ungrounded        0.4125      FALSE model_without_treatment 60
 ```

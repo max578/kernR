@@ -9,7 +9,7 @@ by summarising the propensity score distributions."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ by summarising the propensity score distributions."><meta property="og:image" co
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Assess Propensity Score Overlap</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/diagnostics.R" class="external-link"><code>R/diagnostics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/diagnostics.R" class="external-link"><code>R/diagnostics.R</code></a></small>
       <div class="d-none name"><code>assess_overlap.Rd</code></div>
     </div>
 
@@ -72,11 +72,31 @@ numeric vector.</p></dd>
 <dt>control</dt>
 <dd><p>Summary statistics for controls.</p></dd>
 
+<dt>overlap_fraction</dt>
+<dd><p>Shared part of the two score distributions,
+from 0 to 1.</p></dd>
+
 <dt>overlap_warning</dt>
-<dd><p>Logical. TRUE if overlap is poor.</p></dd>
+<dd><p>Logical. <code>TRUE</code> when <code>overlap_fraction</code> is below
+0.5.</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code>overlap_fraction</code> is 1 minus the largest vertical gap between the empirical
+distribution functions of the two groups' scores. It is 1 when the two
+distributions are the same and 0 when a cut-off separates the groups. When
+the odds of treatment rise with the score, as they do for the true propensity
+score, it estimates the area shared by the two score densities. It depends on
+the order of the scores only, so a few extreme scores change it little.
+Random differences between small groups lower it.</p>
+<p><code>overlap_warning</code> is <code>TRUE</code> when <code>overlap_fraction</code> is below 0.5. That limit
+is a convention, not a test of positivity.</p>
+<p>Up to 0.13.0 <code>overlap_fraction</code> compared the ranges of the scores, which grow
+as treatment depends more on the confounders. It could then report good
+overlap for groups that hardly overlap.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other density ratio and propensity:
@@ -99,7 +119,19 @@ numeric vector.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treated:   min = 0.141, q25 = 0.484, median = 0.627, q75 = 0.780, max = 0.914 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Control:   min = 0.053, q25 = 0.368, median = 0.482, q75 = 0.651, max = 0.934 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Overlap:   87.7 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Overlap:   72.0 %</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Overlap for the propensity model of a doubly robust test</span></span></span>
+<span class="r-in"><span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">2L</span> <span class="op">*</span> <span class="va">n</span><span class="op">)</span>, <span class="va">n</span>, <span class="fl">2L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">treated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="dr_date_test.html">dr_date_test</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, <span class="va">treated</span>, <span class="va">z</span>,</span></span>
+<span class="r-in"><span>                       n_permutations <span class="op">=</span> <span class="fl">99L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">assess_overlap</span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">weights</span>, <span class="va">treated</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Propensity Score Overlap Diagnostic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Treated:   min = 0.197, q25 = 0.457, median = 0.608, q75 = 0.730, max = 0.955 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Control:   min = 0.086, q25 = 0.333, median = 0.423, q75 = 0.534, max = 0.823 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Overlap:   57.9 %</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

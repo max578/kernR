@@ -1,8 +1,8 @@
 # Estimate Conditional Mean Embedding via Kernel Ridge Regression
 
 Estimates the conditional mean embedding \\\mu\_{Y\|X=x}\\ in the RKHS
-using kernel ridge regression (Park, Muandet, Fukumizu & Sejdinovic,
-2013; Muandet et al., 2017).
+using kernel ridge regression (Song, Fukumizu & Gretton, 2013; Muandet
+et al., 2017).
 
 ## Usage
 
@@ -76,10 +76,11 @@ figure pipeline, or composing with other RKHS operators.
 
 ## References
 
-Park, J., Muandet, K., Fukumizu, K., & Sejdinovic, D. (2013). *Kernel
-embeddings of conditional distributions: A unified kernel framework for
-nonparametric inference in graphical models.* IEEE Signal Processing
-Magazine.
+Song, L., Fukumizu, K., & Gretton, A. (2013). *Kernel embeddings of
+conditional distributions: A unified kernel framework for nonparametric
+inference in graphical models.* IEEE Signal Processing Magazine, 30(4),
+98-111.
+[doi:10.1109/MSP.2013.2252713](https://doi.org/10.1109/MSP.2013.2252713)
 
 Muandet, K., Fukumizu, K., Sriperumbudur, B., & Scholkopf, B. (2017).
 *Kernel mean embedding of distributions: A review and beyond.*

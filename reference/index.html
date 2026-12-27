@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -207,7 +207,7 @@
       </dl></div><div class="section level2">
       <h2 id="causal-association-bd-hsic-">Causal association (bd-HSIC)<a class="anchor" aria-label="anchor" href="#causal-association-bd-hsic-"></a></h2>
 
-      <div class="section-desc"><p>Backdoor-adjusted HSIC for testing causal association after confounder adjustment.</p></div>
+      <div class="section-desc"><p>Backdoor-adjusted HSIC for testing causal association after confounder adjustment, and the conditional HSIC test of no effect given the confounders.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -220,6 +220,13 @@
 
         </dt>
         <dd>Backdoor-HSIC Test for Causal Association</dd>
+
+        <dt>
+
+          <code><a href="conditional_hsic_test.html">conditional_hsic_test()</a></code>
+
+        </dt>
+        <dd>Conditional HSIC Test of No Effect Given Confounders</dd>
       </dl></div><div class="section level2">
       <h2 id="mechanism-consistency-test">Mechanism-consistency test<a class="anchor" aria-label="anchor" href="#mechanism-consistency-test"></a></h2>
 
@@ -306,7 +313,7 @@
       </dl></div><div class="section level2">
       <h2 id="hierarchical-and-clustered-designs">Hierarchical and clustered designs<a class="anchor" aria-label="anchor" href="#hierarchical-and-clustered-designs"></a></h2>
 
-      <div class="section-desc"><p>Within-cluster permutation for nested data (farms, hospitals, schools).</p></div>
+      <div class="section-desc"><p>Tests for clustered data (farms, hospitals, schools), with treatment assigned within clusters or to whole clusters.</p></div>
 
       <dl></dl></div><div class="section level2">
 

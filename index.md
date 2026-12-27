@@ -3,10 +3,10 @@
 **Kernel-Based Causal Distributional Testing for R**
 
 kernR implements kernel-based hypothesis tests for causal inference and
-distributional treatment effects. It detects effects that standard
-methods (t-tests, linear regression, Double ML) miss entirely —
-including non-linear causal associations, variance shifts, and
-distributional changes that leave the mean unchanged.
+distributional treatment effects. It can detect effects that standard
+methods (t-tests, linear regression, Double ML) miss, including
+non-linear causal associations, variance shifts, and distributional
+changes that leave the mean unchanged.
 
 ## Key Features
 
@@ -17,11 +17,15 @@ distributional changes that leave the mean unchanged.
 - **Backdoor-adjusted HSIC (bd-HSIC)** — tests causal association after
   adjusting for confounders via density ratio estimation [(Hu,
   Sejdinovic & Evans, 2024)](https://jmlr.org/papers/v25/21-1409.html)
+- **Conditional HSIC** — tests whether an outcome depends on a treatment
+  at fixed values of the confounders
 - **Doubly robust distributional tests (DR-DATE, DR-DETT)** — tests for
-  distributional treatment effects with double robustness [(Fawkes, Hu,
-  Evans & Sejdinovic, 2024)](https://openreview.net/pdf?id=5g5zFVj33K)
-- **Hierarchical/nested data** — within-cluster and between-cluster
-  decomposition for clustered data (farms, hospitals, schools)
+  distributional treatment effects with a doubly robust statistic
+  [(Fawkes, Hu, Evans & Sejdinovic,
+  2024)](https://openreview.net/pdf?id=5g5zFVj33K)
+- **Hierarchical/nested data** — tests for a treatment effect in
+  clustered data (farms, hospitals, schools), within clusters or across
+  them depending on how treatment was assigned
 - **Formula interface** —
   `kernel_causal_test(y ~ treatment | confounders, data = df)`
 - **Fast C++ backend** — RcppArmadillo kernel engine with permutation
@@ -45,7 +49,8 @@ without adjusting for confounders. DoubleML estimates an average
 treatment effect. kernR adds tests that adjust for confounders (bd-HSIC)
 and doubly robust tests of whether a treatment changes the whole outcome
 distribution (DR-DATE, DR-DETT), and a test for clustered data that
-permutes within clusters.
+permutes within clusters, or whole clusters when treatment was assigned
+to them.
 
 ## Installation
 
@@ -78,9 +83,9 @@ library(kernR)
 
 # Detect non-linear dependence (HSIC)
 set.seed(42)
-x <- rnorm(200)
-y <- x^2 + rnorm(200, sd = 0.3)  # quadratic relationship
-cor.test(x, y)$p.value            # Pearson: p = 0.85 (misses it!)
+x <- seq(-2, 2, length.out = 200)
+y <- x^2 + rnorm(200, sd = 0.3)  # U-shaped relationship
+cor.test(x, y)$p.value           # Pearson: p = 0.89 (misses it)
 hsic_test(x, y, seed = 1)        # HSIC:    p = 0.002 (detects it)
 
 # Test for distributional treatment effect (DR-DATE)
@@ -91,8 +96,8 @@ outcome    <- treatment * rnorm(n, sd = 2) +       # treatment changes variance
               (1 - treatment) * rnorm(n, sd = 1) +  # but NOT the mean
               covariates[, 1]
 
-t.test(outcome[treatment == 1], outcome[treatment == 0])  # p = 0.72 (blind)
-dr_date_test(outcome, treatment, covariates, seed = 1)    # p = 0.002 (sees it)
+t.test(outcome[treatment == 1], outcome[treatment == 0])  # p = 0.94 (blind)
+dr_date_test(outcome, treatment, covariates, seed = 1)    # p = 0.026 (sees it)
 ```
 
 ## When to Use kernR
@@ -101,10 +106,10 @@ dr_date_test(outcome, treatment, covariates, seed = 1)    # p = 0.002 (sees it)
 |----|----|----|----|
 | Are X and Y related? (possibly non-linearly) | [`cor.test()`](https://rdrr.io/r/stats/cor.test.html) | [`hsic_test()`](https://max578.github.io/kernR/reference/hsic_test.md) | Detects U-shapes, periodicity, any non-linear pattern |
 | Do two groups differ? (beyond means) | [`t.test()`](https://rdrr.io/r/stats/t.test.html) | [`mmd_test()`](https://max578.github.io/kernR/reference/mmd_test.md) | Detects variance, shape, and tail differences |
-| Does X causally affect Y? (with confounders) | Double ML | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | Non-parametric; no functional form assumptions |
-| Does treatment change the outcome distribution? | [`t.test()`](https://rdrr.io/r/stats/t.test.html) / TMLE | [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md) | Full distributional comparison; doubly robust |
-| Effect on treated subgroup only? | — | [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md) | One-sided overlap; robust in imperfect settings |
-| Clustered/hierarchical data? | Mixed models | [`hierarchical_test()`](https://max578.github.io/kernR/reference/hierarchical_test.md) | Non-parametric + proper permutation within clusters |
+| Does X causally affect Y? (with confounders) | Double ML | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | Detects non-linear effects; relies on a fitted model of X given the confounders |
+| Does treatment change the outcome distribution? | [`t.test()`](https://rdrr.io/r/stats/t.test.html) / TMLE | [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md) | Full distributional comparison; doubly robust statistic, p-value relies on the treatment model |
+| Effect on treated subgroup only? | — | [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md) | Allows units that could never be treated |
+| Does treatment have an effect in clustered data? (plots in farms) | Mixed models | [`hierarchical_test()`](https://max578.github.io/kernR/reference/hierarchical_test.md) | Non-parametric; permutes within clusters, or whole clusters if they were treated as a whole |
 
 ## Methodological Foundation
 
@@ -122,14 +127,7 @@ kernR implements methods from two peer-reviewed papers:
     [Paper](https://openreview.net/pdf?id=5g5zFVj33K) \| [Original
     code](https://github.com/Jakefawkes/DR_distributional_test)
 
-The hierarchical extension for nested/clustered data is a novel
-contribution of kernR.
-
-## Python Companion
-
-A Python translation is available as
-[**kernP**](https://github.com/AAGI-AUS/kernP) with an equivalent API
-built on NumPy/SciPy/scikit-learn.
+The tests for clustered data are kernR’s extension of these methods.
 
 ## Vignettes
 

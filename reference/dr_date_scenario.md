@@ -13,10 +13,10 @@ dr_date_scenario(
   baseline,
   intervention,
   output = NULL,
-  propensity_model = c("logistic", "ranger", "xgboost"),
+  propensity_model = "logistic",
   outcome_model = c("krr", "zero"),
   n_permutations = 500L,
-  n_bins = 10L,
+  n_bins = 40L,
   regularisation = "cv",
   alpha = 0.05,
   seed = NULL,
@@ -52,9 +52,9 @@ dr_date_scenario(
 
   Forwarded to
   [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md).
-  Default `"logistic"`. In the scenario context the true propensity is
-  50/50 by design; logistic recovers that and absorbs any sampling
-  imbalance.
+  `"logistic"` is the only value. With two ensembles of the same size
+  and the same parameter distribution, the fitted chance of the
+  intervention is near 0.5 and the model absorbs the sampling imbalance.
 
 - outcome_model:
 
@@ -72,7 +72,7 @@ dr_date_scenario(
 
   Forwarded to
   [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md).
-  Default 10.
+  Default 40.
 
 - regularisation:
 
@@ -82,9 +82,8 @@ dr_date_scenario(
 
 - alpha:
 
-  Forwarded to
-  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md).
-  Default 0.05.
+  Numeric. Level of the verdict: `reject` is `TRUE` when `p_value` is at
+  most `alpha`, and `NA` when the test gives no verdict. Default 0.05.
 
 - seed:
 
@@ -157,6 +156,16 @@ for ingestion is handled by
 [`PESTO::read_manifest()`](https://max578.github.io/PESTO/reference/read_manifest.html)
 upstream of this call.
 
+## No verdict
+
+The parameters are the confounders of
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md),
+so its rules apply. `p_value` and `reject` are `NA`, with a warning,
+when the two ensembles hold very different parameters, or when there are
+too few realisations for the number of parameters: 10 parameters need 99
+realisations in all, 15 need 204. See the sections *Strong confounding*
+and *Propensity model* there.
+
 ## Fidelity provenance
 
 A PESTO multi-fidelity run records, in the manifest `fidelity` slot,
@@ -219,26 +228,18 @@ m_base <- as_manifest(fit0, run_id = "baseline")
 m_intv <- as_manifest(fit1, run_id = "intervention")
 res <- dr_date_scenario(m_base, m_intv,
                          n_permutations = 200L, seed = 1L)
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: fitted probabilities numerically 0 or 1 occurred
+#> Warning: dr_date_test(): no verdict, `p_value` is NA. For 100% of the rows the confounders decide almost with certainty who is treated (a chance below 1% or above 99%), so too few rows are left to compare. See how far the two groups overlap with assess_overlap(result$weights, treatment). It may help to limit the question to rows where both treatments occur. See the section 'Strong confounding' in ?dr_date_test.
 print(res)
 #> 
 #>    DR-DATE (scenario) Test
 #> 
-#> Statistic: 0.249209 
-#> P-value:   1.0000 
+#> Statistic: 0.248028 
+#> P-value:      NA 
 #> N:         120 
 #> Perms:     200 
 #> Kernel Y:  rbf (bw = 0.7662)
 #> ESS:       60.0 
+#> Verdict:   no verdict, the confounders almost decide the treatment 
 #> 
 #> Scenario contrast
 #>   baseline      : baseline (n=60)
@@ -246,7 +247,7 @@ print(res)
 #>   outputs tested: o1, o2, o3, o4
 #>   PESTO versions: baseline=0.12.0.9000, intervention=0.12.0.9000
 #>   fidelity      : baseline=single, intervention=single
-#>   Verdict:        fail to reject (no distributional difference detected)
+#>   Verdict:        no verdict
 #> 
 # }
 ```

@@ -131,7 +131,7 @@ m_baseline
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
 #>   pesto version : 0.12.0.9000  apsim: NA
-#>   timestamp     : 2026-12-18T04:18:11+0000
+#>   timestamp     : 2026-12-27T03:49:32+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
@@ -154,12 +154,13 @@ res_shift
 #> 
 #>    DR-DATE (scenario) Test
 #> 
-#> Statistic: 0.800734 
+#> Statistic: 0.794154 
 #> P-value:   0.0033 
 #> N:         120 
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.193)
-#> ESS:       59.4 
+#> ESS:       60.0 
+#> Groups:    24 (propensity model accepted) 
 #> 
 #> Scenario contrast
 #>   baseline      : wagga_baseline_2026 (n=60)
@@ -183,7 +184,7 @@ res_null <- dr_date_scenario(
   n_permutations = 299L, seed = 2L
 )
 res_null$p_value
-#> [1] 0.6333333
+#> [1] 0.4166667
 ```
 
 ### Restricting the test to named outputs
@@ -205,9 +206,9 @@ res_subset$p_value
 
 | Comparison | Outputs tested | Statistic | p-value | ESS |
 |:---|:---|---:|---:|---:|
-| baseline against intervention | o1, o2, o3, o4 | 0.8007 | 0.0033 | 59.4 |
-| baseline against a replicate of itself | o1, o2, o3, o4 | 0.0000 | 0.6333 | 58.7 |
-| baseline against intervention, two outputs | o1, o3 | 0.9749 | 0.0100 | 59.4 |
+| baseline against intervention | o1, o2, o3, o4 | 0.7942 | 0.0033 | 60 |
+| baseline against a replicate of itself | o1, o2, o3, o4 | 0.0000 | 0.4167 | 60 |
+| baseline against intervention, two outputs | o1, o3 | 0.9748 | 0.0100 | 60 |
 
 The three scenario comparisons in this vignette. {.table}
 
@@ -268,13 +269,13 @@ warnings.
 ## Read
 
 The shifted intervention is detected. The scenario test returns a
-statistic of 0.801 with a p-value of 0.0033, the smallest value 299
+statistic of 0.794 with a p-value of 0.0033, the smallest value 299
 permutations can express, across all 4 output columns of the manifest
 and 60 realisations per scenario. The effective sample size of the
-weights is 59.4 out of 120, and `ess_warning` is FALSE.
+weights is 60 out of 120, and `ess_warning` is FALSE.
 
 Comparing the baseline against a replicate of itself returns a p-value
-of 0.633. The two ensembles are the same numbers, so the observed
+of 0.417. The two ensembles are the same numbers, so the observed
 statistic is one draw from its own permutation null and the test
 correctly declines to find an effect; a scenario test that rejected here
 would be reporting the permutation scheme rather than the data.
@@ -304,15 +305,14 @@ from *different* calibration data the parameter posteriors differ, the
 full doubly robust correction runs, and it assumes positivity: every
 parameter region with non-zero density under one scenario must have
 non-zero density under the other. Two completely separated posteriors
-give the propensity model perfect separation and the test becomes
-uninformative, returning a p-value near one; the way out is a shared
+give the propensity model perfect separation, and the test then gives no
+verdict: `p_value` is `NA`, with a warning. The way out is a shared
 prior with overlapping calibration data, or a restriction to outputs
-whose causal pathway does not involve the separating parameters. The
-proxymix density-ratio backend that
-[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
-already offers, and which *Choosing a density-ratio backend* compares,
-is not among this function’s propensity options. Finally the null case
-is a single draw and demonstrates a verdict, not a type-I error rate.
+whose causal pathway does not involve the separating parameters. There
+is no verdict either with too few realisations for the number of
+parameters: ten parameters need 99 realisations in all. Finally the null
+case is a single draw and demonstrates a verdict, not a type-I error
+rate.
 
 ## What to read next
 
@@ -362,21 +362,23 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] PESTO_0.12.0.9000 kernR_0.13.0     
+#> [1] PESTO_0.12.0.9000 kernR_0.14.0     
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
-#>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
-#> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
-#> [13] glue_1.8.1          htmltools_0.5.9     ragg_1.6.0         
-#> [16] sass_0.5.0          scales_1.4.0        rmarkdown_2.32     
-#> [19] grid_4.6.2          evaluate_1.0.5      jquerylib_0.1.4    
-#> [22] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    
-#> [25] compiler_4.6.2      RColorBrewer_1.1-3  fs_2.1.0           
-#> [28] Rcpp_1.1.2          farver_2.1.2        systemfonts_1.3.6  
-#> [31] digest_0.6.39       viridisLite_0.4.3   R6_2.6.1           
-#> [34] bslib_0.12.0        withr_3.0.3         tools_4.6.2        
-#> [37] gtable_0.3.6        pkgdown_2.2.1       ggplot2_4.0.5      
-#> [40] cachem_1.1.0        desc_1.4.3
+#>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
+#>  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    
+#>  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       
+#> [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      
+#> [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           
+#> [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         
+#> [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 
+#> [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          
+#> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
+#> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
+#> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
+#> [34] digest_0.6.39       grid_4.6.2          lifecycle_1.0.5    
+#> [37] nlme_3.1-171        vctrs_0.7.4         evaluate_1.0.5     
+#> [40] glue_1.8.1          data.table_1.18.6.1 farver_2.1.2       
+#> [43] ragg_1.6.0          rmarkdown_2.33      tools_4.6.2        
+#> [46] htmltools_0.5.9
 ```

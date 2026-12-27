@@ -14,10 +14,10 @@ bd_hsic_test(
   z,
   kernel_x = kernel_spec(),
   kernel_y = kernel_spec(),
-  density_ratio = c("logistic", "ranger", "xgboost", "proxymix", "rulsif"),
+  density_ratio = c("logistic", "ranger", "xgboost", "proxymix"),
   n_permutations = 500L,
-  n_clusters = "auto",
-  split_ratio = 0.5,
+  n_clusters = 40L,
+  split_ratio = NULL,
   alpha = 0.05,
   seed = NULL,
   verbose = FALSE,
@@ -54,12 +54,14 @@ bd_hsic_test(
 - density_ratio:
 
   Character. Method for density ratio estimation: `"logistic"`
-  (default), `"ranger"`, `"xgboost"`, `"proxymix"`, or `"rulsif"`. The
-  `"proxymix"` backend fits Gaussian-mixture proxies to the joint and
-  product-of-marginals sample clouds via classical EM (Hoek & Elliott,
-  2024), giving a parametric alternative to NCE-based classifiers;
-  useful for multimodal densities or when classifier calibration is
-  unreliable. Requires the `proxymix` package (`>= 0.3.0`).
+  (default), `"ranger"`, `"xgboost"` or `"proxymix"`. `"rulsif"` was
+  withdrawn in 0.14.0 and now stops with an error of class
+  `kernR_rulsif_withdrawn`. The `"proxymix"` backend fits
+  Gaussian-mixture proxies to the joint and product-of-marginals sample
+  clouds via classical EM (Hoek & Elliott, 2024), giving a parametric
+  alternative to NCE-based classifiers; useful for multimodal densities
+  or when classifier calibration is unreliable. Requires the `proxymix`
+  package (`>= 0.3.0`).
 
 - n_permutations:
 
@@ -68,17 +70,21 @@ bd_hsic_test(
 
 - n_clusters:
 
-  Integer or `"auto"`. Number of *propensity* clusters for valid
-  permutation when `cluster_id = NULL`. Default is `"auto"`.
+  Integer. Largest number of propensity bins, in each cluster when
+  `cluster_id` is supplied. Default is 40. A bin holds at least 5 rows,
+  or 2 inside a cluster, so small samples get fewer bins. When the score
+  takes no more values than there are bins, as with a few two-valued
+  confounders, each value is a bin, however few its rows.
 
 - split_ratio:
 
-  Numeric in (0, 1). Proportion of data for training the density ratio
-  estimator. Default is 0.5.
+  Deprecated and ignored with a warning since 0.14.0: all rows are used
+  for the fit and for the test.
 
 - alpha:
 
-  Numeric. Significance level. Default is 0.05.
+  Not used. The result has a p-value and no verdict, so compare
+  `p_value` with your own level.
 
 - seed:
 
@@ -90,34 +96,30 @@ bd_hsic_test(
 
 - cluster_id:
 
-  Optional vector of length `nrow(x)` identifying external clusters
-  (e.g. site, season, paddock, farm). When supplied, the permutation
-  null is built by within-cluster reshuffling of `y`, which preserves
-  cluster-level effects in the null. Coerced to factor; the test split
-  inherits the cluster assignment. The result then carries a per-cluster
-  stratified bd-HSIC alongside the pooled statistic.
+  Optional vector of length `nrow(x)` identifying design clusters (e.g.
+  site, season, paddock, farm). Rows are then never permuted across
+  clusters, and the propensity model gets a random intercept for them.
+  For nested designs pass the innermost level. The result also carries a
+  bd-HSIC computed inside each cluster.
 
 - permutation:
 
-  Character. Permutation scheme:
+  Character. Rows among which `y` is permuted:
 
-  - `"auto"` (default) – when `cluster_id` is supplied, equivalent to
-    `"within_cluster"`; otherwise falls back to k-means clustering on
-    propensity weights (the original Hu/Sejdinovic/Evans scheme).
+  - `"auto"` (default): bins of the propensity score, inside each
+    cluster when `cluster_id` is supplied. Needs `x` with one column.
 
-  - `"within_cluster"` – requires `cluster_id`. Permutes `y` indices
-    only within clusters; preserves cluster-level effects.
+  - `"within_cluster"`: whole clusters. Requires `cluster_id`. Use it
+    when treatment was randomised inside the clusters.
 
-  - `"naive"` – unrestricted permutation across all observations. Use
-    only when independence within clusters is plausible (rarely true in
-    ag-systems data).
+  - `"naive"`: all rows. Use it only when `x` does not depend on `z`.
 
 - min_ess_fraction:
 
   Numeric in `(0, 1)` or `0` / non-finite to disable. ESS-floor
   reliability gate (added 0.0.0.9013): if the weighted-HSIC effective
-  sample size is below `min_ess_fraction * n_test`, a warning is emitted
-  and `result$ess_warning` is `TRUE`. The default `0.1` (10%) is a
+  sample size is below `min_ess_fraction * n`, a warning is emitted and
+  `result$ess_warning` is `TRUE`. The default `0.1` (10%) is a
   conservative floor; tighten it for studies with strict reliability
   requirements.
 
@@ -126,13 +128,9 @@ bd_hsic_test(
 An object of class `"kernel_test_result"`. When `cluster_id` is
 supplied, the result additionally carries:
 
-- permutation_scheme:
-
-  Character: which scheme was used.
-
 - cluster_id:
 
-  Integer cluster assignment on the test split.
+  Integer cluster assignment.
 
 - cluster_levels:
 
@@ -141,7 +139,27 @@ supplied, the result additionally carries:
 - per_cluster_statistic:
 
   Per-cluster weighted HSIC (stratified contributions); `NA` for
-  clusters with `< 2` test observations.
+  clusters with one row.
+
+Every result carries `p_star_scale`, `p_star_fallback` and
+`r2_x_given_z` from the density-ratio fit: the scale of the reference
+density `p*`, the reason it was set to 1 if it was, and the squared
+correlation of `x` with its propensity score (with `z`, for several
+columns of `x`; see
+[`fit_density_ratio()`](https://max578.github.io/kernR/reference/fit_density_ratio.md)).
+It also carries `weight_tail_k`, the Pareto shape of the largest weights
+(`NA` with fewer than 26 rows), and `weight_tail_warning`, `TRUE` when
+the heavy-tail warning was raised (see the section Strong confounding).
+
+`p_value` is upper-tailed; `p_value_two_sided` doubles the smaller tail.
+`permutation_scheme` names the scheme used and `n_groups` counts its
+groups. `no_verdict` is `NULL` when there is a p-value, and otherwise
+the reason: `"interactions_not_fitted"`, `"no_overlap"` or
+`"propensity_refused"`. `propensity_check` is `"accepted"`, `"refused"`
+or, when one of the first two reasons applies, `"not_checked"`, with
+`propensity_check_p_value` (mean), `propensity_spread_p_value` (spread)
+and `propensity_reason`; they are `NULL` when no propensity score was
+asked for.
 
 ## Details
 
@@ -151,54 +169,81 @@ the backdoor criterion.
 
 The test works by:
 
-1.  Estimating density ratios w(x, z) = p\*(x) / p(x\|z) to reweight
+1.  Estimating density ratios `w = p*(x) / p(x | z)` to reweight
     observational samples to the interventional distribution.
 
 2.  Computing a weighted HSIC statistic between X and Y.
 
-3.  Obtaining p-values via permutation of Y within exchangeability
-    clusters – propensity-similarity clusters by default, or external
-    design clusters (site / season / paddock) when `cluster_id` is
-    supplied.
+3.  Obtaining p-values by permuting Y inside groups of rows with similar
+    `p(x | z)` (see the section Permutation groups).
 
-**Hierarchical extension.** When the design is naturally clustered
-(multi-site agricultural trials, paddock x season factorial designs,
-patient x hospital data), supplying `cluster_id` activates
-within-cluster permutation: indices of `y` are reshuffled only within
-each cluster, preserving cluster-level effects in the null. This is the
-safer default for clustered data; naive permutation across clusters can
-inflate Type I error when cluster effects exist.
+**Clustered designs.** In multi-site trials, paddock x season designs or
+patient x hospital data, supplying `cluster_id` keeps cluster-level
+effects in the null. Permuting across clusters can inflate the type I
+error when cluster effects exist.
 
 Unlike PDS or Double ML, bd-HSIC can detect non-linear causal effects
 (e.g., U-shaped relationships) where the treatment affects higher
 moments of the outcome but not necessarily the mean.
 
-**Small samples.** The minimum sample size is `6` (the train/test split
-must leave at least two test observations for the weighted HSIC and two
-propensity clusters). Small-N field trials are supported, but
+**Small samples.** The minimum sample size is 6. With two or more
+confounders more rows are needed for a verdict (see the section
+Propensity model), and below 10 rows without `cluster_id` there is a
+single permutation group. Small-N field trials are supported, but
 reliability is not guaranteed by size alone: the ESS-floor gate
 (`min_ess_fraction`) will warn when a small or poorly-overlapping sample
 yields a weighted statistic dominated by a handful of high-weight
 points.
 
-## Train/test split (0.0.0.9014)
+## Permutation groups
 
-The density-ratio estimator is now **fit on the train split and
-predicted on the held-out test split** via
-[`fit_density_ratio()`](https://max578.github.io/kernR/reference/fit_density_ratio.md) +
-[`predict_density_ratio()`](https://max578.github.io/kernR/reference/predict_density_ratio.md).
-The documented `split_ratio` is honoured end-to-end for all four
-classifier / proxymix backends. The 0.0.0.9013 sample-split leak warning
-is therefore retired. RuLSIF, the kernel-based closed-form backend,
-still uses
-[`estimate_rulsif()`](https://max578.github.io/kernR/reference/estimate_rulsif.md)
-on the train/test split natively.
+Under the null hypothesis `y` may be permuted only among rows with the
+same distribution of `x` given `z`. The default groups rows by a
+propensity score, the fitted value of `x` given `z` on the scale of the
+linear predictor. The section *Propensity model* describes the fit,
+which is logistic when `x` has two values.
 
-The fitted density-ratio model is preserved on
-`result$density_ratio_fit` for callers that want backend diagnostics
-(see
-[`?fit_density_ratio`](https://max578.github.io/kernR/reference/fit_density_ratio.md)
-Value; proxymix exposes BIC, AIC, log-likelihood, convergence per GMM).
+Score and weights are fitted on all rows, and all rows are tested (up to
+0.13.0 one half was used for each). The fits never use `y`. The weight
+is `p*(x) / p(x | score)`, whatever the permutation scheme. For `x` with
+several columns no score exists: the weight is `p*(x) / p(x | z)` and
+`permutation` must be `"within_cluster"` or `"naive"`.
+
+Two checks look at the residuals of `x` from the propensity model:
+
+- their mean must not depend on `z`, which fails for example when the
+  model misses an interaction;
+
+- their spread must not depend on `z` beyond the score (not checked for
+  `x` with two values).
+
+When either p-value is 0.05 or less, the bins may not group exchangeable
+rows. The test then gives no verdict: `p_value` is `NA`, a warning of
+class `kernR_propensity_refused` says why, and
+[`is_kernR_abstention()`](https://max578.github.io/kernR/reference/is_kernR_abstention.md)
+returns `TRUE`. Each check can refuse a correct model: the second in
+about 5% of data sets, the first also in about 5% when a confounder has
+3 to 9 distinct values and more rarely otherwise.
+
+There is no verdict either when the rows are too few for the
+interactions among the confounders (class
+`kernR_interactions_not_fitted`), or when a two-valued `x` is almost
+certain from `z` for more than 60% of the rows, with a fitted chance
+below 1% or above 99% (class `kernR_no_overlap`). The checks and these
+two rules do not apply to `"within_cluster"` and `"naive"`, whose
+validity rests on the design.
+
+This is not Algorithm 1 of Hu, Sejdinovic and Evans (2024), which
+clusters the rows by conditional mean embeddings. Their Theorem 3 asks
+for groups of rows with the same `p(x | z)`. For a two-valued `x` the
+propensity is that distribution, so the bins approximate such groups
+when the propensity model is right. For other `x` the score holds only
+the mean of `x` given `z`, and the bins approximate such groups only if
+nothing else about `x` depends on `z`. The second check looks for a
+changing spread and can miss a small one.
+
+The fitted density-ratio model is in `result$density_ratio_fit` (see
+[`fit_density_ratio()`](https://max578.github.io/kernR/reference/fit_density_ratio.md)).
 
 ## proxymix fit-quality gate
 
@@ -210,11 +255,136 @@ unreliable; the test then emits a warning and sets
 for all other backends). This mirrors the ESS-floor gate: an
 untrustworthy verdict is flagged, never reported silently.
 
+## Strong confounding
+
+For `x` with two values, more than 60% of fitted chances below 1% or
+above 99% leave too few rows to compare, and the test gives no verdict
+(class `kernR_no_overlap`). The rest of this section is about the
+weights.
+
+When `x` is largely predictable from `z`, a few rows can carry most of
+the weight. For jointly Gaussian `x` and `z`, the weights have infinite
+variance once `R^2(x | z)` reaches 0.25 if the reference density `p*` is
+the marginal of `x`. The `"ranger"` and `"xgboost"` backends and binary
+`x` use the marginal (`p_star_scale = 1`). The `"logistic"` and
+`"proxymix"` backends rescale `p*` by an estimated constant `c`. A
+suitable `c` gives finite variance while `R^2(x | z) < 0.5`. From 0.5 on
+no `c` does: `c` is then set to 1 and `p_star_fallback` is
+`"r2_ge_half"`.
+
+`weight_tail_k` is the Pareto k-hat of the weights, computed as in
+`loo::psis()` (Vehtari et al., 2024; Zhang and Stephens, 2009) from the
+largest `ceiling(min(0.2 S, 3 sqrt(S)))` of the `S` weights. A tail
+shape below 0.5 means finite variance. `weight_tail_k` is `NA` when
+fewer than 6 weights fall in the tail (`S < 26`) or when all the weights
+in the tail are equal. It is `Inf`, as in `loo::psis()`, when a quarter
+or more of the tail is tied at its lowest value below larger weights,
+which happens when a few weights carry nearly all the mass.
+
+`bd_hsic_test()` warns (class `kernR_weights_heavy_tail`, once per
+call), sets `weight_tail_warning = TRUE`, and
+[`is_kernR_abstention()`](https://max578.github.io/kernR/reference/is_kernR_abstention.md)
+returns `TRUE` for the result when any of these holds:
+
+- `weight_tail_k` is above 0.7, beyond which weighted estimates converge
+  too slowly to be useful (Vehtari et al., 2024, section 3);
+
+- `R^2(x | z)` is 0.5 or more, so the reference could not be rescaled
+  (`p_star_fallback = "r2_ge_half"`);
+
+- the upper one-sided 95% bound of `R^2(x | z)` is at least 0.5 when
+  `p_star_scale < 1`, or at least 0.25 when `p_star_scale = 1`. The
+  bound is `tanh(atanh(r) + qnorm(0.95) / sqrt(n - ncol(z) - 2))^2`,
+  with `r` the square root of `r2_x_given_z` and `n` the number of rows:
+  Fisher's z, an approximation when `z` has several columns. If
+  `n <= ncol(z) + 2` the bound is 1. Binary `x` has no bound, so only
+  the first two conditions apply to it.
+
+A p-value may still be returned but should not be trusted. `R^2(x | z)`
+here is `r2_x_given_z` of the result, and the limits 0.25 and 0.5 hold
+for Gaussian `x` and `z`.
+[`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
+tests whether `y` depends on `x` given `z`. It needs `x` to vary among
+rows with similar `z`, which fails when `z` almost determines `x`.
+
+The effective sample size check (`min_ess_fraction`) is separate. With
+infinite-variance weights the effective sample size is itself unstable,
+and passing that check says little about heavy tails.
+
+## Propensity model
+
+`bd_hsic_test()`,
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+and
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+share one model of the treatment given the confounders. It is fitted to
+all rows and never sees the outcome. It holds a smooth curve for each
+confounder and smooth surfaces for pairs of confounders, with penalties
+that shrink what the data do not support
+([`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html)). A confounder
+with fewer than 10 distinct values enters as a linear term, with its
+products. If it has 3 to 9 distinct values, a curved effect of it on the
+treatment is therefore not in the model. If you expect one, add its
+square as a column.
+
+With few rows, below 100 or with many confounders, the model holds
+straight lines, squares and products only. For `d` numeric confounders
+it needs `0.75 (d + 1) (d + 2)` rows: 9 for 2 confounders, 32 for 5, 99
+for 10 and 204 for 15. With fewer rows the tests give no verdict,
+because an interaction that is left out can look like an effect of the
+treatment. Design clusters need one and a half rows more each. A single
+confounder has a straight line only below 100 rows, so a curved relation
+usually ends without a verdict there. Its square as a second column
+helps.
+
+The model does not cover interactions among three or more confounders,
+or relations much finer than a few waves over the range of a confounder.
+A surface for pairs needs room: there is none below 100 rows, and none
+with 10 confounders below about 195 rows. If you expect a relation that
+is not covered, add it as a column of the confounders.
+
+A check asks whether the residuals of the treatment still depend on the
+confounders. When its p-value is 0.05 or less, the test gives no
+verdict. It finds some wrong models, not all, and fewer the fewer rows
+there are. With 10 confounders and 100 rows it finds next to nothing. A
+model that is accepted has not been confirmed. It means only that
+nothing was found. The check can also refuse a correct model, in about
+5% of data sets when a confounder has 3 to 9 distinct values and more
+rarely otherwise.
+
+**A fast wavy interaction gives false positives, almost always without a
+warning.** The check almost never finds it, and more rows can make it
+worse. In simulations with 5 confounders `z` and no effect, the log odds
+of treatment and the outcome both held the same interaction of two
+confounders. False positives at the 5% level (1000 data sets, 500 for
+`1.5 sin(4 z_1) z_2` at 200 rows):
+
+|  |  |  |  |  |
+|----|----|----|----|----|
+| Interaction | Rows | `bd_hsic_test()` | [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md) | [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md) |
+| `1.5 sin(2 z_1) sin(2 z_2)` | 100 | 12% | 13% | 12% |
+| `1.5 sin(2 z_1) sin(2 z_2)` | 200 | 5% | 4% | 4% |
+| `1.5 sin(4 z_1) z_2` | 100 | 37% | 42% | 39% |
+| `1.5 sin(4 z_1) z_2` | 200 | 61% | 67% | not run |
+
+If the treatment may follow such a pattern, add it as a column.
+
+The fit takes seconds with a few hundred rows. With 1000 rows and 10
+confounders, or with several thousand rows, it can take a minute or
+more.
+
 ## References
 
 Hu, R., Sejdinovic, D., & Evans, R. J. (2024). A kernel test for causal
 association via noise contrastive backdoor adjustment. *JMLR*, 25(160),
 1-56.
+
+Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024).
+Pareto smoothed importance sampling. *JMLR*, 25(72), 1-58.
+
+Zhang, J., & Stephens, M. A. (2009). A new and efficient estimation
+method for the generalized Pareto distribution. *Technometrics*, 51,
+316-325.
 
 ## See also
 
@@ -229,7 +399,7 @@ Other causal association tests:
 set.seed(42)
 n <- 300
 z <- matrix(rnorm(n * 2), n, 2)
-x <- z[, 1] + rnorm(n)
+x <- 0.5 * z[, 1] + rnorm(n)
 y <- 0.5 * x + z[, 2] + rnorm(n, sd = 0.5)
 
 result <- bd_hsic_test(x, y, z, n_permutations = 200, seed = 1)
@@ -237,12 +407,14 @@ print(result)
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.0157602 
-#> P-value:   0.0896 
-#> N:         150 
+#> Statistic: 0.00739693 
+#> P-value:   0.0050 
+#> N:         300 
 #> Perms:     200 
-#> Kernel X:  rbf (bw =  1.32)
-#> Kernel Y:  rbf (bw = 1.338)
-#> ESS:       149.1 
+#> Kernel X:  rbf (bw = 1.016)
+#> Kernel Y:  rbf (bw = 1.199)
+#> ESS:       235.6 
+#> Tail k:    0.342 (threshold 0.7) 
+#> Groups:    40 (propensity model accepted) 
 #> 
 ```

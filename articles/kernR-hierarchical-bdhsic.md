@@ -22,20 +22,19 @@ effect removed.
 ## What
 
 [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
-builds its permutation null by shuffling the outcome within clusters of
-observations that are exchangeable. Which observations those are is the
-whole question, and the function offers three answers.
+builds its permutation null by shuffling the outcome among observations
+that are exchangeable. The default without a `cluster_id` shuffles among
+plots with a similar propensity score, the treatment expected from the
+confounders. It is the right choice when the design has no natural
+grouping, and the vignette *Does the treatment cause the outcome, or do
+they share a cause?* uses it throughout.
 
-The default, `permutation = "auto"` with no `cluster_id`, clusters on
-similarity in the estimated conditional density of treatment given the
-confounders, following Hu, Sejdinovic and Evans (2024); it is the right
-choice when the design has no natural grouping, and the vignette *Does
-the treatment cause the outcome, or do they share a cause?* uses it
-throughout. `permutation = "naive"` shuffles across the whole sample,
-which assumes every observation is exchangeable with every other.
-Supplying `cluster_id` activates within-cluster permutation on the
-design’s own groups, so site-level effects are held fixed in the null
-rather than being shuffled into it.
+With a `cluster_id` the outcome never leaves its site: the shuffle runs
+among plots of one site with a similar propensity score, so site-level
+effects are held fixed in the null. Two more schemes are for randomised
+treatment. `permutation = "within_cluster"` shuffles over the whole
+site, for treatment randomised inside sites, and `permutation = "naive"`
+over the whole sample, for treatment unrelated to site and confounders.
 
 Supplying `cluster_id` also turns on a stratified breakdown:
 `per_cluster_statistic` carries the weighted bd-HSIC computed inside
@@ -75,7 +74,7 @@ y_yield <- 0.6 * x_manage + 0.5 * z_conf[, "soil_n"] + site_effect +
 ``` r
 
 fit_naive <- bd_hsic_test(
-  x_manage, y_yield, z_conf, permutation = "naive",
+  x_manage, y_yield, z_conf, cluster_id = site, permutation = "naive",
   n_permutations = 299L, seed = 1L
 )
 fit_site <- bd_hsic_test(
@@ -83,7 +82,7 @@ fit_site <- bd_hsic_test(
   n_permutations = 299L, seed = 1L
 )
 c(fit_naive$permutation_scheme, fit_site$permutation_scheme)
-#> [1] "naive"          "within_cluster"
+#> [1] "naive"                     "propensity_within_cluster"
 ```
 
 ### The same panel with the effect removed
@@ -96,7 +95,7 @@ the site effect and the confounders.
 
 y_null <- 0.5 * z_conf[, "soil_n"] + site_effect + rnorm(n_obs, sd = 0.5)
 fit_naive_null <- bd_hsic_test(
-  x_manage, y_null, z_conf, permutation = "naive",
+  x_manage, y_null, z_conf, cluster_id = site, permutation = "naive",
   n_permutations = 299L, seed = 1L
 )
 fit_site_null <- bd_hsic_test(
@@ -105,12 +104,12 @@ fit_site_null <- bd_hsic_test(
 )
 ```
 
-| Panel       | Permutation scheme | Statistic | Null mean | Null SD | p-value |
-|:------------|:-------------------|----------:|----------:|--------:|--------:|
-| real effect | naive              |   0.02198 |   0.00154 | 0.00081 |  0.0033 |
-| real effect | within_cluster     |   0.02198 |   0.00270 | 0.00136 |  0.0033 |
-| no effect   | naive              |   0.00171 |   0.00151 | 0.00086 |  0.3200 |
-| no effect   | within_cluster     |   0.00171 |   0.00297 | 0.00141 |  0.8000 |
+| Panel       | Permutation scheme        | Statistic | Null mean | Null SD | p-value |
+|:------------|:--------------------------|----------:|----------:|--------:|--------:|
+| real effect | naive                     |   0.00870 |   0.00087 | 0.00045 |  0.0033 |
+| real effect | propensity_within_cluster |   0.00870 |   0.00294 | 0.00100 |  0.0033 |
+| no effect   | naive                     |   0.00043 |   0.00086 | 0.00055 |  0.8133 |
+| no effect   | propensity_within_cluster |   0.00043 |   0.00116 | 0.00062 |  0.9067 |
 
 The two permutation schemes on the same eight-site panel, with and
 without a causal effect, each against 299 permutations. {.table}
@@ -121,7 +120,7 @@ without a causal effect, each against 299 permutations. {.table}
 
 round(fit_site$per_cluster_statistic, 4L)
 #>  site1  site2  site3  site4  site5  site6  site7  site8 
-#> 0.0269 0.0403 0.0277 0.0416 0.0050 0.0097 0.0153 0.0172
+#> 0.0100 0.0444 0.0312 0.0125 0.0018 0.0155 0.0119 0.0028
 ```
 
 ### The figure: how the two nulls differ
@@ -215,16 +214,16 @@ genuine site-specific effect modification or as a data-quality problem.
 
 On the panel with a real effect both schemes reject: the naive scheme
 gives a p-value of 0.0033 and the within-site scheme 0.0033, against the
-same observed statistic of 0.022, because the statistic does not depend
+same observed statistic of 0.0087, because the statistic does not depend
 on the permutation scheme. What differs is the null it is scored
 against, and the figure shows that directly: the naive null has a
-standard deviation of 0.00081 against 0.00136 for the within-site null,
-and a mean of 0.00154 against 0.00270: holding the site effects fixed
+standard deviation of 0.00045 against 0.00100 for the within-site null,
+and a mean of 0.00087 against 0.00294: holding the site effects fixed
 shifts the whole null upward and widens it.
 
 On the panel with the effect removed the two schemes give p-values of
-0.32 (naive) and 0.8 (within site) against an observed statistic of
-0.00171. Both decline to reject, which is the right answer on a panel
+0.813 (naive) and 0.907 (within site) against an observed statistic of
+4.33^{-4}. Both decline to reject, which is the right answer on a panel
 built with no effect. One draw is not a type-I error rate: what this
 pair of runs shows is the mechanism, that the two schemes construct
 different nulls from identical data, and not a measured false-positive
@@ -233,28 +232,25 @@ regenerated many times over, which is a simulation study and not a
 vignette.
 
 The stratified breakdown is the diagnostic worth keeping. Across the 8
-sites with enough test observations to score, the within-site statistic
-runs from 0.005 to 0.0416, a factor of 8 between the quietest site and
-the loudest. The second figure shows the spread. A panel in which one
-site towers over the rest is telling you something the pooled verdict
-does not: either the effect is real only there, or that site’s data need
-looking at.
+sites, the within-site statistic runs from 0.00176 to 0.0444, a factor
+of 25 between the quietest site and the loudest. The second figure shows
+the spread. A panel in which one site towers over the rest is telling
+you something the pooled verdict does not: either the effect is real
+only there, or that site’s data need looking at.
 
 ## Limits
 
 This is a synthetic panel with balanced sites and one level of nesting,
-and every result above is a single run. The within-site scheme needs at
-least two test observations per cluster, and the test split takes only
-part of the sample, so small clusters are reported as `NA` in
-`per_cluster_statistic` and contribute the identity permutation to the
-null; a design of paddocks with three to five plots each has little
-within-cluster permutation power and is usually better pooled to the
-site. The per-cluster statistics are reported on the raw scale and are
-not weighted by cluster size, so an unbalanced panel needs a
-size-weighted summary computed outside the function before the sites are
-compared. The choice of clustering level is an assumption about
-exchangeability, not a fact the data can supply: within-site permutation
-assumes plots inside a site are exchangeable, which a systematic
+and every result above is a single run. A site with fewer than four
+plots is shuffled as a whole, and a site with one plot is not shuffled
+at all and is `NA` in `per_cluster_statistic`. A design of paddocks with
+three to five plots each has little power inside the paddock. The
+per-cluster statistics are reported on the raw scale and are not
+weighted by cluster size, so an unbalanced panel needs a size-weighted
+summary computed outside the function before the sites are compared. The
+choice of clustering level is an assumption about exchangeability, not a
+fact the data can supply: the shuffle assumes that plots of one site
+with a similar propensity score are exchangeable, which a systematic
 within-site layout would break. Finally, everything the vignette *Does
 the treatment cause the outcome, or do they share a cause?* says about
 the density-ratio step applies unchanged here, including the
@@ -263,25 +259,21 @@ effective-sample-size floor.
 ## Choosing the scheme
 
 Where the observations are genuinely independent and the design has no
-grouping, leave `permutation` at `"auto"` and supply no `cluster_id`:
-the propensity-similarity clustering is the intended default. Where the
-design has sites, seasons or paddocks that the covariates do not fully
-explain, supply `cluster_id` at the level you are willing to call
-exchangeable, and take the within-cluster scheme it activates.
-`permutation = "naive"` is for the case where within-cluster
-independence is plausible on other grounds and maximum power matters
-more, which is rare in a field trial.
+grouping, leave `permutation` at `"auto"` and supply no `cluster_id`.
+Where the design has sites, seasons or paddocks that the covariates do
+not fully explain, supply `cluster_id`, and for nested designs its
+innermost level. Add `permutation = "within_cluster"` only when
+treatment was randomised inside those clusters: if it depends on
+covariates there, that scheme rejects true nulls far too often.
+`permutation = "naive"` is for treatment randomised over the whole
+sample.
 
 ## Notes on practice
 
-**Cluster size.** Within-cluster permutation needs at least two test
-observations per cluster, where the test split is one minus
-`split_ratio` of the sample. Clusters below that appear as `NA` in the
-stratified breakdown.
-
-**Many small clusters.** Permutation power falls with cluster size.
-Pooling to a coarser level, site rather than paddock, is usually the
-better trade.
+**Many small clusters.** Power falls as clusters get smaller, because
+each site is divided into bins of at least two plots. Pooling to a
+coarser level regains power only if the finer clusters have no effect of
+their own on the outcome.
 
 **Imbalanced designs.** Combine the per-cluster statistics with the
 cluster sizes yourself if a size-weighted summary is what the report
@@ -292,10 +284,11 @@ needs.
 *Does the treatment cause the outcome, or do they share a cause?*
 introduces the backdoor-adjusted test and its density-ratio step, and is
 the place to start if bd-HSIC is new. *When plots sit inside farms*
-applies the same clustering idea to the doubly robust distributional
-tests, with a within-cluster and between-cluster decomposition this
-vignette does not compute. *Choosing a density-ratio backend* covers the
-adjustment step whose weights also determine the default clustering.
+covers
+[`hierarchical_test()`](https://max578.github.io/kernR/reference/hierarchical_test.md),
+which runs the test of this vignette when treatment varies within
+clusters and a test across clusters when whole clusters were treated.
+*Choosing a density-ratio backend* covers the adjustment step.
 
 ## References
 
@@ -333,21 +326,23 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.13.0
+#> [1] kernR_0.14.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
-#>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
-#> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
-#> [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  
-#> [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       
-#> [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     
-#> [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        
-#> [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 
-#> [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       
-#> [31] systemfonts_1.3.6   digest_0.6.39       viridisLite_0.4.3  
-#> [34] R6_2.6.1            bslib_0.12.0        withr_3.0.3        
-#> [37] tools_4.6.2         gtable_0.3.6        pkgdown_2.2.1      
-#> [40] ggplot2_4.0.5       cachem_1.1.0        desc_1.4.3
+#>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
+#>  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    
+#>  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       
+#> [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      
+#> [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           
+#> [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         
+#> [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 
+#> [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          
+#> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
+#> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
+#> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
+#> [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         
+#> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
+#> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
+#> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     
+#> [46] tools_4.6.2         htmltools_0.5.9
 ```

@@ -85,5 +85,5 @@ z <- matrix(rnorm(n * 2), n, 2)
 x <- z[, 1] + rnorm(n)
 dr <- estimate_density_ratio(x, z)
 dr$ess
-#> [1] 198.4936
+#> [1] 41.47512
 ```

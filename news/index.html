@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,9 +35,157 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/max578/kernR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.14.0" id="kernr-0140">kernR 0.14.0<a class="anchor" aria-label="anchor" href="#kernr-0140"></a></h2>
+<p>This release corrects errors that made several tests of kernR 0.13.0 and earlier report effects that were not there, or miss effects that were. <strong>Please repeat analyses that used:</strong></p>
+<ul><li>
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>, <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code>, <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code>, <code><a href="../reference/dr_date_scenario.html">dr_date_scenario()</a></code>, <code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code> and <code><a href="../reference/kernel_causal_test.html">kernel_causal_test()</a></code>
+</li>
+<li><code><a href="../reference/mechanism_consistency_test.html">mechanism_consistency_test()</a></code></li>
+<li>
+<code><a href="../reference/predict_density_ratio.html">predict_density_ratio()</a></code> and <code><a href="../reference/estimate_density_ratio.html">estimate_density_ratio()</a></code> weights</li>
+<li>
+<code><a href="../reference/hsic_sensitivity.html">hsic_sensitivity()</a></code> with <code>total_order_test = "cond_perm"</code>
+</li>
+<li>
+<code><a href="../reference/concordance_test_nystrom.html">concordance_test_nystrom()</a></code>, or <code><a href="../reference/concordance_test.html">concordance_test()</a></code> above <code>n_exact_max</code> rows, with groups of different sizes</li>
+<li><code><a href="../reference/assess_overlap.html">assess_overlap()</a></code></li>
+<li>any permutation or coverage test on counts or other discrete data</li>
+<li>
+<code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> with <code>type = "draws"</code> and a <code>seed</code>
+</li>
+<li>any test with an RBF or Matern kernel on values above about 1e6</li>
+<li>any test that adjusts for confounders, given a data frame with a factor, text, logical or date column</li>
+</ul><p>Rates below are rejections of true nulls at the 5% level in simulation. Data sets in which the new test gives no verdict (3% to 8%) count as not rejected.</p>
+<div class="section level3">
+<h3 id="what-was-wrong-0-14-0">What was wrong<a class="anchor" aria-label="anchor" href="#what-was-wrong-0-14-0"></a></h3>
+<ul><li>
+<strong>Density-ratio weights, used by <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>.</strong> The <code>ranger</code>, <code>xgboost</code> and <code>proxymix</code> backends returned the reciprocal of the back-door weight, so they adjusted in the wrong direction. The weights of the default <code>logistic</code> backend were nearly constant, so it hardly adjusted. The <code>rulsif</code> backend ignored the confounders. With one linear confounder and 300 rows the default test rejected 16.6%, and now 4.8%.</li>
+<li>
+<strong>Permutations of <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>.</strong> <code>y</code> was permuted within groups that did not hold rows with a similar distribution of <code>x</code> given <code>z</code>. It is now permuted among rows with a similar fitted propensity score.</li>
+<li>
+<strong><code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code>.</strong> The between-cluster part could not change the p-value. With <code>method = "bd-hsic"</code> and a covariate that drives treatment within 20 clusters of 50 rows, it rejected in 60 of 60 data sets. The new test rejects 5.2% (1,000 data sets), and 7.0% with clusters of 10 to 150 rows and a weaker covariate. For treatment assigned to whole clusters the p-value depended on the seed: 0.37, 0.04 and 0.85 in one data set.</li>
+<li>
+<strong><code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code>.</strong> Their default model of the treatment had no curves or interactions. With a curved relation and 200 rows they rejected 8.3% and 13.0%, and now 4.8% and 6.8%.</li>
+<li>
+<strong><code><a href="../reference/mechanism_consistency_test.html">mechanism_consistency_test()</a></code>.</strong> With confounders that explain 60% of the treatment, the default null rejected in 200 of 200 data sets. The new null rejects about 5% when the mechanism holds the effect of the confounders.</li>
+<li>
+<strong>Confounders that are not numeric.</strong> A factor, text, logical or date column in a data frame was dropped with a warning and the test still gave a p-value. Such columns now stop with an error that names them and shows how to code them.</li>
+<li>
+<strong><code>hsic_sensitivity(total_order_test = "cond_perm")</code></strong> did not use the input it tested. It now permutes that input, which is right for independent inputs.</li>
+<li>
+<strong><code><a href="../reference/concordance_test_nystrom.html">concordance_test_nystrom()</a></code></strong> used the wrong group sizes in its null. With groups of 10 and 200 rows two standard deviations apart, p was 0.97 where the exact test gives 0.002.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="known-limit-0-14-0">Known limit<a class="anchor" aria-label="anchor" href="#known-limit-0-14-0"></a></h3>
+<ul><li>When treatment and outcome both follow the same fast wavy interaction of two confounders, the tests still give false positives, almost never with a warning, and more rows can make it worse. In one simulated case with 5 confounders, <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> rejected 37% of true nulls with 100 rows and 61% with 200. That is more than 0.13.0 (17% and 31%). <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> rejected 42% and 67%, less than 0.13.0 (61% and 93%). See the section “Propensity model” of <code><a href="../reference/dr_date_test.html">?dr_date_test</a></code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="breaking-changes-0-14-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-14-0"></a></h3>
+<ul><li>
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>, <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> share a new model of the treatment given the confounders, with smooth curves and surfaces for pairs of confounders. Its limits are in the section “Propensity model” of <code><a href="../reference/dr_date_test.html">?dr_date_test</a></code>. The package now imports mgcv and splines.</li>
+<li>These tests can withhold the verdict: <code>p_value</code> is <code>NA</code>, <code>no_verdict</code> gives the reason and a warning explains it. The reasons are too few rows for the number of confounders (10 confounders need 99 rows), confounders that almost decide the treatment, and a treatment model that fails its check.</li>
+<li>
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>:
+<ul><li>All rows are used for the fit and for the test. <code>split_ratio</code> is ignored with a warning.</li>
+<li>
+<code>n_clusters</code> is the largest number of propensity bins, 40 by default. <code>"auto"</code> is no longer accepted.</li>
+<li>
+<code>density_ratio = "rulsif"</code> stops with an error.</li>
+<li>With <code>cluster_id</code>, the bins are formed inside each cluster. Use <code>permutation = "within_cluster"</code> for treatment randomised within clusters.</li>
+<li>
+<code>n</code>, <code>weights</code> and <code>ess</code> of the result refer to all rows.</li>
+<li>It is slower. With 1000 rows and 10 confounders the treatment model can take a minute or more.</li>
+<li>
+<code>x</code> with several columns needs <code>permutation = "within_cluster"</code> or <code>"naive"</code>.</li>
+</ul></li>
+<li>
+<code><a href="../reference/dr_date_test.html">dr_date_test()</a></code>, <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> and <code><a href="../reference/dr_date_scenario.html">dr_date_scenario()</a></code>:
+<ul><li>
+<code>propensity_model = "ranger"</code> and <code>"xgboost"</code> stop with an error. Drop the argument.</li>
+<li>
+<code>n_bins</code> is the largest number of permutation groups, 40 by default. <code>cross_fit</code> and <code>n_folds</code> apply to the outcome model only.</li>
+<li>They also withhold the verdict when the effective sample size is below <code>min_ess_fraction</code> of the rows (of the treated rows in <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code>). Before, they only warned.</li>
+</ul></li>
+<li>
+<code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code> runs one test that depends on how treatment was assigned:
+<ul><li>Treatment that varies within clusters: <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> with <code>cluster_id</code>. <code>method</code> now defaults to <code>"bd-hsic"</code>. <code>"dr-date"</code> and <code>"dr-dett"</code> stop with an error here.</li>
+<li>Treatment assigned to whole clusters: a permutation test across clusters. It needs at least 5 clusters, assumes no cluster-level confounding and does not use the covariates. With 5 to 7 clusters it is exact and <code>n_permutations</code> has no effect.</li>
+<li>
+<code>weight_method</code> stops with an error. The elements <code>within_stats</code>, <code>between_stat</code> and <code>weight_method</code> of <code>result$hierarchical</code> are gone. When treatment varies within clusters, <code>per_cluster_statistic</code> holds the statistics by cluster.</li>
+</ul></li>
+<li>
+<code><a href="../reference/mechanism_consistency_test.html">mechanism_consistency_test()</a></code>: the default is <code>h0_mode = "model_without_treatment"</code>, which simulates the outcome with every row at the untreated level. <code>"permute_within_model"</code> stops with an error.
+<ul><li>With <code>confounders</code>, the test checks that the mechanism holds their effect on the outcome (<code>confounder_check</code>).</li>
+<li>Set <code>baseline</code> to the untreated level when the treatment is a dose. If <code>confounders</code> are given, <code>baseline</code> is not, and it matters, <code>baseline_check</code> fails.</li>
+<li>When a check fails, the test warns and <code><a href="../reference/is_kernR_abstention.html">is_kernR_abstention()</a></code> is <code>TRUE</code>. <code>decision</code> and <code>p_h0</code> are still filled, but do not rely on them.</li>
+</ul></li>
+<li>
+<code><a href="../reference/predict_density_ratio.html">predict_density_ratio()</a></code> with <code>type = "ratio"</code> returns the reciprocal of its old value, and <code>"log_ratio"</code> has the opposite sign. A <code>logistic</code> fit saved from 0.13.0 or earlier stops with an error and must be refitted.</li>
+<li>
+<code><a href="../reference/hsic_sensitivity.html">hsic_sensitivity()</a></code> has a new argument <code>design</code>, placed before <code>n_clusters_cp</code>, which is now ignored with a warning. The total-effect test warns when inputs are correlated. Use <code><a href="../reference/conditional_hsic_test.html">conditional_hsic_test()</a></code> for those.</li>
+<li>The weights of <code><a href="../reference/fit_density_ratio.html">fit_density_ratio()</a></code> use the scaled reference density of Hu, Sejdinovic and Evans (2024, section 3.2.2) with the <code>logistic</code> and <code>proxymix</code> backends, which keeps their variance smaller.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-14-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-14-0"></a></h3>
+<ul><li>
+<code><a href="../reference/conditional_hsic_test.html">conditional_hsic_test()</a></code> tests whether <code>y</code> is independent of <code>x</code> given <code>z</code>. It can find effects that change sign with <code>z</code>, and works where <code>z</code> predicts <code>x</code> too well for <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>. It gives no verdict when its model of <code>x</code> fails a check. Its help page gives the rate of false positives that remain.</li>
+<li>
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> returns <code>p_value_two_sided</code>, <code>n_groups</code>, the p-values of the checks of its treatment model and <code>weight_tail_k</code>, the tail shape of the weights. It warns when the weights are too heavy-tailed to be trusted.</li>
+<li>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> of a test result has a new column <code>no_verdict</code>, filled for <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>, <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-14-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-14-0"></a></h3>
+<ul><li>
+<code><a href="../reference/mechanism_consistency_test.html">mechanism_consistency_test()</a></code> took the levels of a two-valued treatment as 0 and 1 whatever the data held, so a treatment coded 1 and 2 could stop with an error or be compared with a level not in the data. The levels now come from the data, and the default <code>baseline</code> is the lower one.</li>
+<li>The permutation and bootstrap tests gave p-values that were too small on discrete data, because draws equal to the observed statistic differ from it in the last digits and only about half of them were counted. They now count as ties, also when the statistic is 0. In simulation <code><a href="../reference/mmd_test.html">mmd_test()</a></code> on two-valued samples of 30 rejected 6.5% of true nulls at the 5% level before, and 2.9% now. Results on continuous data do not change.</li>
+<li>
+<code><a href="../reference/coverage_test.html">coverage_test()</a></code> rejected almost every calibrated forecast of counts and other discrete outputs, because observations tie with the draws. Ties are now broken at random, and the new argument <code>seed</code> makes the result reproducible. Results without such ties do not change.</li>
+<li>
+<code><a href="../reference/joint_coverage_test.html">joint_coverage_test()</a></code> rejected too many calibrated forecasts of counts and other discrete outputs with the band-depth pre-rank, and too few with the average rank, because each observation was ranked separately among tied draws. Draws and observations are now ranked together once. Results without ties between observations and draws do not change.</li>
+<li>
+<code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> with <code>type = "draws"</code> could reject far too many calibrated forecasts when <code>seed</code> was the seed the data were made with, because the randomised transform reused the random numbers of the data. It now uses a random number stream of its own. Every result with <code>type = "draws"</code> and a <code>seed</code> changes. The two coverage tests break ties with such a stream too.</li>
+<li>
+<code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> results with a low effective sample size are now recognised by <code><a href="../reference/is_kernR_abstention.html">is_kernR_abstention()</a></code>, as its help page said.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> of a <code><a href="../reference/mechanism_consistency_test.html">mechanism_consistency_test()</a></code> result name the null (<code>h0_mode</code>).</li>
+<li>RBF and Matern kernels and the median bandwidth lost precision for values from about 1e6 (time stamps in seconds are above 1e9). Adding a constant to a variable no longer changes them beyond rounding.</li>
+<li>The median bandwidth could collapse to almost zero when equal values differed only by rounding, for example after centring. Such values now count as equal.</li>
+<li>
+<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>, <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code>, <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> and <code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code> rejected every data.table as not numeric. A data.table now gives the same result as a data.frame.</li>
+<li>The same tests now stop when a table has an <code>integer64</code> column, which was read as meaningless numbers. Convert such columns with <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric()</a></code>.</li>
+<li>
+<code><a href="../reference/assess_overlap.html">assess_overlap()</a></code> reported more overlap the more treatment depended on the confounders, and two stray scores could hide groups that do not overlap. <code>overlap_fraction</code> is now 1 minus the largest gap between the two groups’ distribution functions, so its values differ from 0.13.0 and <code>overlap_warning</code> can change. Missing scores and an empty group now stop with an error.</li>
+<li>
+<code><a href="../reference/conditional_calibration_test.html">conditional_calibration_test()</a></code> with fewer than 100 rows returns <code>reject = NA</code> with its verdict <code>"undetermined"</code>. It could return <code>TRUE</code>.</li>
+<li>
+<code>fit_density_ratio(method = "xgboost")</code> could give every row the same weight for a two-valued <code>x</code>. The noise sample is now redrawn, and a fit that still separates nothing stops with an error.</li>
+<li>The <code>proxymix</code> backend allows 1000 EM steps in place of 100, so fewer fits are flagged as not converged.</li>
+<li>HSIC statistics overflowed above 46,340 rows.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-14-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-14-0"></a></h3>
+<ul><li>The help pages of <code><a href="../reference/hsic_test.html">hsic_test()</a></code>, <code><a href="../reference/hsic_test_nystrom.html">hsic_test_nystrom()</a></code>, <code><a href="../reference/mmd_test.html">mmd_test()</a></code>, <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code>, <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> and <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> say that <code>alpha</code> has no effect.</li>
+<li>
+<code><a href="../reference/joint_coverage_test.html">?joint_coverage_test</a></code> no longer says that the average-rank pre-rank misses errors of correlation. It can detect them more often than band depth.</li>
+<li>
+<code><a href="../reference/ksd_test.html">?ksd_test</a></code> warns that parameters fitted to the tested rows make the test almost never reject, and parameters fitted to a few other rows make it reject too often.</li>
+<li>The reference for conditional mean embeddings is now Song, Fukumizu and Gretton (2013).</li>
+<li>
+<code><a href="../reference/fit_density_ratio.html">?fit_density_ratio</a></code> explains when a two-valued <code>x</code> needs squared confounders.</li>
+<li>
+<code><a href="../reference/dist_regression.html">?dist_regression</a></code> says that the fit has no intercept.</li>
+<li>
+<code><a href="../reference/dr_dett_test.html">?dr_dett_test</a></code>, its vignette and the warning of <code><a href="../reference/assess_overlap.html">assess_overlap()</a></code> stated the overlap condition the wrong way round. The test needs P(T = 1 | X) to stay away from 1, not from 0.</li>
+<li>
+<code><a href="../reference/hsic_sensitivity.html">?hsic_sensitivity</a></code> says that its first-order index is the square of the index of Da Veiga.</li>
+<li>The quick start in the README printed p-values that its code does not give.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.13.0" id="kernr-0130">kernR 0.13.0<a class="anchor" aria-label="anchor" href="#kernr-0130"></a></h2>
 <ul><li>

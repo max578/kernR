@@ -21,6 +21,7 @@ coverage_test(
   levels = c(0.5, 0.8, 0.9),
   n_bins = 10L,
   alpha = 0.05,
+  seed = NULL,
   ...
 )
 
@@ -42,7 +43,8 @@ coverage_test(x, observed, outputs = NULL, ...)
 
 - ...:
 
-  Additional arguments passed between methods (currently unused).
+  For the `pesto_ensemble` and `pesto_ensemble_manifest` methods,
+  arguments passed on to the default method.
 
 - observed:
 
@@ -63,6 +65,17 @@ coverage_test(x, observed, outputs = NULL, ...)
 
   Numeric in `(0, 1)`. Significance level for the calibration verdict.
   Default `0.05`.
+
+- seed:
+
+  Integer or `NULL`. Random seed for breaking ties between observations
+  and draws. Ties use a random number stream derived from `seed`,
+  separate from the one that `set.seed(seed)` starts, so `seed` may be
+  the seed the data were made with. If you leave `seed` as `NULL`, do
+  not repeat the [`set.seed()`](https://rdrr.io/r/base/Random.html) call
+  that made the data just before the test: the ties would then be broken
+  with the random numbers that made the data, and a calibrated ensemble
+  can be rejected almost every time.
 
 - outputs:
 
@@ -147,6 +160,13 @@ law, with the dependence between outputs estimated from the ensemble. In
 simulation a perfect forecast was rejected in 3.2% to 6.4% of 1000 data
 sets at the 5% level, with 200 or 2000 draws, 30 to 500 observations and
 1 to 5 outputs. The observations must be independent of each other.
+
+**Tied values.** Counts and other discrete outputs give observations
+that equal some of the draws. In each output where that happens, ties
+are broken at random by one rule for draws and observations alike, which
+leaves the order of different values unchanged. All results then depend
+on the random numbers used, so set `seed` to reproduce them. Outputs
+without such ties use no random numbers.
 
 ## References
 

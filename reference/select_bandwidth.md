@@ -27,8 +27,9 @@ A positive numeric scalar.
 ## Details
 
 - `"median"`: The median heuristic sets bandwidth to the square root of
-  the median of pairwise squared distances. Robust default for most
-  kernel tests (Gretton et al., 2012).
+  the median of the positive pairwise squared distances. Distances that
+  are zero up to rounding, including the rounding left by centring, are
+  left out. Robust default for most kernel tests (Gretton et al., 2012).
 
 - `"scott"`: Scott's rule: `n^(-1/(d+4)) * sd_pooled`. Good for density
   estimation but may undersmooth for testing.

@@ -1,6 +1,6 @@
-# Compute the median pairwise distance (bandwidth heuristic)
+# Bandwidth from the median of the positive squared distances
 
-Compute the median pairwise distance (bandwidth heuristic)
+Bandwidth from the median of the positive squared distances
 
 ## Usage
 

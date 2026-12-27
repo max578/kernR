@@ -11,7 +11,7 @@ magnitude, and it is magnitude that a loss-optimal decision prices."><meta prope
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ magnitude, and it is magnitude that a loss-optimal decision prices."><meta prope
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Calibration suite for a continuous prediction</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/calibration.R" class="external-link"><code>R/calibration.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/calibration.R" class="external-link"><code>R/calibration.R</code></a></small>
       <div class="d-none name"><code>calibration_suite.Rd</code></div>
     </div>
 
@@ -115,7 +115,9 @@ predictions are too spread out – the classic over-fitting signature, and
 the quantity that collapses first when a model moves to a new site.</p></dd>
 
 <dt>intercept</dt>
-<dd><p>Intercept of <code>observed ~ offset(predicted)</code>. Ideal 0.</p></dd>
+<dd><p>Intercept of <code>observed ~ offset(predicted)</code>. Ideal 0.
+With the slope fixed at 1 this is <code>mean(observed - predicted)</code>, so for
+a continuous outcome it equals <code>citl</code>.</p></dd>
 
 <dt>citl</dt>
 <dd><p>Calibration-in-the-large, <code>mean(observed) - mean(predicted)</code>.
@@ -140,6 +142,20 @@ to certify calibration. An <code>"undetermined"</code> result is stamped
 <code>kernR_abstention</code>, so a caller gating on calibration cannot mistake an
 under-powered pass for a real one. <code>detectable</code> reports the smallest
 deviation from a slope of 1 that this sample could resolve.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="error-rate-of-the-verdict">Error rate of the verdict<a class="anchor" aria-label="anchor" href="#error-rate-of-the-verdict"></a></h2>
+
+
+<p>The interval of the slope is a percentile bootstrap interval, so 5% is
+approximate. In simulations of calibrated predictions (true slope 1, 500
+resamples, default <code>conf_level</code>), <code>"miscalibrated"</code> was returned in 6.8% of
+3,000 data sets with normal errors and 50 or 300 rows (95% interval 6.0% to
+7.8%). Few rows and heavy tails, with 1,000 data sets a setting, gave:</p><ul><li><p>20 rows: 7.2% with normal errors.</p></li>
+<li><p>heavy-tailed errors (t with 3 degrees of freedom): 9.5% with 20
+rows, 7.1% with 50, 7.5% with 100 and 6.7% with 300.</p></li>
+</ul><p>With few rows or heavy tails, read a <code>"miscalibrated"</code> verdict whose
+interval only just excludes 1 with that in mind.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

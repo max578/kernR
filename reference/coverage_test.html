@@ -19,7 +19,7 @@ as calibrated, under-dispersed (over-confident), over-dispersed, or biased."><me
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,7 +47,7 @@ as calibrated, under-dispersed (over-confident), over-dispersed, or biased."><me
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Coverage / Calibration Diagnostic for a Predictive Ensemble</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/coverage.R" class="external-link"><code>R/coverage.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/coverage.R" class="external-link"><code>R/coverage.R</code></a></small>
       <div class="d-none name"><code>coverage_test.Rd</code></div>
     </div>
 
@@ -72,6 +72,7 @@ as calibrated, under-dispersed (over-confident), over-dispersed, or biased.</p>
 <span>  levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span><span class="op">)</span>,</span>
 <span>  n_bins <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -92,7 +93,8 @@ as calibrated, under-dispersed (over-confident), over-dispersed, or biased.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed between methods (currently unused).</p></dd>
+<dd><p>For the <code>pesto_ensemble</code> and <code>pesto_ensemble_manifest</code> methods,
+arguments passed on to the default method.</p></dd>
 
 
 <dt id="arg-observed">observed<a class="anchor" aria-label="anchor" href="#arg-observed"></a></dt>
@@ -113,6 +115,16 @@ uniformity test. Default <code>10</code>.</p></dd>
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
 <dd><p>Numeric in <code>(0, 1)</code>. Significance level for the calibration
 verdict. Default <code>0.05</code>.</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Integer or <code>NULL</code>. Random seed for breaking ties between
+observations and draws. Ties use a random number stream derived from
+<code>seed</code>, separate from the one that <code>set.seed(seed)</code> starts, so <code>seed</code> may
+be the seed the data were made with. If you leave <code>seed</code> as <code>NULL</code>, do not
+repeat the <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> call that made the data just before the test: the
+ties would then be broken with the random numbers that made the data, and
+a calibrated ensemble can be rejected almost every time.</p></dd>
 
 
 <dt id="arg-outputs">outputs<a class="anchor" aria-label="anchor" href="#arg-outputs"></a></dt>
@@ -184,6 +196,12 @@ dependence between outputs estimated from the ensemble. In simulation a
 perfect forecast was rejected in 3.2% to 6.4% of 1000 data sets at the 5%
 level, with 200 or 2000 draws, 30 to 500 observations and 1 to 5 outputs.
 The observations must be independent of each other.</p>
+<p><strong>Tied values.</strong> Counts and other discrete outputs give observations that
+equal some of the draws. In each output where that happens, ties are broken
+at random by one rule for draws and observations alike, which leaves the
+order of different values unchanged. All results then depend on the random
+numbers used, so set <code>seed</code> to reproduce them. Outputs without such ties use
+no random numbers.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

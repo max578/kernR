@@ -70,6 +70,19 @@ A list of class `"propensity_fit"` with components:
 
   Number of scores that were trimmed.
 
+## Details
+
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md),
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+and
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+do not use this function. They fit a model of their own, whose chances
+of treatment are in the `weights` of a
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+or
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+result.
+
 ## See also
 
 Other density ratio and propensity:

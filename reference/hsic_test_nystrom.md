@@ -55,7 +55,8 @@ hsic_test_nystrom(
 
 - alpha:
 
-  Numeric in `(0, 1)`. Default `0.05`.
+  Not used. The result has a p-value and no verdict, so compare
+  `p_value` with your own level.
 
 - seed:
 

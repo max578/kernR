@@ -74,7 +74,9 @@ Four statistics, each with a bootstrap percentile interval:
 
 - intercept:
 
-  Intercept of `observed ~ offset(predicted)`. Ideal 0.
+  Intercept of `observed ~ offset(predicted)`. Ideal 0. With the slope
+  fixed at 1 this is `mean(observed - predicted)`, so for a continuous
+  outcome it equals `citl`.
 
 - citl:
 
@@ -97,6 +99,23 @@ about, so it declines to certify calibration. An `"undetermined"` result
 is stamped `kernR_abstention`, so a caller gating on calibration cannot
 mistake an under-powered pass for a real one. `detectable` reports the
 smallest deviation from a slope of 1 that this sample could resolve.
+
+## Error rate of the verdict
+
+The interval of the slope is a percentile bootstrap interval, so 5% is
+approximate. In simulations of calibrated predictions (true slope 1, 500
+resamples, default `conf_level`), `"miscalibrated"` was returned in 6.8%
+of 3,000 data sets with normal errors and 50 or 300 rows (95% interval
+6.0% to 7.8%). Few rows and heavy tails, with 1,000 data sets a setting,
+gave:
+
+- 20 rows: 7.2% with normal errors.
+
+- heavy-tailed errors (t with 3 degrees of freedom): 9.5% with 20 rows,
+  7.1% with 50, 7.5% with 100 and 6.7% with 300.
+
+With few rows or heavy tails, read a `"miscalibrated"` verdict whose
+interval only just excludes 1 with that in mind.
 
 ## References
 

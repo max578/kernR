@@ -36,7 +36,8 @@ mmd_test(
 
 - alpha:
 
-  Numeric. Significance level. Default is 0.05.
+  Not used. The result has a p-value and no verdict, so compare
+  `p_value` with your own level.
 
 - seed:
 
@@ -80,6 +81,14 @@ An object of class `"kernel_test_result"` with components:
 - call:
 
   The matched call.
+
+## Discrete data
+
+With discrete data many permutations leave the statistic unchanged. They
+count as equal to the observed value, up to rounding error, so the
+p-value is valid but conservative. For two binary samples of 15 to 60
+rows each from one distribution, the test at the 5% level rejected in
+2.4% to 2.9% of simulated data sets.
 
 ## References
 

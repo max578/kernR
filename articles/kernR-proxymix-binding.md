@@ -73,15 +73,16 @@ c(ranger = has_ranger, xgboost = has_xgboost, proxymix = has_proxymix)
 
 A synthetic design of 200 observations: a two-column Gaussian
 confounder, a treatment that is a linear-Gaussian function of its first
-column, and an outcome carrying a genuine causal effect of 0.7 per unit
-of treatment plus a confounded path through the second column.
+column ($`R^2`$ about 0.3), and an outcome carrying a genuine causal
+effect of 0.7 per unit of treatment plus a confounded path through the
+second column.
 
 ``` r
 
 set.seed(2026L)
 n_obs <- 200L
 z_conf <- matrix(rnorm(n_obs * 2L), n_obs, 2L)
-x_treat <- z_conf[, 1L] + rnorm(n_obs, sd = 0.5)
+x_treat <- 0.65 * z_conf[, 1L] + rnorm(n_obs)
 y_out <- 0.7 * x_treat + z_conf[, 2L] + rnorm(n_obs, sd = 0.4)
 ```
 
@@ -113,10 +114,10 @@ names(dr_fits)
 
 | Backend  |   ESS | ESS / n | Smallest weight | Largest weight |
 |:---------|------:|--------:|----------------:|---------------:|
-| logistic | 199.4 |   0.997 |           0.886 |          1.202 |
-| ranger   | 156.0 |   0.780 |           0.238 |          3.213 |
-| xgboost  |  81.3 |   0.407 |           0.092 |          7.079 |
-| proxymix |  14.3 |   0.071 |           0.017 |         46.966 |
+| logistic | 130.2 |   0.651 |           0.000 |          5.437 |
+| ranger   | 170.0 |   0.850 |           0.302 |          2.796 |
+| xgboost  | 146.3 |   0.732 |           0.096 |          3.799 |
+| proxymix | 129.2 |   0.646 |           0.000 |          4.074 |
 
 Density-ratio weights on the same 200-observation confounded design, one
 row per available backend. {.table}
@@ -160,9 +161,11 @@ wider the distribution, the fewer observations are really contributing.
 
 ### The causal test under each backend
 
-Any backend whose weights collapse makes
+When a backend’s weights cannot carry the test,
 [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
-raise its effective-sample-size warning. The runner below captures those
+warns and marks the result as an abstention: when their effective sample
+size collapses, or when their upper tail is too heavy for the weighted
+statistic to have a finite variance. The runner below captures those
 messages instead of letting them print as conditions, so that they can
 be quoted where the prose reads them and the vignette still renders
 without warnings.
@@ -177,67 +180,75 @@ run_bd <- function(method) {
       n_permutations = 199L, seed = 1L
     ),
     warning = function(w) {
-      gate_messages[[method]] <<- conditionMessage(w)
+      if (startsWith(conditionMessage(w), "bd_hsic_test()")) {
+        gate_messages[[method]] <<- paste(c(gate_messages[method][!is.na(
+          gate_messages[method])], conditionMessage(w)), collapse = " ")
+      }
       invokeRestart("muffleWarning")
     }
   )
 }
 bd_fits <- lapply(stats::setNames(nm = names(dr_fits)), run_bd)
 names(gate_messages)
-#> [1] "proxymix"
+#> [1] "ranger"  "xgboost"
 ```
 
-| Backend  | Statistic | p-value | ESS on the test split | Declined |
-|:---------|----------:|--------:|----------------------:|:---------|
-| logistic |    0.0211 |   0.155 |                  99.9 | FALSE    |
-| ranger   |    0.0227 |   0.005 |                  77.7 | FALSE    |
-| xgboost  |    0.0165 |   0.005 |                  40.7 | FALSE    |
-| proxymix |    0.0062 |   0.320 |                   3.4 | TRUE     |
+| Backend  | Statistic | p-value |   ESS | Tail k | Declined |
+|:---------|----------:|--------:|------:|-------:|:---------|
+| logistic |    0.0114 |   0.005 | 111.1 |   0.51 | FALSE    |
+| ranger   |    0.0224 |   0.005 | 149.3 |  -0.20 | TRUE     |
+| xgboost  |    0.0196 |   0.005 | 125.7 |   0.23 | TRUE     |
+| proxymix |    0.0130 |   0.005 | 107.2 |   0.50 | FALSE    |
 
-bd-HSIC on the same design under each available backend, 199 cluster
+bd-HSIC on the same design under each available backend, 199
 permutations. {.table}
 
 ## Read
 
-The backend choice changes the answer on this design, which is the most
-useful thing this comparison has to report. The weights come out very
-differently: the effective sample size runs from 14.3 to 199.4 out of
-200 observations, 7 to 100 per cent, and the largest single weight from
-1.2 to 46.97. The figure shows the same fact as a picture: logistic
-produces a tight cloud around the unit weight, and proxymix a cloud
-spanning orders of magnitude.
+The backend choice decides whether the test answers on this design,
+which is the most useful thing this comparison has to report. The
+weights come out very differently: the effective sample size runs from
+129.2 to 170 out of 200 observations, 65 to 85 per cent, and the largest
+single weight from 2.8 to 5.44. The figure shows the same fact as a
+picture: ranger produces a tight cloud around the unit weight, and
+proxymix a cloud spanning orders of magnitude.
 
-Those weights carry through to the verdict. The 4 backends return
-p-values of logistic 0.155, ranger 0.005, xgboost 0.005, proxymix 0.32,
-so on a design with a causal effect of 0.7 per unit built into it, 2 of
-4 detect it. The mechanism is not only that the statistic changes – the
-four statistics all sit between 0.0062 and 0.0227, within a factor of
-3.7 of each other – but that the *null* changes with it. Without an
-explicit `cluster_id`,
-[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
-builds its permutation clusters from the density-ratio weights
-themselves, so a backend that produces different weights is scored
-against a different null distribution. Two backends can therefore agree
-on what they measured and disagree on what it means.
+The $`R^2`$ of the treatment on the confounders is 0.28. The `ranger`
+and `xgboost` backends weight against the marginal law of the treatment,
+and those weights have infinite variance once $`R^2`$ reaches 0.25. The
+`logistic` and `proxymix` backends weight against a narrower reference
+law that keeps the variance finite up to 0.5. Of the 4 backends, 2
+returned a verdict (logistic, proxymix) and 2 declined (ranger,
+xgboost). Their messages give the reason in each case:
 
-The `proxymix` row is the one to read closely. Its effective sample size
-on the test split falls to 3.4, the gate fires, and the result is
-stamped as an abstention: TRUE in the `Declined` column. A two-component
-mixture is the wrong model for a joint density with one mode, the fitted
-ratio is extreme where the two mixtures disagree in the tails, and the
-package refuses to stand behind the p-value that follows rather than
-reporting 0.32 as a verdict. The gate says so in its own words:
+> **ranger**: bd_hsic_test(): x depends strongly on z: R^2(x \| z) is
+> 0.28, with upper 95% bound 0.37. From 0.25 on, weights with the
+> marginal reference (p_star_scale = 1) have infinite variance (Gaussian
+> x and z). A p-value from these weights should not be trusted. See
+> ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on x
+> given z, use conditional_hsic_test().
 
-> bd_hsic_test(): ESS (3.4) is below 10% of n_test (100). The weighted
-> test statistic is dominated by a small number of high-weight
-> observations; the resulting p-value is not a reliable verdict.
-> Increase n, switch density_ratio backend, or tighten the design.
+> **xgboost**: bd_hsic_test(): x depends strongly on z: R^2(x \| z) is
+> 0.28, with upper 95% bound 0.37. From 0.25 on, weights with the
+> marginal reference (p_star_scale = 1) have infinite variance (Gaussian
+> x and z). A p-value from these weights should not be trusted. See
+> ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on x
+> given z, use conditional_hsic_test().
 
-That is the behaviour to want from a backend that has been handed a
-density it cannot represent. *Does the treatment cause the outcome, or
-do they share a cause?* shows the same gate firing for the opposite
-reason, on a design with too many covariates rather than the wrong
-mixture.
+A declined result still carries a p-value, shown in the table, but it is
+not a verdict. The p-values are logistic 0.005, ranger 0.005, xgboost
+0.005, proxymix 0.005, on a design with a causal effect of 0.7 per unit
+built into it. The statistics sit between 0.0114 and 0.0224, within a
+factor of 2 of each other. The permutation groups come from the
+propensity score and are the same under every backend, but the weights
+enter every permuted statistic, so the null distribution differs between
+backends as well.
+
+*Does the treatment cause the outcome, or do they share a cause?* shows
+the same checks firing on a design with too many covariates for its
+plots, and
+[`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
+asks a narrower question that strongly confounded data can still answer.
 
 ## Limits
 
@@ -250,15 +261,15 @@ expected to reverse part of it. The classifier backends have a tuning
 surface this vignette does not touch – forest size, boosting depth and
 rounds, the noise-sample count – and only the defaults are compared. The
 proxymix backend is run with two mixture components against a design
-with one mode per cloud, which is deliberately the wrong specification
-and is why its weights are extreme; a fair comparison on a multimodal
-design would need its own vignette. Nothing here establishes which
-p-value is correct: the design has a real causal effect, so a backend
-that fails to detect it has lost power, but this single run cannot
-separate lost power from an unlucky permutation draw. Above all, no
-backend can establish that the adjustment set is complete, and an
-incomplete one produces a confident wrong answer under every backend at
-once.
+with one mode, which is a misspecification. A fair comparison on a
+multimodal design would need its own vignette. The tree backends decline
+once the treatment’s $`R^2`$ on the confounders may reach 0.25, so on
+more strongly confounded data the choice narrows to `logistic` and
+`proxymix`. A single run cannot separate a real difference between
+backends from an unlucky draw of the data or of the permutations. Above
+all, no backend can establish that the adjustment set is complete, and
+an incomplete one produces a confident wrong answer under every backend
+at once.
 
 ## When to reach for which
 
@@ -330,23 +341,24 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.13.0
+#> [1] kernR_0.14.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] mvnfast_0.2.8       Matrix_1.7-6        gtable_0.3.6       
-#>  [4] jsonlite_2.0.0      compiler_4.6.2      ranger_0.18.0      
-#>  [7] Rcpp_1.1.2          jquerylib_0.1.4     systemfonts_1.3.6  
-#> [10] scales_1.4.0        textshaping_1.1.0   yaml_2.3.12        
-#> [13] fastmap_1.2.0       lattice_0.23-1      ggplot2_4.0.5      
-#> [16] R6_2.6.1            generics_0.1.4      proxymix_0.17.0    
-#> [19] knitr_1.52          desc_1.4.3          bslib_0.12.0       
-#> [22] RColorBrewer_1.1-3  rlang_1.3.0         cachem_1.1.0       
-#> [25] xfun_0.63           fs_2.1.0            sass_0.5.0         
-#> [28] S7_1.0.1            otel_0.3.0          viridisLite_0.4.3  
-#> [31] cli_3.6.6           withr_3.0.3         pkgdown_2.2.1      
-#> [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         
-#> [37] xgboost_3.2.1.1     lifecycle_1.0.5     vctrs_0.7.4        
-#> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
-#> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.32     
-#> [46] tools_4.6.2         htmltools_0.5.9
+#>  [4] jsonlite_2.1.0      compiler_4.6.2      ranger_0.18.0      
+#>  [7] Rcpp_1.1.2          jquerylib_0.1.4     splines_4.6.2      
+#> [10] systemfonts_1.3.6   scales_1.4.0        textshaping_1.1.0  
+#> [13] yaml_2.3.12         fastmap_1.2.0       lattice_0.23-1     
+#> [16] ggplot2_4.0.5       R6_2.6.1            generics_0.1.4     
+#> [19] proxymix_0.17.0     knitr_1.53          desc_1.4.3         
+#> [22] bslib_0.12.0        RColorBrewer_1.1-3  rlang_1.3.0        
+#> [25] cachem_1.1.0        xfun_0.64           fs_2.1.0           
+#> [28] sass_0.5.0          S7_1.0.1            otel_0.3.0         
+#> [31] viridisLite_0.4.3   cli_3.6.6           mgcv_1.9-4         
+#> [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.12.0.9000  
+#> [37] digest_0.6.39       grid_4.6.2          xgboost_3.2.1.1    
+#> [40] nlme_3.1-171        lifecycle_1.0.5     vctrs_0.7.4        
+#> [43] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
+#> [46] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     
+#> [49] tools_4.6.2         htmltools_0.5.9
 ```

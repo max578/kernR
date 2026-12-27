@@ -4,14 +4,14 @@ conditional mean embedding (CME) regression in an RKHS. Given paired
 coarse-fine training data (coarse, fine), fits the operator
 \(E[Y \mid X = x]\) in closed form via kernel ridge regression
 and returns predictions at new_coarse. This is the
-Park-Muandet-Fukumizu-Sejdinovic conditional-mean-embedding scheme,
+conditional-mean-embedding scheme of Song, Fukumizu &amp;amp; Gretton (2013),
 specialised to the regression form needed for spatial / temporal
 downscaling."><meta property="og:description" content="Predicts fine-resolution outputs at new coarse-resolution inputs via
 conditional mean embedding (CME) regression in an RKHS. Given paired
 coarse-fine training data (coarse, fine), fits the operator
 \(E[Y \mid X = x]\) in closed form via kernel ridge regression
 and returns predictions at new_coarse. This is the
-Park-Muandet-Fukumizu-Sejdinovic conditional-mean-embedding scheme,
+conditional-mean-embedding scheme of Song, Fukumizu &amp;amp; Gretton (2013),
 specialised to the regression form needed for spatial / temporal
 downscaling."><meta property="og:image" content="https://max578.github.io/kernR/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@ downscaling."><meta property="og:image" content="https://max578.github.io/kernR/
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ downscaling."><meta property="og:image" content="https://max578.github.io/kernR/
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Kernel-Based Statistical Downscaling</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/downscale.R" class="external-link"><code>R/downscale.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/downscale.R" class="external-link"><code>R/downscale.R</code></a></small>
       <div class="d-none name"><code>kernel_downscale.Rd</code></div>
     </div>
 
@@ -59,7 +59,7 @@ conditional mean embedding (CME) regression in an RKHS. Given paired
 coarse-fine training data <code>(coarse, fine)</code>, fits the operator
 \(E[Y \mid X = x]\) in closed form via kernel ridge regression
 and returns predictions at <code>new_coarse</code>. This is the
-Park-Muandet-Fukumizu-Sejdinovic conditional-mean-embedding scheme,
+conditional-mean-embedding scheme of Song, Fukumizu &amp; Gretton (2013),
 specialised to the regression form needed for spatial / temporal
 downscaling.</p>
     </div>
@@ -158,9 +158,10 @@ carries an interpretable kernel-bandwidth degrees-of-freedom knob.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Park, J., Muandet, K., Fukumizu, K., &amp; Sejdinovic, D. (2013).
-<em>Kernel embeddings of conditional distributions.</em> IEEE Signal
-Processing Magazine.</p>
+    <p>Song, L., Fukumizu, K., &amp; Gretton, A. (2013). <em>Kernel embeddings of
+conditional distributions: A unified kernel framework for
+nonparametric inference in graphical models.</em> IEEE Signal Processing
+Magazine, 30(4), 98-111. <a href="https://doi.org/10.1109/MSP.2013.2252713" class="external-link">doi:10.1109/MSP.2013.2252713</a></p>
 <p>Muandet, K., Fukumizu, K., Sriperumbudur, B., &amp; Scholkopf, B.
 (2017). <em>Kernel mean embedding of distributions: A review and
 beyond.</em> Foundations and Trends in Machine Learning, 10(1-2).</p>

@@ -31,14 +31,16 @@ effect exactly as a shift in location does.
 tests the Distributional Effect on the Treated,
 $`P(Y(1) \mid T = 1) = P(Y(0) \mid T = 1)`$, restricting the question to
 the units that were actually treated. That restriction buys a weaker
-assumption: it needs overlap only on one side, so covariate regions with
-no control units do not invalidate it.
+assumption: it needs overlap only on one side. Covariate regions with no
+treated units do not invalidate it, but regions with treated units and
+no controls do.
 
 Both are doubly robust. Each combines a propensity model
-($`P(T = 1 \mid X)`$, fitted by
-[`estimate_propensity()`](https://max578.github.io/kernR/reference/estimate_propensity.md))
-with an outcome model, and the estimator stays consistent if either of
-the two is correctly specified.
+($`P(T = 1 \mid X)`$, with smooth effects of the covariates and of pairs
+of them) with an outcome model, and the statistic stays consistent if
+either of the two is correctly specified. The p-value rests on the
+propensity model, because the treatment is permuted among units with a
+similar propensity score.
 [`assess_overlap()`](https://max578.github.io/kernR/reference/assess_overlap.md)
 is the companion diagnostic for the positivity assumption both rely on.
 [`kernel_causal_test()`](https://max578.github.io/kernR/reference/kernel_causal_test.md)
@@ -69,12 +71,13 @@ fit_shift
 #> 
 #>    DR-DATE Test
 #> 
-#> Statistic: 0.37054 
+#> Statistic: 0.374902 
 #> P-value:   0.0033 
 #> N:         300 
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 0.8972)
-#> ESS:       139.7
+#> ESS:       139.7 
+#> Groups:    40 (propensity model accepted)
 ```
 
 ### A variance effect and nothing else
@@ -127,21 +130,22 @@ fit_variance
 #> 
 #>    DR-DATE Test
 #> 
-#> Statistic: 0.108574 
+#> Statistic: 0.112513 
 #> P-value:   0.0033 
 #> N:         400 
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.563)
-#> ESS:       176.9
+#> ESS:       177.3 
+#> Groups:    40 (propensity model accepted)
 ```
 
 ### The effect on the treated, with imperfect overlap
 
-A synthetic design in which treatment assignment depends more strongly
-on the first covariate, so some covariate regions carry almost no
-controls.
+A synthetic design in which treatment assignment depends on the first
+covariate, so the two arms differ in it.
 [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
-needs overlap only on the treated side.
+needs comparable controls for the treated units, but not treated units
+for every control.
 
 ``` r
 
@@ -152,16 +156,6 @@ t_dett <- rbinom(n_dett, 1L, plogis(0.5 * x_dett[, 1L]))
 y_dett <- t_dett * rnorm(n_dett, mean = 0.5, sd = 1.5) +
   (1L - t_dett) * rnorm(n_dett) + x_dett[, 1L]
 
-overlap <- assess_overlap(
-  estimate_propensity(t_dett, x_dett)$scores, t_dett
-)
-overlap
-#> Propensity Score Overlap Diagnostic
-#> 
-#> Treated:   min = 0.258, q25 = 0.435, median = 0.531, q75 = 0.640, max = 0.805 
-#> Control:   min = 0.150, q25 = 0.366, median = 0.468, q75 = 0.565, max = 0.836 
-#> Overlap:   79.7 %
-
 fit_dett <- dr_dett_test(y_dett, t_dett, x_dett,
   n_permutations = 299L, seed = 1L
 )
@@ -169,12 +163,21 @@ fit_dett
 #> 
 #>    DR-DETT Test
 #> 
-#> Statistic: 0.0194285 
-#> P-value:   0.0533 
+#> Statistic: 0.0202742 
+#> P-value:   0.0200 
 #> N:         300 
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.557)
-#> ESS:       102.2
+#> ESS:       111.3 
+#> Groups:    40 (propensity model accepted)
+
+overlap <- assess_overlap(fit_dett$weights, t_dett)
+overlap
+#> Propensity Score Overlap Diagnostic
+#> 
+#> Treated:   min = 0.169, q25 = 0.460, median = 0.546, q75 = 0.643, max = 0.849 
+#> Control:   min = 0.077, q25 = 0.360, median = 0.458, q75 = 0.558, max = 0.784 
+#> Overlap:   73.3 %
 ```
 
 ### The same question through a formula
@@ -194,12 +197,37 @@ fit_formula
 #> 
 #>    DR-DATE Test
 #> 
-#> Statistic: 0.0271132 
-#> P-value:   0.0067 
+#> Statistic: 0.0324326 
+#> P-value:   0.0033 
 #> N:         300 
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.557)
-#> ESS:       133.7
+#> ESS:       136.7 
+#> Groups:    40 (propensity model accepted)
+```
+
+### When there is too little overlap
+
+The same design with a treatment that the first covariate almost
+decides. Few treated units then have a comparable control, and the test
+gives no p-value.
+
+``` r
+
+set.seed(42L)
+t_strong <- rbinom(n_dett, 1L, plogis(5 * x_dett[, 1L]))
+fit_strong <- withCallingHandlers(
+  dr_dett_test(y_dett, t_strong, x_dett, n_permutations = 299L, seed = 1L),
+  warning = function(w) {
+    message(conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }
+)
+#> dr_dett_test(): no verdict, `p_value` is NA. The untreated rows are too different from the treated ones: after weighting, they count for about 4 rows, of 151 treated. A p-value from so few rows is not reliable. This happens when the confounders decide almost completely who is treated. See how far the two groups overlap with assess_overlap(result$weights, treatment). It may help to limit the question to rows where both treatments occur, or to collect more such rows. See the section 'Strong confounding' in ?dr_dett_test.
+fit_strong$p_value
+#> [1] NA
+fit_strong$no_verdict
+#> [1] "low_ess"
 ```
 
 ### The figure: what the mean cannot show
@@ -246,10 +274,10 @@ compares the two dashed lines; DR-DATE compares the two curves.
 
 | Design | Test | Statistic | p-value | ESS | n | ESS (% of n) |
 |:---|:---|---:|---:|---:|---:|---:|
-| mean shift of 1.0 | dr_date_test() | 0.3705 | 0.0033 | 139.7 | 300 | 46.6 |
-| variance only, mean preserved | dr_date_test() | 0.1086 | 0.0033 | 176.9 | 400 | 44.2 |
-| effect on the treated | dr_dett_test() | 0.0194 | 0.0533 | 102.2 | 300 | 34.1 |
-| effect on the treated, formula | kernel_causal_test(dr-date) | 0.0271 | 0.0067 | 133.7 | 300 | 44.6 |
+| mean shift of 1.0 | dr_date_test() | 0.3749 | 0.0033 | 139.7 | 300 | 46.6 |
+| variance only, mean preserved | dr_date_test() | 0.1125 | 0.0033 | 177.3 | 400 | 44.3 |
+| effect on the treated | dr_dett_test() | 0.0203 | 0.0200 | 111.3 | 300 | 37.1 |
+| effect on the treated, formula | kernel_causal_test(dr-date) | 0.0324 | 0.0033 | 136.7 | 300 | 45.6 |
 
 Doubly robust distributional verdicts on the three synthetic designs,
 each against a 299-draw permutation null. {.table}
@@ -257,48 +285,54 @@ each against a 299-draw permutation null. {.table}
 ## Read
 
 The mean-shift design is the sanity check: DR-DATE returns a statistic
-of 0.371 with a p-value of 0.0033, so the test finds the effect a
+of 0.375 with a p-value of 0.0033, so the test finds the effect a
 difference-in-means would also have found.
 
 The variance-only design is the point of the vignette. The least squares
 treatment coefficient is -0.011 yield units with a p-value of 0.954, so
 the mean-based reading of this design is that nothing happened.
 Meanwhile the treated arm’s standard deviation is 2.51 against 1.11 in
-the control arm, more than double. DR-DATE returns 0.109 with a p-value
+the control arm, more than double. DR-DATE returns 0.113 with a p-value
 of 0.0033, the smallest value 299 permutations can express. The figure
 shows why: the two dashed mean lines coincide and the two curves do not.
 An analyst deciding on downside risk cares about the curves.
 
-On the treated-effect design the propensity scores overlap over 79.7 per
-cent of their combined range, so positivity is imperfect but not broken;
-the overlap diagnostic does not flag it as poor overlap. DR-DETT returns
-0.0194 with a p-value of 0.0533, which does not clear the conventional
-five per cent threshold. The formula front door run on the same data
-through DR-DATE gives 0.0271 and 0.0067: the two estimands differ, so
-the two numbers are not expected to agree exactly, and the table reports
-both rather than choosing between them.
+On the treated-effect design the propensity score distributions of the
+two arms share 73.3 per cent of their area, so positivity is imperfect
+but not broken; the overlap diagnostic does not flag it as poor overlap.
+DR-DETT returns 0.0203 with a p-value of 0.02, which clears the
+conventional five per cent threshold. The formula front door run on the
+same data through DR-DATE gives 0.0324 and 0.0033: the two estimands
+differ, so the two numbers are not expected to agree exactly, and the
+table reports both rather than choosing between them.
 
 Across the four rows the effective sample size of the weights runs from
-34 to 47 per cent of the observations each test used. That is well clear
-of the ten per cent floor below which both tests set `ess_warning`, and
-on this run no row trips that flag, so none of these verdicts rests on a
-handful of dominant weights.
+37 to 47 per cent of the observations each test used. That is well clear
+of the ten per cent floor below which both tests give no verdict, and on
+this run no row trips that flag, so none of these verdicts rests on a
+handful of dominant weights. With the treatment that the first covariate
+almost decides, the effective sample size falls to 4.3 for 151 treated
+units, and `p_value` is NA.
 
 ## Limits
 
-All four designs are synthetic, with the propensity model correctly
-specified by construction; double robustness is a guarantee about one of
-two models being right, not about both being wrong. These tests report
-that the two distributions differ, not how or by how much: a rejection
-here is a licence to look at the curves, not an effect size, and nothing
-in this vignette quantifies the change in the lower tail that motivated
-the question. The variance-only design uses `outcome_model = "zero"`,
-which leans the estimator entirely on the propensity side, and the
-default outcome model would be the better choice whenever the outcome is
+All designs are synthetic, with the propensity model correctly specified
+by construction; double robustness is a guarantee about one of two
+models being right, not about both being wrong. These tests report that
+the two distributions differ, not how or by how much: a rejection here
+is a licence to look at the curves, not an effect size, and nothing in
+this vignette quantifies the change in the lower tail that motivated the
+question. The variance-only design uses `outcome_model = "zero"`, which
+leans the estimator entirely on the propensity side, and the default
+outcome model would be the better choice whenever the outcome is
 predictable from the covariates. Both tests assume positivity; DR-DETT
 relaxes it to one side but does not remove it, and the overlap
 diagnostic above is a summary of the propensity score, not a proof that
-the assumption holds. Permutation p-values cannot fall below
+the assumption holds. The propensity model covers interactions of two
+covariates, not of three or more, and it needs rows: ten covariates need
+99.
+[`?dr_date_test`](https://max578.github.io/kernR/reference/dr_date_test.md)
+states these limits. Permutation p-values cannot fall below
 `1 / (n_permutations + 1)`.
 
 ## What to read next
@@ -347,21 +381,23 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.13.0
+#> [1] kernR_0.14.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
-#>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
-#> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
-#> [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  
-#> [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       
-#> [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     
-#> [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        
-#> [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 
-#> [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       
-#> [31] systemfonts_1.3.6   digest_0.6.39       viridisLite_0.4.3  
-#> [34] R6_2.6.1            bslib_0.12.0        withr_3.0.3        
-#> [37] tools_4.6.2         gtable_0.3.6        pkgdown_2.2.1      
-#> [40] ggplot2_4.0.5       cachem_1.1.0        desc_1.4.3
+#>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
+#>  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    
+#>  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       
+#> [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      
+#> [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           
+#> [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         
+#> [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 
+#> [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          
+#> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
+#> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
+#> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
+#> [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         
+#> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
+#> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
+#> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     
+#> [46] tools_4.6.2         htmltools_0.5.9
 ```

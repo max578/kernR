@@ -1,10 +1,20 @@
 # Did a kernR result decline to stand behind its own verdict?
 
 `TRUE` when a reliability gate failed (the ESS floor, the proxymix
-density-ratio fit-quality gate, or the mechanism-consistency
-posterior-adequacy guard) and the result was stamped with the typed
-`kernR_abstention` marker. This is kernR's local mirror of the
-federation's `is_orchestra_decline()` predicate
+density-ratio fit-quality gate or the weight-tail gate of
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md),
+any reason for which
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md),
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+or
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+gives no verdict, the model check of
+[`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md),
+or the posterior-adequacy, confounder and baseline guards of
+[`mechanism_consistency_test()`](https://max578.github.io/kernR/reference/mechanism_consistency_test.md))
+and the result was stamped with the typed `kernR_abstention` marker.
+This is kernR's local mirror of the federation's
+`is_orchestra_decline()` predicate
 (`ORCHESTRA_dev/integration/refusal_contract.R`), scoped to the member's
 own result classes so calling code inside kernR does not need to depend
 on the composition-layer contract file.

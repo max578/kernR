@@ -13,7 +13,7 @@ decomposition."><meta property="og:image" content="https://max578.github.io/kern
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ decomposition."><meta property="og:image" content="https://max578.github.io/kern
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>HSIC-Based Distributional Sensitivity Index</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/sensitivity.R" class="external-link"><code>R/sensitivity.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/sensitivity.R" class="external-link"><code>R/sensitivity.R</code></a></small>
       <div class="d-none name"><code>hsic_sensitivity.Rd</code></div>
     </div>
 
@@ -64,6 +64,7 @@ decomposition.</p>
 <span>  n_bootstrap <span class="op">=</span> <span class="fl">200L</span>,</span>
 <span>  ci_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  total_order_test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"cond_perm"</span><span class="op">)</span>,</span>
+<span>  design <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"independent"</span>, <span class="st">"dependent"</span><span class="op">)</span>,</span>
 <span>  n_clusters_cp <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"BH"</span>, <span class="st">"holm"</span>, <span class="st">"hochberg"</span>, <span class="st">"bonferroni"</span>, <span class="st">"BY"</span>, <span class="st">"fdr"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  kernel_theta <span class="op">=</span> <span class="fu"><a href="kernel_spec.html">kernel_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -128,20 +129,22 @@ when <code>total_order_ci = TRUE</code>.</p></dd>
 
 
 <dt id="arg-total-order-test">total_order_test<a class="anchor" aria-label="anchor" href="#arg-total-order-test"></a></dt>
-<dd><p>Character. <code>"none"</code> (default; backwards-
-compatible) or <code>"cond_perm"</code> (since 0.0.0.9014). The latter
-activates a conditional-permutation test for
-<code>H_0: X_j _||_ Y | X_{~j}</code> and populates <code>p_value_total_order</code> and
-<code>p_value_total_order_adjusted</code>. Requires <code>total_order = TRUE</code>.
-Different from (and replaces) the retracted 0.0.0.9012
-pair-bootstrap method.</p></dd>
+<dd><p>Character. <code>"none"</code> (default) or
+<code>"cond_perm"</code>. The latter runs the total-effect test of each input
+(see Details) and fills <code>p_value_total_order</code> and
+<code>p_value_total_order_adjusted</code>. Requires <code>total_order = TRUE</code>.</p></dd>
+
+
+<dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
+<dd><p>Character. How the inputs were drawn. The total-effect test
+needs <code>"independent"</code> (default). <code>"dependent"</code> stops with an error of
+class <code>kernR_dependent_design_withdrawn</code>: no valid null for it is
+implemented.</p></dd>
 
 
 <dt id="arg-n-clusters-cp">n_clusters_cp<a class="anchor" aria-label="anchor" href="#arg-n-clusters-cp"></a></dt>
-<dd><p>Integer or <code>"auto"</code>. Number of conditioning
-bins for the conditional-permutation test (k-means on
-<code>X_{~j}</code>). <code>"auto"</code> chooses <code>min(floor(n / 5), 20)</code>. Only
-consulted when <code>total_order_test = "cond_perm"</code>.</p></dd>
+<dd><p>Ignored, with a warning when set. It gave the number
+of bins of the test used up to 0.13.0.</p></dd>
 
 
 <dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
@@ -195,6 +198,19 @@ or <code>NULL</code> when <code>total_order = FALSE</code>.</p></dd>
 <dd><p><code>p x q</code> matrix of HSIC(<code>X_{~j}</code>,
 <code>Y_k</code>) statistics, or <code>NULL</code>.</p></dd>
 
+<dt>p_value_total_order, p_value_total_order_adjusted</dt>
+<dd><p><code>p x q</code>
+matrices of raw and adjusted p-values of the total-effect test,
+or <code>NULL</code> when <code>total_order_test = "none"</code>.</p></dd>
+
+<dt>statistic_total_order_test</dt>
+<dd><p><code>p x q</code> matrix of the test
+statistics HSIC(<code>X_j</code>, (<code>X_{~j}</code>, <code>Y_k</code>)), or <code>NULL</code>.</p></dd>
+
+<dt>design, total_order_null</dt>
+<dd><p>The <code>design</code> of the test and its
+null, <code>"exact"</code>. <code>NULL</code> when <code>total_order_test = "none"</code>.</p></dd>
+
 <dt>total_order</dt>
 <dd><p>Logical flag: was total-order requested?</p></dd>
 
@@ -220,10 +236,14 @@ under this historical name for backwards compatibility).</p></dd>
     <p><strong>First-order index</strong> (always computed):
 $$S^{HSIC}_j = \frac{HSIC(X_j, Y)}{\sqrt{HSIC(X_j, X_j) \cdot HSIC(Y, Y)}}$$
 is the direct contribution of <code>X_j</code> to <code>Y</code> – analogous to (but not
-equal to) the Sobol first-order index.</p>
+equal to) the Sobol first-order index. Da Veiga (2015, eq. 19) defines
+the index as the square root of this ratio, so <code>index</code> is the square
+of his index. The ranking of inputs is the same.</p>
 <p><strong>Total-order index</strong> (when <code>total_order = TRUE</code>):
 $$T^{HSIC}_j = 1 - \frac{HSIC(X_{\sim j}, Y)}{\sqrt{HSIC(X_{\sim j}, X_{\sim j}) \cdot HSIC(Y, Y)}}$$
-where <code>X_{~j}</code> is the parameter design with column <code>j</code> removed. The
+where <code>X_{~j}</code> is the parameter design with column <code>j</code> removed. Like
+the Sobol total index, <code>T_j</code> is computed from <code>X_{~j}</code> and <code>Y</code> only;
+the total-effect test below is the one that uses <code>X_j</code>. The
 difference <code>T_j - S_j</code> is used as an <em>interaction screen</em>: <code>S_j</code> and
 <code>T_j</code> are built from different normalisers
 (<code>HSIC(X_j, .)</code> versus <code>1 - HSIC(X_{~j}, .)</code>), so <strong>this is not a
@@ -271,37 +291,30 @@ since 0.0.0.9013).</strong> A pair-bootstrap percentile CI on the index
 <code>n_bootstrap</code> times, recompute <code>T_j</code> on each resample, report a
 <code>ci_level</code> (default 95%) two-sided percentile interval. This is
 uncertainty quantification, not a hypothesis test.</p>
-<p><strong>Total-order conditional-permutation significance test
-(<code>total_order_test = "cond_perm"</code>, since 0.0.0.9014).</strong> Tests
-<code>H_0: X_j _||_ Y | X_{~j}</code> – under the null, <code>X_j</code> adds nothing
-beyond what is already in <code>X_{~j}</code> and <code>T_j</code> is concentrated at
-zero. The null is generated by <strong>conditional permutation</strong>:
-k-means-cluster the design points by <code>X_{~j}</code> similarity, then
-within each cluster permute <code>Y</code>; recompute <code>T_j</code> on each permuted
-design. p-value <code>= (1 + #{T_perm &gt;= T_obs}) / (1 + B)</code>. The
-<code>p_adjust</code> method applies grid-wide.</p>
-<p>The 0.0.0.9012 <code>total_order_p_value</code> pair-bootstrap implementation
-was <strong>not</strong> this – it sampled the empirical joint, not a
-null-of-no-effect, and was retracted in 0.0.0.9013. The
-0.0.0.9014 conditional-permutation test repopulates
-<code>p_value_total_order</code> with a properly-calibrated value; the
-<code>total_order_test</code> flag on the result distinguishes the new mode
-from the retracted one.</p>
-<p><strong>Power caveat (empirical calibration 2026-05-16).</strong> Repeated-seed
-calibration (<code>orchestra_calibration_20260516.R</code>, B = 100, N = 80)
-confirms the cond_perm test is null-calibrated (per-parameter
-type-I rates 0.01-0.04 at nominal alpha = 0.05) but <strong>conservative
-on additive designs</strong> (rejection rate ~3% on a strong-additive
-design where the first-order test rejects above 90%). The reason
-is structural: on additive <code>Y = sum_j f_j(X_j)</code>, the conditional
-permutation of <code>Y</code> within <code>X_{~j}</code> bins preserves all of
-<code>X_{~j}</code>'s contribution and randomises only the <code>X_j</code> component
-(which is independent of <code>X_{~j}</code>), so the permuted
-<code>HSIC(X_{~j}, Y_perm)</code> is statistically close to the observed
-<code>HSIC(X_{~j}, Y)</code>. Use cond_perm for <strong>interaction detection</strong>;
-use the first-order permutation <code>p_value</code> (always computed when
-<code>p_value = TRUE</code>) for <strong>additive contributions</strong>. The two are
-complementary, not interchangeable.</p>
+<p><strong>Total-effect test of <code>X_j</code> (<code>total_order_test = "cond_perm"</code>).</strong>
+Tests <code>H_0: Y _||_ X_j | X_{~j}</code>, that <code>Y</code> does not depend on <code>X_j</code>
+once <code>X_{~j}</code> is known. The statistic is <code>HSIC(X_j, (X_{~j}, Y_k))</code>,
+with the product kernel <code>K_{~j} * K_{Y_k}</code> on the pair, and its null
+distribution comes from permuting column <code>j</code> of <code>theta</code> over all rows.
+When the inputs are drawn independently (Monte Carlo or Latin hypercube
+sampling from independent priors), <code>X_j</code> is independent of
+<code>(X_{~j}, Y)</code> under <code>H_0</code>, so the test is exact at every <code>n</code>: the
+p-value <code>(1 + #{T_perm &gt;= T_obs}) / (1 + n_permutations)</code> satisfies
+<code>P(p &lt;= alpha) &lt;= alpha</code>.</p>
+<p>With dependent inputs this test rejects even when <code>H_0</code> holds. A warning
+of class <code>kernR_sensitivity_dependent_inputs</code> is given when the Spearman
+correlation of any pair of inputs exceeds the two-sided 5% Bonferroni
+critical value over all pairs. Judge independence from how the inputs
+were drawn, not from the warning: in 200 simulated data sets at <code>n = 100</code>
+with pairwise input correlation 0.1, the test rejected a true <code>H_0</code> in
+12.5% at the 5% level, and the warning fired in 26% of them. For
+correlated inputs, test input <code>j</code> with
+<code>conditional_hsic_test(theta[, j], y, theta[, -j])</code>, which has the same
+<code>H_0</code> and needs a model of <code>X_j</code> given the other inputs.</p>
+<p>The <code>p_adjust</code> method applies grid-wide. Permutations are drawn
+through R's random number generator, so <code>seed</code> makes the p-values
+reproducible under the active RNG kind (the R default
+Mersenne-Twister unless changed by the caller).</p>
 <p>Total-order CIs cost <code>B * p * q</code> kernel re-evaluations on resampled
 designs; set <code>n_bootstrap</code> accordingly. Use the CI for
 uncertainty bars on the index magnitude; do not interpret it as a

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="logo.png" class="logo" alt=""><h1>API stability policy</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/API_STABILITY.md" class="external-link"><code>API_STABILITY.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/API_STABILITY.md" class="external-link"><code>API_STABILITY.md</code></a></small>
     </div>
 
 <div id="api-stability-policy" class="section level1">
@@ -62,7 +62,7 @@
 </div>
 <div class="section level2">
 <h2 id="cross-package-contracts">Cross-package contracts<a class="anchor" aria-label="anchor" href="#cross-package-contracts"></a></h2>
-<p><code>kernR</code> imports <code>PESTO (&gt;= 0.3.0)</code> and dispatches on <code><a href="https://max578.github.io/PESTO/reference/pesto_ensemble_manifest.html" class="external-link">PESTO::pesto_ensemble_manifest</a></code> via S3 methods registered at <code>.onLoad()</code>. The contract is owned jointly with PESTO; any change to the S7 class shape on PESTO’s side requires a coordinated kernR release (and a corresponding <code>Imports:</code> lower bound bump).</p>
+<p><code>kernR</code> imports <code>PESTO (&gt;= 0.11.0)</code> and dispatches on <code><a href="https://max578.github.io/PESTO/reference/pesto_ensemble_manifest.html" class="external-link">PESTO::pesto_ensemble_manifest</a></code> via S3 methods registered at <code>.onLoad()</code>. The contract is owned jointly with PESTO; any change to the S7 class shape on PESTO’s side requires a coordinated kernR release (and a corresponding <code>Imports:</code> lower bound bump).</p>
 <p><code>proxymix (&gt;= 0.3.0)</code> in <code>Suggests</code> provides the <code>density_ratio = "proxymix"</code> backend. The interface is the <code><a href="https://max578.github.io/proxymix/reference/fit_proxymix.html" class="external-link">proxymix::fit_proxymix()</a></code> / <code><a href="https://max578.github.io/proxymix/reference/dgmm.html" class="external-link">proxymix::dgmm()</a></code> pair; backwards- incompatible changes there will be detected at run-time via the <code><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace()</a></code> guard.</p>
 </div>
 <div class="section level2">

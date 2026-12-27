@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>A treatment that changes the spread and not the mean</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-drtest.Rmd" class="external-link"><code>vignettes/kernR-drtest.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/vignettes/kernR-drtest.Rmd" class="external-link"><code>vignettes/kernR-drtest.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-drtest.Rmd</code></div>
     </div>
 
@@ -98,19 +98,22 @@ as a shift in location does.</p>
 Treated,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P(Y(1) \mid T = 1) = P(Y(0) \mid T = 1)</annotation></semantics></math>,
 restricting the question to the units that were actually treated. That
-restriction buys a weaker assumption: it needs overlap only on one side,
-so covariate regions with no control units do not invalidate it.</p>
+restriction buys a weaker assumption: it needs overlap only on one side.
+Covariate regions with no treated units do not invalidate it, but
+regions with treated units and no controls do.</p>
 <p>Both are doubly robust. Each combines a propensity model
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P(T = 1 \mid X)</annotation></semantics></math>,
-fitted by <code><a href="../reference/estimate_propensity.html">estimate_propensity()</a></code>) with an outcome model, and
-the estimator stays consistent if either of the two is correctly
-specified. <code><a href="../reference/assess_overlap.html">assess_overlap()</a></code> is the companion diagnostic for
-the positivity assumption both rely on.
-<code><a href="../reference/kernel_causal_test.html">kernel_causal_test()</a></code> reaches the same tests through a
-formula, with <code>method = "dr-date"</code> or <code>"dr-dett"</code>.
-Every call returns a <code>kernel_test_result</code> carrying the
-statistic, the permutation null, the p-value and the effective sample
-size of the weights.</p>
+with smooth effects of the covariates and of pairs of them) with an
+outcome model, and the statistic stays consistent if either of the two
+is correctly specified. The p-value rests on the propensity model,
+because the treatment is permuted among units with a similar propensity
+score. <code><a href="../reference/assess_overlap.html">assess_overlap()</a></code> is the companion diagnostic for the
+positivity assumption both rely on. <code><a href="../reference/kernel_causal_test.html">kernel_causal_test()</a></code>
+reaches the same tests through a formula, with
+<code>method = "dr-date"</code> or <code>"dr-dett"</code>. Every call
+returns a <code>kernel_test_result</code> carrying the statistic, the
+permutation null, the p-value and the effective sample size of the
+weights.</p>
 </div>
 <div class="section level2">
 <h2 id="do">Do<a class="anchor" aria-label="anchor" href="#do"></a>
@@ -135,12 +138,13 @@ outcome.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    DR-DATE Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.37054 </span></span>
+<span><span class="co">#&gt; Statistic: 0.374902 </span></span>
 <span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         300 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 0.8972)</span></span>
-<span><span class="co">#&gt; ESS:       139.7</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       139.7 </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="a-variance-effect-and-nothing-else">A variance effect and nothing else<a class="anchor" aria-label="anchor" href="#a-variance-effect-and-nothing-else"></a>
@@ -184,20 +188,21 @@ covariates are adjusted for.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    DR-DATE Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.108574 </span></span>
+<span><span class="co">#&gt; Statistic: 0.112513 </span></span>
 <span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         400 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.563)</span></span>
-<span><span class="co">#&gt; ESS:       176.9</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       177.3 </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-effect-on-the-treated-with-imperfect-overlap">The effect on the treated, with imperfect overlap<a class="anchor" aria-label="anchor" href="#the-effect-on-the-treated-with-imperfect-overlap"></a>
 </h3>
-<p>A synthetic design in which treatment assignment depends more
-strongly on the first covariate, so some covariate regions carry almost
-no controls. <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> needs overlap only on the
-treated side.</p>
+<p>A synthetic design in which treatment assignment depends on the first
+covariate, so the two arms differ in it. <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code>
+needs comparable controls for the treated units, but not treated units
+for every control.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
 <span><span class="va">n_dett</span> <span class="op">&lt;-</span> <span class="fl">300L</span></span>
@@ -206,16 +211,6 @@ treated side.</p>
 <span><span class="va">y_dett</span> <span class="op">&lt;-</span> <span class="va">t_dett</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_dett</span>, mean <span class="op">=</span> <span class="fl">0.5</span>, sd <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="op">(</span><span class="fl">1L</span> <span class="op">-</span> <span class="va">t_dett</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_dett</span><span class="op">)</span> <span class="op">+</span> <span class="va">x_dett</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span></span>
 <span></span>
-<span><span class="va">overlap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/assess_overlap.html">assess_overlap</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/estimate_propensity.html">estimate_propensity</a></span><span class="op">(</span><span class="va">t_dett</span>, <span class="va">x_dett</span><span class="op">)</span><span class="op">$</span><span class="va">scores</span>, <span class="va">t_dett</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">overlap</span></span>
-<span><span class="co">#&gt; Propensity Score Overlap Diagnostic</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Treated:   min = 0.258, q25 = 0.435, median = 0.531, q75 = 0.640, max = 0.805 </span></span>
-<span><span class="co">#&gt; Control:   min = 0.150, q25 = 0.366, median = 0.468, q75 = 0.565, max = 0.836 </span></span>
-<span><span class="co">#&gt; Overlap:   79.7 %</span></span>
-<span></span>
 <span><span class="va">fit_dett</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dr_dett_test.html">dr_dett_test</a></span><span class="op">(</span><span class="va">y_dett</span>, <span class="va">t_dett</span>, <span class="va">x_dett</span>,</span>
 <span>  n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
@@ -223,12 +218,21 @@ treated side.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    DR-DETT Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.0194285 </span></span>
-<span><span class="co">#&gt; P-value:   0.0533 </span></span>
+<span><span class="co">#&gt; Statistic: 0.0202742 </span></span>
+<span><span class="co">#&gt; P-value:   0.0200 </span></span>
 <span><span class="co">#&gt; N:         300 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.557)</span></span>
-<span><span class="co">#&gt; ESS:       102.2</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       111.3 </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span>
+<span></span>
+<span><span class="va">overlap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/assess_overlap.html">assess_overlap</a></span><span class="op">(</span><span class="va">fit_dett</span><span class="op">$</span><span class="va">weights</span>, <span class="va">t_dett</span><span class="op">)</span></span>
+<span><span class="va">overlap</span></span>
+<span><span class="co">#&gt; Propensity Score Overlap Diagnostic</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Treated:   min = 0.169, q25 = 0.460, median = 0.546, q75 = 0.643, max = 0.849 </span></span>
+<span><span class="co">#&gt; Control:   min = 0.077, q25 = 0.360, median = 0.458, q75 = 0.558, max = 0.784 </span></span>
+<span><span class="co">#&gt; Overlap:   73.3 %</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-same-question-through-a-formula">The same question through a formula<a class="anchor" aria-label="anchor" href="#the-same-question-through-a-formula"></a>
@@ -247,17 +251,40 @@ treated side.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    DR-DATE Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.0271132 </span></span>
-<span><span class="co">#&gt; P-value:   0.0067 </span></span>
+<span><span class="co">#&gt; Statistic: 0.0324326 </span></span>
+<span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         300 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.557)</span></span>
-<span><span class="co">#&gt; ESS:       133.7</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       136.7 </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="when-there-is-too-little-overlap">When there is too little overlap<a class="anchor" aria-label="anchor" href="#when-there-is-too-little-overlap"></a>
+</h3>
+<p>The same design with a treatment that the first covariate almost
+decides. Few treated units then have a comparable control, and the test
+gives no p-value.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
+<span><span class="va">t_strong</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_dett</span>, <span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">5</span> <span class="op">*</span> <span class="va">x_dett</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit_strong</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">withCallingHandlers</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/dr_dett_test.html">dr_dett_test</a></span><span class="op">(</span><span class="va">y_dett</span>, <span class="va">t_strong</span>, <span class="va">x_dett</span>, n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>,</span>
+<span>  warning <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">w</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">invokeRestart</a></span><span class="op">(</span><span class="st">"muffleWarning"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; dr_dett_test(): no verdict, `p_value` is NA. The untreated rows are too different from the treated ones: after weighting, they count for about 4 rows, of 151 treated. A p-value from so few rows is not reliable. This happens when the confounders decide almost completely who is treated. See how far the two groups overlap with assess_overlap(result$weights, treatment). It may help to limit the question to rows where both treatments occur, or to collect more such rows. See the section 'Strong confounding' in ?dr_dett_test.</span></span>
+<span><span class="va">fit_strong</span><span class="op">$</span><span class="va">p_value</span></span>
+<span><span class="co">#&gt; [1] NA</span></span>
+<span><span class="va">fit_strong</span><span class="op">$</span><span class="va">no_verdict</span></span>
+<span><span class="co">#&gt; [1] "low_ess"</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-figure-what-the-mean-cannot-show">The figure: what the mean cannot show<a class="anchor" aria-label="anchor" href="#the-figure-what-the-mean-cannot-show"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">resid_y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y_var</span> <span class="op">~</span> <span class="va">x_var</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">spread_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  outcome <span class="op">=</span> <span class="va">resid_y</span>,</span>
@@ -315,7 +342,7 @@ designs, each against a 299-draw permutation null.</caption>
 <tr class="odd">
 <td align="left">mean shift of 1.0</td>
 <td align="left">dr_date_test()</td>
-<td align="right">0.3705</td>
+<td align="right">0.3749</td>
 <td align="right">0.0033</td>
 <td align="right">139.7</td>
 <td align="right">300</td>
@@ -324,29 +351,29 @@ designs, each against a 299-draw permutation null.</caption>
 <tr class="even">
 <td align="left">variance only, mean preserved</td>
 <td align="left">dr_date_test()</td>
-<td align="right">0.1086</td>
+<td align="right">0.1125</td>
 <td align="right">0.0033</td>
-<td align="right">176.9</td>
+<td align="right">177.3</td>
 <td align="right">400</td>
-<td align="right">44.2</td>
+<td align="right">44.3</td>
 </tr>
 <tr class="odd">
 <td align="left">effect on the treated</td>
 <td align="left">dr_dett_test()</td>
-<td align="right">0.0194</td>
-<td align="right">0.0533</td>
-<td align="right">102.2</td>
+<td align="right">0.0203</td>
+<td align="right">0.0200</td>
+<td align="right">111.3</td>
 <td align="right">300</td>
-<td align="right">34.1</td>
+<td align="right">37.1</td>
 </tr>
 <tr class="even">
 <td align="left">effect on the treated, formula</td>
 <td align="left">kernel_causal_test(dr-date)</td>
-<td align="right">0.0271</td>
-<td align="right">0.0067</td>
-<td align="right">133.7</td>
+<td align="right">0.0324</td>
+<td align="right">0.0033</td>
+<td align="right">136.7</td>
 <td align="right">300</td>
-<td align="right">44.6</td>
+<td align="right">45.6</td>
 </tr>
 </tbody>
 </table>
@@ -356,34 +383,36 @@ designs, each against a 299-draw permutation null.</caption>
 <h2 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a>
 </h2>
 <p>The mean-shift design is the sanity check: DR-DATE returns a
-statistic of 0.371 with a p-value of 0.0033, so the test finds the
+statistic of 0.375 with a p-value of 0.0033, so the test finds the
 effect a difference-in-means would also have found.</p>
 <p>The variance-only design is the point of the vignette. The least
 squares treatment coefficient is -0.011 yield units with a p-value of
 0.954, so the mean-based reading of this design is that nothing
 happened. Meanwhile the treated arm’s standard deviation is 2.51 against
-1.11 in the control arm, more than double. DR-DATE returns 0.109 with a
+1.11 in the control arm, more than double. DR-DATE returns 0.113 with a
 p-value of 0.0033, the smallest value 299 permutations can express. The
 figure shows why: the two dashed mean lines coincide and the two curves
 do not. An analyst deciding on downside risk cares about the curves.</p>
-<p>On the treated-effect design the propensity scores overlap over 79.7
-per cent of their combined range, so positivity is imperfect but not
-broken; the overlap diagnostic does not flag it as poor overlap. DR-DETT
-returns 0.0194 with a p-value of 0.0533, which does not clear the
-conventional five per cent threshold. The formula front door run on the
-same data through DR-DATE gives 0.0271 and 0.0067: the two estimands
-differ, so the two numbers are not expected to agree exactly, and the
-table reports both rather than choosing between them.</p>
+<p>On the treated-effect design the propensity score distributions of
+the two arms share 73.3 per cent of their area, so positivity is
+imperfect but not broken; the overlap diagnostic does not flag it as
+poor overlap. DR-DETT returns 0.0203 with a p-value of 0.02, which
+clears the conventional five per cent threshold. The formula front door
+run on the same data through DR-DATE gives 0.0324 and 0.0033: the two
+estimands differ, so the two numbers are not expected to agree exactly,
+and the table reports both rather than choosing between them.</p>
 <p>Across the four rows the effective sample size of the weights runs
-from 34 to 47 per cent of the observations each test used. That is well
-clear of the ten per cent floor below which both tests set
-<code>ess_warning</code>, and on this run no row trips that flag, so
-none of these verdicts rests on a handful of dominant weights.</p>
+from 37 to 47 per cent of the observations each test used. That is well
+clear of the ten per cent floor below which both tests give no verdict,
+and on this run no row trips that flag, so none of these verdicts rests
+on a handful of dominant weights. With the treatment that the first
+covariate almost decides, the effective sample size falls to 4.3 for 151
+treated units, and <code>p_value</code> is NA.</p>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
-<p>All four designs are synthetic, with the propensity model correctly
+<p>All designs are synthetic, with the propensity model correctly
 specified by construction; double robustness is a guarantee about one of
 two models being right, not about both being wrong. These tests report
 that the two distributions differ, not how or by how much: a rejection
@@ -395,8 +424,11 @@ on the propensity side, and the default outcome model would be the
 better choice whenever the outcome is predictable from the covariates.
 Both tests assume positivity; DR-DETT relaxes it to one side but does
 not remove it, and the overlap diagnostic above is a summary of the
-propensity score, not a proof that the assumption holds. Permutation
-p-values cannot fall below <code>1 / (n_permutations + 1)</code>.</p>
+propensity score, not a proof that the assumption holds. The propensity
+model covers interactions of two covariates, not of three or more, and
+it needs rows: ten covariates need 99. <code><a href="../reference/dr_date_test.html">?dr_date_test</a></code> states
+these limits. Permutation p-values cannot fall below
+<code>1 / (n_permutations + 1)</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="what-to-read-next">What to read next<a class="anchor" aria-label="anchor" href="#what-to-read-next"></a>
@@ -426,7 +458,7 @@ effects. <em>Transactions on Machine Learning Research</em>.</li>
 <code>seed = 1L</code> passed to every test so the propensity fit, the
 outcome fit and the permutation draws are fixed. Package versions
 follow.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -449,23 +481,25 @@ follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
+<span><span class="co">#&gt; [1] kernR_0.14.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>
-<span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         </span></span>
-<span><span class="co">#&gt;  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     </span></span>
-<span><span class="co">#&gt; [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  </span></span>
-<span><span class="co">#&gt; [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       </span></span>
-<span><span class="co">#&gt; [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     </span></span>
-<span><span class="co">#&gt; [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        </span></span>
-<span><span class="co">#&gt; [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 </span></span>
-<span><span class="co">#&gt; [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       </span></span>
-<span><span class="co">#&gt; [31] systemfonts_1.3.6   digest_0.6.39       viridisLite_0.4.3  </span></span>
-<span><span class="co">#&gt; [34] R6_2.6.1            bslib_0.12.0        withr_3.0.3        </span></span>
-<span><span class="co">#&gt; [37] tools_4.6.2         gtable_0.3.6        pkgdown_2.2.1      </span></span>
-<span><span class="co">#&gt; [40] ggplot2_4.0.5       cachem_1.1.0        desc_1.4.3</span></span></code></pre></div>
+<span><span class="co">#&gt;  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     </span></span>
+<span><span class="co">#&gt;  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    </span></span>
+<span><span class="co">#&gt;  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       </span></span>
+<span><span class="co">#&gt; [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      </span></span>
+<span><span class="co">#&gt; [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           </span></span>
+<span><span class="co">#&gt; [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         </span></span>
+<span><span class="co">#&gt; [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 </span></span>
+<span><span class="co">#&gt; [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          </span></span>
+<span><span class="co">#&gt; [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           </span></span>
+<span><span class="co">#&gt; [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          </span></span>
+<span><span class="co">#&gt; [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         </span></span>
+<span><span class="co">#&gt; [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         </span></span>
+<span><span class="co">#&gt; [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        </span></span>
+<span><span class="co">#&gt; [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
+<span><span class="co">#&gt; [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     </span></span>
+<span><span class="co">#&gt; [46] tools_4.6.2         htmltools_0.5.9</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

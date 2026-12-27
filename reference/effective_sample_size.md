@@ -33,5 +33,5 @@ Other density ratio and propensity:
 ``` r
 w <- runif(100, 0.5, 2)
 effective_sample_size(w)
-#> [1] 88.3534
+#> [1] 88.16525
 ```

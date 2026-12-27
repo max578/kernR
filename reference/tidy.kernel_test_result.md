@@ -59,6 +59,17 @@ A one-row `data.frame` with columns:
   Numeric. Effective sample size of the importance weights, or `NA` for
   unweighted tests.
 
+- no_verdict:
+
+  Character. Why
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md),
+  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  or
+  [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+  gave no p-value: `"interactions_not_fitted"`, `"no_overlap"`,
+  `"propensity_refused"` or `"low_ess"`. `NA` when there is a p-value,
+  and for all other tests.
+
 Subclasses contribute extra columns where they carry extra fields: an
 `mmd_ppc` result adds `surprise_bits` and `reject`; a
 [`conditional_calibration_test()`](https://max578.github.io/kernR/reference/conditional_calibration_test.md)
@@ -88,6 +99,6 @@ x <- matrix(rnorm(200L), 100L, 2L)
 y <- x[, 1L] + rnorm(100L)
 res <- hsic_test(x, y, n_permutations = 199L, seed = 1L)
 tidy(res)
-#>   term  statistic p.value   n n_permutations ess
-#> 1 HSIC 0.01021759   0.005 100            199  NA
+#>   term  statistic p.value   n n_permutations ess no_verdict
+#> 1 HSIC 0.01021759   0.005 100            199  NA       <NA>
 ```

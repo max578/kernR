@@ -9,7 +9,7 @@ the specified method."><meta property="og:image" content="https://max578.github.
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ the specified method."><meta property="og:image" content="https://max578.github.
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Select Kernel Bandwidth</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/bandwidth.R" class="external-link"><code>R/bandwidth.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/bandwidth.R" class="external-link"><code>R/bandwidth.R</code></a></small>
       <div class="d-none name"><code>select_bandwidth.Rd</code></div>
     </div>
 
@@ -72,8 +72,9 @@ positive number for fixed bandwidth.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
 <ul><li><p><code>"median"</code>: The median heuristic sets bandwidth to the square root
-of the median of pairwise squared distances. Robust default for most
-kernel tests (Gretton et al., 2012).</p></li>
+of the median of the positive pairwise squared distances. Distances that
+are zero up to rounding, including the rounding left by centring, are left
+out. Robust default for most kernel tests (Gretton et al., 2012).</p></li>
 <li><p><code>"scott"</code>: Scott's rule: <code>n^(-1/(d+4)) * sd_pooled</code>. Good for
 density estimation but may undersmooth for testing.</p></li>
 </ul></div>

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Did the management change shift the simulated distribution?</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-drdate-scenario.Rmd" class="external-link"><code>vignettes/kernR-drdate-scenario.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/vignettes/kernR-drdate-scenario.Rmd" class="external-link"><code>vignettes/kernR-drdate-scenario.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-drdate-scenario.Rmd</code></div>
     </div>
 
@@ -191,7 +191,7 @@ construction.</p>
 <span><span class="co">#&gt;   ensemble      : 60 realisations x 2 parameters | 4 observations</span></span>
 <span><span class="co">#&gt;   failure rate  : 0.00%</span></span>
 <span><span class="co">#&gt;   pesto version : 0.12.0.9000  apsim: NA</span></span>
-<span><span class="co">#&gt;   timestamp     : 2026-12-18T04:18:11+0000</span></span>
+<span><span class="co">#&gt;   timestamp     : 2026-12-27T03:49:32+0000</span></span>
 <span><span class="co">#&gt;   data hash     : sha256:vignette_wagga_baseline_2026</span></span></code></pre></div>
 <p>In production the two manifests come from
 <code><a href="https://max578.github.io/PESTO/reference/as_manifest.html" class="external-link">PESTO::as_manifest()</a></code> on two separate calibrations, but only
@@ -211,12 +211,13 @@ the shared-posterior construction above is the right one.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    DR-DATE (scenario) Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.800734 </span></span>
+<span><span class="co">#&gt; Statistic: 0.794154 </span></span>
 <span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         120 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.193)</span></span>
-<span><span class="co">#&gt; ESS:       59.4 </span></span>
+<span><span class="co">#&gt; ESS:       60.0 </span></span>
+<span><span class="co">#&gt; Groups:    24 (propensity model accepted) </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Scenario contrast</span></span>
 <span><span class="co">#&gt;   baseline      : wagga_baseline_2026 (n=60)</span></span>
@@ -238,7 +239,7 @@ intervention effect at all.</p>
 <span>  n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">2L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">res_null</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.6333333</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.4166667</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="restricting-the-test-to-named-outputs">Restricting the test to named outputs<a class="anchor" aria-label="anchor" href="#restricting-the-test-to-named-outputs"></a>
@@ -260,8 +261,8 @@ the comparison on the ones the decision turns on.</p>
 <col width="53%">
 <col width="18%">
 <col width="12%">
-<col width="9%">
-<col width="6%">
+<col width="10%">
+<col width="5%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Comparison</th>
@@ -274,23 +275,23 @@ the comparison on the ones the decision turns on.</p>
 <tr class="odd">
 <td align="left">baseline against intervention</td>
 <td align="left">o1, o2, o3, o4</td>
-<td align="right">0.8007</td>
+<td align="right">0.7942</td>
 <td align="right">0.0033</td>
-<td align="right">59.4</td>
+<td align="right">60</td>
 </tr>
 <tr class="even">
 <td align="left">baseline against a replicate of itself</td>
 <td align="left">o1, o2, o3, o4</td>
 <td align="right">0.0000</td>
-<td align="right">0.6333</td>
-<td align="right">58.7</td>
+<td align="right">0.4167</td>
+<td align="right">60</td>
 </tr>
 <tr class="odd">
 <td align="left">baseline against intervention, two outputs</td>
 <td align="left">o1, o3</td>
-<td align="right">0.9749</td>
+<td align="right">0.9748</td>
 <td align="right">0.0100</td>
-<td align="right">59.4</td>
+<td align="right">60</td>
 </tr>
 </tbody>
 </table>
@@ -349,12 +350,12 @@ is why these are errors and not warnings.</p>
 <h2 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a>
 </h2>
 <p>The shifted intervention is detected. The scenario test returns a
-statistic of 0.801 with a p-value of 0.0033, the smallest value 299
+statistic of 0.794 with a p-value of 0.0033, the smallest value 299
 permutations can express, across all 4 output columns of the manifest
 and 60 realisations per scenario. The effective sample size of the
-weights is 59.4 out of 120, and <code>ess_warning</code> is FALSE.</p>
+weights is 60 out of 120, and <code>ess_warning</code> is FALSE.</p>
 <p>Comparing the baseline against a replicate of itself returns a
-p-value of 0.633. The two ensembles are the same numbers, so the
+p-value of 0.417. The two ensembles are the same numbers, so the
 observed statistic is one draw from its own permutation null and the
 test correctly declines to find an effect; a scenario test that rejected
 here would be reporting the permutation scheme rather than the data.</p>
@@ -383,14 +384,13 @@ scenarios come from <em>different</em> calibration data the parameter
 posteriors differ, the full doubly robust correction runs, and it
 assumes positivity: every parameter region with non-zero density under
 one scenario must have non-zero density under the other. Two completely
-separated posteriors give the propensity model perfect separation and
-the test becomes uninformative, returning a p-value near one; the way
-out is a shared prior with overlapping calibration data, or a
-restriction to outputs whose causal pathway does not involve the
-separating parameters. The proxymix density-ratio backend that
-<code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> already offers, and which <em>Choosing a
-density-ratio backend</em> compares, is not among this function’s
-propensity options. Finally the null case is a single draw and
+separated posteriors give the propensity model perfect separation, and
+the test then gives no verdict: <code>p_value</code> is <code>NA</code>,
+with a warning. The way out is a shared prior with overlapping
+calibration data, or a restriction to outputs whose causal pathway does
+not involve the separating parameters. There is no verdict either with
+too few realisations for the number of parameters: ten parameters need
+99 realisations in all. Finally the null case is a single draw and
 demonstrates a verdict, not a type-I error rate.</p>
 </div>
 <div class="section level2">
@@ -446,23 +446,25 @@ follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] PESTO_0.12.0.9000 kernR_0.13.0     </span></span>
+<span><span class="co">#&gt; [1] PESTO_0.12.0.9000 kernR_0.14.0     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>
-<span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         </span></span>
-<span><span class="co">#&gt;  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     </span></span>
-<span><span class="co">#&gt; [13] glue_1.8.1          htmltools_0.5.9     ragg_1.6.0         </span></span>
-<span><span class="co">#&gt; [16] sass_0.5.0          scales_1.4.0        rmarkdown_2.32     </span></span>
-<span><span class="co">#&gt; [19] grid_4.6.2          evaluate_1.0.5      jquerylib_0.1.4    </span></span>
-<span><span class="co">#&gt; [22] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    </span></span>
-<span><span class="co">#&gt; [25] compiler_4.6.2      RColorBrewer_1.1-3  fs_2.1.0           </span></span>
-<span><span class="co">#&gt; [28] Rcpp_1.1.2          farver_2.1.2        systemfonts_1.3.6  </span></span>
-<span><span class="co">#&gt; [31] digest_0.6.39       viridisLite_0.4.3   R6_2.6.1           </span></span>
-<span><span class="co">#&gt; [34] bslib_0.12.0        withr_3.0.3         tools_4.6.2        </span></span>
-<span><span class="co">#&gt; [37] gtable_0.3.6        pkgdown_2.2.1       ggplot2_4.0.5      </span></span>
-<span><span class="co">#&gt; [40] cachem_1.1.0        desc_1.4.3</span></span></code></pre></div>
+<span><span class="co">#&gt;  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     </span></span>
+<span><span class="co">#&gt;  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    </span></span>
+<span><span class="co">#&gt;  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       </span></span>
+<span><span class="co">#&gt; [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      </span></span>
+<span><span class="co">#&gt; [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           </span></span>
+<span><span class="co">#&gt; [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         </span></span>
+<span><span class="co">#&gt; [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 </span></span>
+<span><span class="co">#&gt; [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          </span></span>
+<span><span class="co">#&gt; [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           </span></span>
+<span><span class="co">#&gt; [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          </span></span>
+<span><span class="co">#&gt; [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         </span></span>
+<span><span class="co">#&gt; [34] digest_0.6.39       grid_4.6.2          lifecycle_1.0.5    </span></span>
+<span><span class="co">#&gt; [37] nlme_3.1-171        vctrs_0.7.4         evaluate_1.0.5     </span></span>
+<span><span class="co">#&gt; [40] glue_1.8.1          data.table_1.18.6.1 farver_2.1.2       </span></span>
+<span><span class="co">#&gt; [43] ragg_1.6.0          rmarkdown_2.33      tools_4.6.2        </span></span>
+<span><span class="co">#&gt; [46] htmltools_0.5.9</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -47,7 +47,8 @@ joint_coverage_test(x, observed, outputs = NULL, ...)
 
 - ...:
 
-  Additional arguments passed between methods (currently unused).
+  For the `pesto_ensemble` and `pesto_ensemble_manifest` methods,
+  arguments passed on to the default method.
 
 - observed:
 
@@ -56,8 +57,8 @@ joint_coverage_test(x, observed, outputs = NULL, ...)
 
 - prerank:
 
-  Character. Pre-rank function: `"band_depth"` (default,
-  dependence-sensitive) or `"average"` (familiar dispersion reading).
+  Character. Pre-rank function: `"band_depth"` (default, centrality of
+  each point) or `"average"` (familiar dispersion reading).
 
 - levels:
 
@@ -77,7 +78,15 @@ joint_coverage_test(x, observed, outputs = NULL, ...)
 - seed:
 
   Integer or `NULL`. Random seed: multivariate ranks break pre-rank ties
-  at random, so a non-`NULL` seed makes the result reproducible.
+  at random, so a non-`NULL` seed makes the result reproducible. When
+  observations equal draws, the ranks use a random number stream derived
+  from `seed`, separate from the one that `set.seed(seed)` starts, so
+  `seed` may be the seed the data were made with. If you leave `seed` as
+  `NULL`, do not repeat the
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) call that made the
+  data just before the test: tied values would then be ranked with the
+  random numbers that made the data, and a calibrated ensemble can be
+  rejected far too often.
 
 - outputs:
 
@@ -143,19 +152,21 @@ The pre-rank function determines what miscalibration is visible:
 
   Ranks points by multivariate centrality (band depth; Thorarinsdottir
   et al. 2016). Sensitive to dependence / correlation miscalibration
-  that marginal and average-rank methods miss. The reading is a *slope*:
-  a mean rank below `0.5` means observations fall outside the ensemble
-  cloud (jointly under-dispersed); above `0.5` means they sit too
-  centrally (over-dispersed); a non-uniform histogram with a central
-  mean signals a dependence error that is not a pure dispersion shift.
+  that marginal methods miss. The reading is a *slope*: a mean rank
+  below `0.5` means observations fall outside the ensemble cloud
+  (jointly under-dispersed); above `0.5` means they sit too centrally
+  (over-dispersed); a non-uniform histogram with a central mean signals
+  a dependence error that is not a pure dispersion shift.
 
 - `"average"`:
 
   Ranks points by the sum of their per-dimension ranks (Gneiting et al.
   2008). Gives the familiar rank-histogram reading – a U-shape and a
   dispersion ratio above one mean under-dispersion, an inverted-U and a
-  ratio below one mean over-dispersion – but is weaker against
-  correlation-only errors.
+  ratio below one mean over-dispersion. It also detects errors of
+  correlation: in simulations with two normal outputs, independent in
+  the ensemble and correlated in the observations, it rejected more
+  often than band depth.
 
 Under calibration the multivariate rank is uniform on
 `{1, ..., n_draws + 1}` for either pre-rank, so the chi-squared
@@ -168,6 +179,11 @@ With few held-out observations the uniformity test has low power; read
 the dispersion and mean-rank summaries alongside it. A joint test needs
 at least two output dimensions; for a single output use
 [`coverage_test()`](https://max578.github.io/kernR/reference/coverage_test.md).
+
+**Tied values.** Counts and other discrete outputs give observations
+that equal some of the draws. When that happens in any output, draws and
+observations are ranked together once, and equal pre-ranks are put in
+random order by one rule for draws and observations alike.
 
 ## References
 
@@ -219,7 +235,7 @@ joint_coverage_test(ens_ok, obs, seed = 1L)
 #>   Joint (multivariate) calibration diagnostic
 #> 
 #> Ensemble:    2000 draws x 2 dims; 60 held-out obs
-#> Pre-rank:    band_depth (dependence-sensitive)
+#> Pre-rank:    band_depth (centrality)
 #> Coverage:    50%->53%   80%->80%   90%->88%  (nominal -> empirical rank band)
 #> Mean rank:   0.581 (0.5 = calibrated; <0.5 obs outlying, >0.5 obs central)
 #> Dispersion:  ratio = 0.883 (Var(rank)/(1/12))
@@ -235,7 +251,7 @@ joint_coverage_test(ens_indep, obs, seed = 1L)
 #>   Joint (multivariate) calibration diagnostic
 #> 
 #> Ensemble:    2000 draws x 2 dims; 60 held-out obs
-#> Pre-rank:    band_depth (dependence-sensitive)
+#> Pre-rank:    band_depth (centrality)
 #> Coverage:    50%->37%   80%->62%   90%->77%  (nominal -> empirical rank band)
 #> Mean rank:   0.622 (0.5 = calibrated; <0.5 obs outlying, >0.5 obs central)
 #> Dispersion:  ratio = 1.225 (Var(rank)/(1/12))

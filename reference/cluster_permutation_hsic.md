@@ -1,7 +1,6 @@
 # Cluster-Based Permutation for bd-HSIC
 
-Permutes Y indices within clusters of similar conditional densities
-p(x\|z), ensuring valid exchangeability under the null.
+Permutes Y indices within the given groups of rows.
 
 ## Usage
 

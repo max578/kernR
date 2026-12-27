@@ -40,9 +40,10 @@ and
 expose that step on its own, with four interchangeable backends. Second
 it computes HSIC between treatment and outcome under those weights, so
 any dependence the kernel can represent counts, curved or otherwise.
-Third it builds the null by permuting the outcome *within clusters of
-similar conditional density* $`p(x \mid z)`$, so the permutation
-respects the confounding structure instead of destroying it.
+Third it builds the null by permuting the outcome among plots with a
+similar propensity score, the treatment expected from the confounders.
+If the score misses part of how treatment depends on the confounders,
+the test returns no p-value.
 
 [`kernel_causal_test()`](https://max578.github.io/kernR/reference/kernel_causal_test.md)
 is the formula front door to the same machinery: `y ~ x | z1 + z2` names
@@ -75,13 +76,15 @@ fit_linear
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.0182464 
+#> Statistic: 0.0134739 
 #> P-value:   0.0033 
-#> N:         150 
+#> N:         300 
 #> Perms:     299 
-#> Kernel X:  rbf (bw = 1.062)
-#> Kernel Y:  rbf (bw = 1.425)
-#> ESS:       149.7
+#> Kernel X:  rbf (bw = 1.016)
+#> Kernel Y:  rbf (bw = 1.374)
+#> ESS:       235.6 
+#> Tail k:    0.342 (threshold 0.7) 
+#> Groups:    40 (propensity model accepted)
 ```
 
 ### No causal effect, confounding only
@@ -107,13 +110,15 @@ fit_confounded
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.0022688 
-#> P-value:   0.5000 
-#> N:         150 
+#> Statistic: 0.000843601 
+#> P-value:   0.1733 
+#> N:         300 
 #> Perms:     299 
-#> Kernel X:  rbf (bw = 1.062)
-#> Kernel Y:  rbf (bw = 1.553)
-#> ESS:       149.7
+#> Kernel X:  rbf (bw = 1.016)
+#> Kernel Y:  rbf (bw = 1.488)
+#> ESS:       235.6 
+#> Tail k:    0.342 (threshold 0.7) 
+#> Groups:    40 (propensity model accepted)
 ```
 
 ### A curved causal effect
@@ -128,7 +133,7 @@ close to zero.
 set.seed(42L)
 n_quad <- 400L
 z_quad <- matrix(rnorm(n_quad * 2L), n_quad, 2L)
-x_quad <- z_quad[, 1L] + rnorm(n_quad)
+x_quad <- 0.7 * z_quad[, 1L] + rnorm(n_quad)
 y_quad <- x_quad^2 + z_quad[, 2L] + rnorm(n_quad, sd = 0.5)
 
 fit_quadratic <- bd_hsic_test(x_quad, y_quad, z_quad,
@@ -138,13 +143,15 @@ fit_quadratic
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.0206771 
+#> Statistic: 0.00577051 
 #> P-value:   0.0033 
-#> N:         200 
+#> N:         400 
 #> Perms:     299 
-#> Kernel X:  rbf (bw = 1.299)
-#> Kernel Y:  rbf (bw = 2.029)
-#> ESS:       199.6
+#> Kernel X:  rbf (bw = 1.157)
+#> Kernel Y:  rbf (bw = 1.856)
+#> ESS:       254.7 
+#> Tail k:    0.531 (threshold 0.7) 
+#> Groups:    40 (propensity model accepted)
 ```
 
 ### The formula interface
@@ -163,13 +170,15 @@ fit_formula
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.0206771 
+#> Statistic: 0.00577051 
 #> P-value:   0.0033 
-#> N:         200 
+#> N:         400 
 #> Perms:     299 
-#> Kernel X:  rbf (bw = 1.299)
-#> Kernel Y:  rbf (bw = 2.029)
-#> ESS:       199.6
+#> Kernel X:  rbf (bw = 1.157)
+#> Kernel Y:  rbf (bw = 1.856)
+#> ESS:       254.7 
+#> Tail k:    0.531 (threshold 0.7) 
+#> Groups:    40 (propensity model accepted)
 ```
 
 ### The figure: two nulls, two verdicts
@@ -201,7 +210,7 @@ ggplot2::ggplot(null_df, ggplot2::aes(x = statistic, fill = design)) +
   ggplot2::scale_colour_viridis_d(name = "design", end = 0.85) +
   ggplot2::labs(
     x = "weighted HSIC statistic (unitless)",
-    y = "cluster permutations",
+    y = "permutations",
     title = "Where the observed statistic falls in its own null"
   ) +
   ggplot2::theme_minimal()
@@ -220,28 +229,27 @@ observed statistic marked by a vertical line in the matching colour. The
 two nulls are nearly the same shape; only the observed statistics
 separate the two designs.
 
-| Design                       | Statistic | p-value |   ESS | Test n |
-|:-----------------------------|----------:|--------:|------:|-------:|
-| linear causal effect         |    0.0182 |  0.0033 | 149.7 |    150 |
-| confounding only             |    0.0023 |  0.5000 | 149.7 |    150 |
-| quadratic causal effect      |    0.0207 |  0.0033 | 199.6 |    200 |
-| quadratic, formula interface |    0.0207 |  0.0033 | 199.6 |    200 |
+| Design                       | Statistic | p-value |   ESS |   n |
+|:-----------------------------|----------:|--------:|------:|----:|
+| linear causal effect         |    0.0135 |  0.0033 | 235.6 | 300 |
+| confounding only             |    0.0008 |  0.1733 | 235.6 | 300 |
+| quadratic causal effect      |    0.0058 |  0.0033 | 254.7 | 400 |
+| quadratic, formula interface |    0.0058 |  0.0033 | 254.7 | 400 |
 
 bd-HSIC verdicts on the three synthetic designs, each against a 299-draw
-cluster-permutation null. {.table}
+permutation null. {.table}
 
 ### When the test declines to answer
 
-The density-ratio weights are the whole adjustment, so a verdict is
-worth exactly as much as they are.
+A verdict is worth as much as the adjustment behind it.
 [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
-measures that with the effective sample size of the weights and refuses
-to stand behind a p-value computed from a handful of dominant
-observations. The design below is the ordinary way that happens in a
-field record: too many covariates for too few plots. Fifty plots carry a
-24-column soil and climate block, and the management variable is a
-function of the whole block, so the reweighting has almost no
-independent information to work with.
+checks the weights twice, with their effective sample size and with the
+shape of their upper tail. It also fits a model of the treatment given
+the covariates, and gives no p-value when that model is refused or when
+the plots are too few for it. The design below is the ordinary way that
+happens in a field record: too many covariates for too few plots. Fifty
+plots carry a 24-column soil and climate block, and the management
+variable is a function of the whole block.
 
 ``` r
 
@@ -252,11 +260,13 @@ z_thin <- matrix(rnorm(n_plots * n_cov), n_plots, n_cov)
 x_thin <- rowSums(z_thin) / sqrt(n_cov) + rnorm(n_plots)
 y_thin <- 0.5 * x_thin + rnorm(n_plots)
 
-gate_message <- NULL
+gate_message <- character()
 fit_thin <- withCallingHandlers(
   bd_hsic_test(x_thin, y_thin, z_thin, n_permutations = 199L, seed = 1L),
   warning = function(w) {
-    gate_message <<- conditionMessage(w)
+    if (startsWith(conditionMessage(w), "bd_hsic_test()")) {
+      gate_message <<- c(gate_message, conditionMessage(w))
+    }
     invokeRestart("muffleWarning")
   }
 )
@@ -266,49 +276,118 @@ class(fit_thin)
 #> [1] "kernR_abstention"   "kernel_test_result"
 ```
 
-The gate states its own case; the message is captured above rather than
-printed as a condition so that this vignette renders without warnings.
+Each gate states its own case. The messages are captured above rather
+than printed as conditions so that this vignette renders without
+warnings.
 
-> bd_hsic_test(): ESS (1.6) is below 10% of n_test (25). The weighted
-> test statistic is dominated by a small number of high-weight
-> observations; the resulting p-value is not a reliable verdict.
-> Increase n, switch density_ratio backend, or tighten the design.
+> bd_hsic_test(): x is largely predictable from z: R^2(x \| z) is 0.63.
+> From 0.5 on, the weights have infinite variance for any rescaling of
+> the reference density (Gaussian x and z), and p_star_scale was set
+> to 1. A p-value from these weights should not be trusted. See ‘Strong
+> confounding’ in ?bd_hsic_test. To test whether y depends on x given z,
+> use conditional_hsic_test().
+
+> bd_hsic_test(): no verdict, `p_value` is NA. 50 rows are too few to
+> allow for interactions among 24 confounders. An interaction that is
+> left out can look like an effect of the treatment. Use fewer
+> confounders, or more rows: this design needs 488.
 
 ## Read
 
-On the linear design the weighted HSIC statistic is 0.0182 against a
-null whose draws reach 0.0172, giving a p-value of 0.0033: the effect
+On the linear design the weighted HSIC statistic is 0.0135 against a
+null whose draws reach 0.00299, giving a p-value of 0.0033: the effect
 survives adjustment, which it should, because it was built in. On the
 confounding-only design the raw correlation between treatment and
 outcome is 0.128 – an association any unadjusted test would report – yet
-the adjusted statistic is 0.00227 with a p-value of 0.5. The reweighting
-has removed the association, which is the whole point: what looked like
-an effect was the soil.
+the adjusted statistic is 8.44^{-4} with a p-value of 0.173. The
+reweighting has removed the association, which is the whole point: what
+looked like an effect was the soil.
 
 The curved design is where a kernel statistic separates from a linear
 adjustment. The treatment enters the outcome as its square, so the
 average slope over the sample is close to zero and a partialling-out
-method has nothing to find; bd-HSIC returns 0.0207 with a p-value of
+method has nothing to find; bd-HSIC returns 0.00577 with a p-value of
 0.0033. The formula interface reaches the same verdict on the same data,
-statistic 0.0207, p-value 0.0033.
+statistic 0.00577, p-value 0.0033.
 
 The figure carries the part the table cannot. The two permutation nulls
 are almost the same distribution: the null does not know which design
-produced it, because within-cluster permutation preserves the
-confounding structure in both cases. What differs is where the observed
-statistic lands, and that is what the p-values report.
+produced it, because permuting among plots with a similar score keeps
+the confounding structure in both cases. What differs is where the
+observed statistic lands, and that is what the p-values report.
 
-The last design is the one an analyst most needs to recognise. The
-effective sample size of the density-ratio weights collapses to 1.6 out
-of 25 test observations, a fraction of 0.065, below the default floor of
-0.1. The test still returns a p-value – 0.145 on this run – and that
-number should not be used.
+The last design is the one an analyst most needs to recognise. An
+interaction between two covariates can look like an effect of the
+treatment, and 50 rows are far too few to allow for the interactions of
+24 covariates. `p_value` is NA, and `no_verdict` is
+`"interactions_not_fitted"`. The tail check fires too: a linear model of
+the management variable fits the sample too well ($`R^2`$ 0.63, against
+a true value of 0.5), and at that strength of confounding no reference
+density gives the weights a finite variance.
 [`is_kernR_abstention()`](https://max578.github.io/kernR/reference/is_kernR_abstention.md)
 is TRUE and the result carries the class `kernR_abstention` ahead of
 `kernel_test_result`, which is how an orchestra consumer downstream
 recognises that kernR declined to stand behind its own verdict without
-having to know kernR’s field names. The remedy is in the message: more
-plots, a different density-ratio backend, or a smaller adjustment set.
+having to know kernR’s field names. The remedies are more plots, a
+smaller adjustment set, or a test of the effect among plots with similar
+covariates, which the next section describes.
+
+## Comparing plots with similar covariates
+
+[`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
+asks whether `y` is independent of `x` given `z`. Under the same
+back-door assumption, that is the hypothesis that management has no
+effect at any value of the covariates. It uses no weights. Its null
+comes from new draws of `x` from a model of `x` given `z`, so it needs
+only that `x` varies among plots with similar covariates. That model is
+checked first: when the mean or the spread of `x` still depends on the
+covariates in a way the model misses, the test gives no verdict. Here
+the management variable is largely predictable from two covariates, and
+it has a linear effect on yield.
+
+``` r
+
+set.seed(11L)
+n_strong <- 300L
+z_strong <- matrix(rnorm(n_strong * 2L), n_strong, 2L)
+x_strong <- 0.9 * z_strong[, 1L] + 0.3 * z_strong[, 2L] +
+  0.45 * rnorm(n_strong)
+y_effect <- 0.5 * x_strong + z_strong[, 1L] + rnorm(n_strong)
+y_none <- z_strong[, 1L] + z_strong[, 2L] + rnorm(n_strong)
+
+bd_strong <- suppressWarnings(
+  bd_hsic_test(x_strong, y_effect, z_strong, n_permutations = 199L,
+               seed = 1L)
+)
+cond_effect <- conditional_hsic_test(x_strong, y_effect, z_strong,
+  n_permutations = 99L, seed = 1L
+)
+cond_none <- conditional_hsic_test(x_strong, y_none, z_strong,
+  n_permutations = 99L, seed = 1L
+)
+cond_effect
+#> 
+#>    conditional HSIC Test
+#> 
+#> Statistic: 0.00209125 
+#> P-value:   0.0100 
+#> N:         300 
+#> Perms:     99 
+#> Kernel X:  rbf (bw = 0.4176)
+#> Kernel Y:  rbf (bw = 0.9531)
+#> Model:     x given z accepted
+```
+
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+declines on these data: its weights have an effective sample size of 5
+out of 300 and a tail shape of 0.73, and its p-value of 0.095 misses the
+effect.
+[`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
+finds it, with a p-value of 0.01, although `x` given `z` has an $`R^2`$
+of 0.81. On the same treatment with yield built from the covariates
+alone, its p-value is 1. When `x` is an exact function of `z`, no
+variation is left to compare, and the test stops with an error rather
+than returning a p-value.
 
 ## Limits
 
@@ -320,22 +399,22 @@ and an omitted confounder produces a confident wrong answer with a
 healthy ESS. The density-ratio step is a fitted model too, so a badly
 specified ratio biases the weighted statistic even when the ESS looks
 acceptable; the ESS floor catches collapse, not misspecification. The
-cluster permutation assumes exchangeability within its
-propensity-similarity clusters, which is a weaker assumption than
-independence but not a free one, and it is the wrong assumption when the
-design has its own hierarchy. Finally the p-values above are permutation
-p-values and cannot fall below `1 / (n_permutations + 1)`.
+permutation assumes that plots with a similar propensity score are
+exchangeable. Two checks of the propensity model guard that assumption,
+but they see only the covariates supplied, and they find less the fewer
+plots there are. When the design has sites or blocks, pass them as
+`cluster_id`. Finally the p-values above are permutation p-values and
+cannot fall below `1 / (n_permutations + 1)`.
 
 ## What to read next
 
 *Choosing a density-ratio backend* compares the four backends behind the
 adjustment step on one confounded design, and is the place to go when
 the ESS diagnostic above is unsatisfactory. *Multi-site trials and the
-permutation null* replaces the propensity-similarity clustering used
-here with the design’s own sites, which is the right choice whenever the
-design tells you who is exchangeable with whom. *A treatment that
-changes the spread and not the mean* asks the distributional version of
-the same causal question for a binary treatment.
+permutation null* keeps the permutation inside the design’s own sites,
+which is the right choice whenever the design has them. *A treatment
+that changes the spread and not the mean* asks the distributional
+version of the same causal question for a binary treatment.
 
 ## References
 
@@ -345,9 +424,10 @@ the same causal question for a binary treatment.
 
 ## Reproduce
 
-Seed `42` for the three causal designs and `9` for the collapsed-ESS
-design; `seed = 1L` passed to every test so the density-ratio fit and
-the permutation draws are fixed. Package versions follow.
+Seed `42` for the three causal designs, `9` for the collapsed-ESS design
+and `11` for the strongly confounded design; `seed = 1L` passed to every
+test so the density-ratio fit and the permutation draws are fixed.
+Package versions follow.
 
 ``` r
 
@@ -373,21 +453,23 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.13.0
+#> [1] kernR_0.14.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
-#>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
-#> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
-#> [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  
-#> [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       
-#> [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     
-#> [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        
-#> [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 
-#> [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       
-#> [31] systemfonts_1.3.6   digest_0.6.39       viridisLite_0.4.3  
-#> [34] R6_2.6.1            bslib_0.12.0        withr_3.0.3        
-#> [37] tools_4.6.2         gtable_0.3.6        pkgdown_2.2.1      
-#> [40] ggplot2_4.0.5       cachem_1.1.0        desc_1.4.3
+#>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
+#>  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    
+#>  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       
+#> [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      
+#> [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           
+#> [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         
+#> [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 
+#> [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          
+#> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
+#> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
+#> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
+#> [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         
+#> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
+#> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
+#> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     
+#> [46] tools_4.6.2         htmltools_0.5.9
 ```

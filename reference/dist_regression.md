@@ -110,6 +110,10 @@ An object of class `"dist_regression"` with components:
   from the inner Gram via \\\\\hat\mu_i - \hat\mu_j\\^2 = G\_{ii} - 2
   G\_{ij} + G\_{jj}\\.
 
+**No intercept.** The fit has none, so predictions shrink towards 0, not
+towards the mean of `y`, as `lambda` grows. When the mean of `y` is far
+from 0, subtract it before the fit and add it back to the predictions.
+
 Typical ag-systems use: each paddock contributes a *bag* of soil-core
 measurements (variable depth, multiple cores per paddock); the
 regression predicts paddock-level yield from the distributional shape of

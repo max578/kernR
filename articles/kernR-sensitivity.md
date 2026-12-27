@@ -36,7 +36,9 @@ S_j^{\mathrm{HSIC}}
 
 bounded like a Sobol index, comparable across parameters, and sensitive
 to any change in the conditional distribution of the output, including
-the mean-preserving ones.
+the mean-preserving ones. Da Veiga (2015, eq. 19) defines the index as
+the square root of this ratio. kernR reports the ratio itself, which
+ranks the inputs in the same order.
 
 [`hsic_sensitivity()`](https://max578.github.io/kernR/reference/hsic_sensitivity.md)
 computes it for every parameter against every output, with a permutation
@@ -54,8 +56,8 @@ T_j^{\mathrm{HSIC}}
 which measures the contribution of $`X_j`$ directly plus through every
 interaction it takes part in. `total_order_ci = TRUE` attaches a
 pair-bootstrap percentile interval to each total-order index, and
-`total_order_test = "cond_perm"` attaches a conditional-permutation
-significance test to it.
+`total_order_test = "cond_perm"` tests whether each input affects the
+output at all, alone or through interactions, by permuting that input.
 [`lhs_design()`](https://max578.github.io/kernR/reference/lhs_design.md)
 builds the design;
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
@@ -340,10 +342,11 @@ approximately $`1 / (1 + B)`$ regardless. The field was removed.
 
 ### The properly calibrated significance test
 
-The replacement tests $`H_0`$: $`X_j`$ is independent of $`Y`$ given
-$`X_{\sim j}`$, by clustering the design on similarity in
-$`X_{\sim j}`$, permuting the output within each cluster, and
-recomputing $`T_j`$ on every permuted design.
+The replacement tests $`H_0`$: $`Y`$ does not depend on $`X_j`$ once
+$`X_{\sim j}`$ is known. It compares
+$`\mathrm{HSIC}(X_j, (X_{\sim j}, Y))`$ with its values when the $`X_j`$
+column is permuted, which is exact for inputs drawn independently, as
+they are here.
 
 ``` r
 
@@ -356,13 +359,13 @@ cp_df <- as.data.frame(fit_cp)[, c(
 )]
 ```
 
-| Parameter | Output | Total-order T | Conditional-permutation p-value |
-|:----------|:-------|--------------:|--------------------------------:|
-| x1        | y1     |         0.884 |                            0.51 |
-| x2        | y1     |         0.279 |                            0.89 |
+| Parameter | Output | Total-order T | Total-effect p-value |
+|:----------|:-------|--------------:|---------------------:|
+| x1        | y1     |         0.884 |                0.005 |
+| x2        | y1     |         0.279 |                0.005 |
 
-Conditional-permutation test of the total-order index on the
-near-additive design, 199 permutations. {.table}
+Total-effect test of each input on the near-additive design, 199
+permutations. {.table}
 
 ## Read
 
@@ -399,11 +402,11 @@ absence, and the difference has no null distribution of its own.
 
 The pair-bootstrap interval on the near-additive design puts the
 total-order index for `x1` between 0.836 and 0.92, an interval on the
-magnitude and not a test. The conditional-permutation test supplies the
-verdict the interval cannot: on this additive design the two total-order
-p-values are 0.51 and 0.89, so neither total-order index survives its
-own null. That is the expected answer where there is no interaction to
-find, and it agrees with the small `T` minus `S` gap in the table above.
+magnitude and not a test. The total-effect test supplies the verdict the
+interval cannot: on this additive design the two p-values are 0.005 and
+0.005, so both inputs change the output. The test detects a total
+effect, not an interaction. Interaction stays a reading of the `T` minus
+`S` gap, which is small here.
 
 ## Limits
 
@@ -418,12 +421,12 @@ mean effects are present, so the disagreement rather than the agreement
 is what carries information. The quantity `T` minus `S` is an
 uncalibrated contrast, not a variance-budget identity, and is not zero
 on an additive model, because the two indices are built from different
-normalisers; the conditional-permutation test is the calibrated
-statement about the same question. The Sobol comparison in this vignette
-is stated as code and a claim about the direction of the result; it is
-not run here, and a reader who needs the numbers should run it. Finally,
-every p-value here is a permutation p-value bounded below by
-`1 / (n_permutations + 1)`.
+normalisers. The total-effect test is calibrated, but it answers whether
+an input matters at all, not whether it interacts. The Sobol comparison
+in this vignette is stated as code and a claim about the direction of
+the result; it is not run here, and a reader who needs the numbers
+should run it. Finally, every p-value here is a permutation p-value
+bounded below by `1 / (n_permutations + 1)`.
 
 ## Notes on practice
 
@@ -439,8 +442,8 @@ a significance verdict on the first-order indices is also wanted.
 matrices on each $`X_{\sim j}`$ plus order $`p q n^2`$ for the HSIC
 evaluations, similar in scale to first-order. The pair bootstrap
 multiplies that by `n_bootstrap`, which defaults to 200, and the
-conditional-permutation test multiplies it by the permutation count, so
-both should be budgeted for.
+total-effect test multiplies it by the permutation count, so both should
+be budgeted for.
 
 **Nystrom acceleration for total-order** is deliberately not exposed.
 Folding
@@ -473,8 +476,8 @@ the HSIC statistic these indices normalise.
 Seed `1` for the simulator noise, `seed = 11L` for the Latin-hypercube
 design and the first-order permutation null, `42` for the
 pure-interaction design, and `seed` values `1`, `7` and `21` for the
-additive design, the pair bootstrap and the conditional-permutation
-test. Package versions follow.
+additive design, the pair bootstrap and the total-effect test. Package
+versions follow.
 
 ``` r
 
@@ -500,16 +503,16 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.13.0
+#> [1] kernR_0.14.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         
-#>  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         
+#>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.53         
+#>  [4] rlang_1.3.0         xfun_0.64           otel_0.3.0         
 #>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
-#> [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     
+#> [10] data.table_1.18.6.1 jsonlite_2.1.0      labeling_0.4.3     
 #> [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  
 #> [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       
-#> [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     
+#> [19] rmarkdown_2.33      grid_4.6.2          evaluate_1.0.5     
 #> [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        
 #> [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 
 #> [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       

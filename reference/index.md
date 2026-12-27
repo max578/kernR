@@ -64,10 +64,13 @@ acceleration.
 ## Causal association (bd-HSIC)
 
 Backdoor-adjusted HSIC for testing causal association after confounder
-adjustment.
+adjustment, and the conditional HSIC test of no effect given the
+confounders.
 
 - [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
   : Backdoor-HSIC Test for Causal Association
+- [`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
+  : Conditional HSIC Test of No Effect Given Confounders
 
 ## Mechanism-consistency test
 
@@ -106,7 +109,8 @@ including a PESTO-scenario convenience.
 
 ## Hierarchical and clustered designs
 
-Within-cluster permutation for nested data (farms, hospitals, schools).
+Tests for clustered data (farms, hospitals, schools), with treatment
+assigned within clusters or to whole clusters.
 
 - [`hierarchical_test()`](https://max578.github.io/kernR/reference/hierarchical_test.md)
   : Hierarchical Kernel Causal Test

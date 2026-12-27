@@ -21,7 +21,7 @@ coverage_test() passes – is caught here."><meta property="og:image" content="h
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ coverage_test() passes – is caught here."><meta property="og:image" content="h
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Joint (Multivariate) Calibration Diagnostic for a Predictive Ensemble</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/joint-coverage.R" class="external-link"><code>R/joint-coverage.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/joint-coverage.R" class="external-link"><code>R/joint-coverage.R</code></a></small>
       <div class="d-none name"><code>joint_coverage_test.Rd</code></div>
     </div>
 
@@ -97,7 +97,8 @@ ensemble with correct margins but a mis-specified correlation – which
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed between methods (currently unused).</p></dd>
+<dd><p>For the <code>pesto_ensemble</code> and <code>pesto_ensemble_manifest</code> methods,
+arguments passed on to the default method.</p></dd>
 
 
 <dt id="arg-observed">observed<a class="anchor" aria-label="anchor" href="#arg-observed"></a></dt>
@@ -107,7 +108,7 @@ is a <code>pesto_ensemble</code> carrying an <code>observed</code> slot, may be 
 
 <dt id="arg-prerank">prerank<a class="anchor" aria-label="anchor" href="#arg-prerank"></a></dt>
 <dd><p>Character. Pre-rank function: <code>"band_depth"</code> (default,
-dependence-sensitive) or <code>"average"</code> (familiar dispersion reading).</p></dd>
+centrality of each point) or <code>"average"</code> (familiar dispersion reading).</p></dd>
 
 
 <dt id="arg-levels">levels<a class="anchor" aria-label="anchor" href="#arg-levels"></a></dt>
@@ -128,7 +129,13 @@ verdict. Default <code>0.05</code>.</p></dd>
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Integer or <code>NULL</code>. Random seed: multivariate ranks break
 pre-rank ties at random, so a non-<code>NULL</code> seed makes the result
-reproducible.</p></dd>
+reproducible. When observations equal draws, the ranks use a random number
+stream derived from <code>seed</code>, separate from the one that <code>set.seed(seed)</code>
+starts, so <code>seed</code> may be the seed the data were made with. If you leave
+<code>seed</code> as <code>NULL</code>, do not repeat the <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> call that made the data
+just before the test: tied values would then be ranked with the random
+numbers that made the data, and a calibrated ensemble can be rejected far
+too often.</p></dd>
 
 
 <dt id="arg-outputs">outputs<a class="anchor" aria-label="anchor" href="#arg-outputs"></a></dt>
@@ -182,7 +189,7 @@ primary direction signal for <code>prerank = "band_depth"</code>).</p></dd>
     <p>The pre-rank function determines what miscalibration is visible:</p><dl><dt><code>"band_depth"</code> (default)</dt>
 <dd><p>Ranks points by multivariate centrality
 (band depth; Thorarinsdottir et al. 2016). Sensitive to dependence /
-correlation miscalibration that marginal and average-rank methods miss.
+correlation miscalibration that marginal methods miss.
 The reading is a <em>slope</em>: a mean rank below <code>0.5</code> means observations fall
 outside the ensemble cloud (jointly under-dispersed); above <code>0.5</code> means
 they sit too centrally (over-dispersed); a non-uniform histogram with a
@@ -193,8 +200,10 @@ shift.</p></dd>
 <dd><p>Ranks points by the sum of their per-dimension ranks
 (Gneiting et al. 2008). Gives the familiar rank-histogram reading – a
 U-shape and a dispersion ratio above one mean under-dispersion, an
-inverted-U and a ratio below one mean over-dispersion – but is weaker
-against correlation-only errors.</p></dd>
+inverted-U and a ratio below one mean over-dispersion. It also detects
+errors of correlation: in simulations with two normal outputs,
+independent in the ensemble and correlated in the observations, it
+rejected more often than band depth.</p></dd>
 
 
 </dl><p>Under calibration the multivariate rank is uniform on <code>{1, ..., n_draws + 1}</code>
@@ -205,6 +214,10 @@ statistic by <code>1 + n_obs / n_draws</code>, as in <code><a href="coverage_tes
 few held-out observations the uniformity test has low power; read the
 dispersion and mean-rank summaries alongside it. A joint test needs at least
 two output dimensions; for a single output use <code><a href="coverage_test.html">coverage_test()</a></code>.</p>
+<p><strong>Tied values.</strong> Counts and other discrete outputs give observations that
+equal some of the draws. When that happens in any output, draws and
+observations are ranked together once, and equal pre-ranks are put in random
+order by one rule for draws and observations alike.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -250,7 +263,7 @@ parameters, <code><a href="coverage_test.html">coverage_test()</a></code>, <code
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Joint (multivariate) calibration diagnostic</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ensemble:    2000 draws x 2 dims; 60 held-out obs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pre-rank:    band_depth (dependence-sensitive)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pre-rank:    band_depth (centrality)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coverage:    50%-&gt;53%   80%-&gt;80%   90%-&gt;88%  (nominal -&gt; empirical rank band)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean rank:   0.581 (0.5 = calibrated; &lt;0.5 obs outlying, &gt;0.5 obs central)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Dispersion:  ratio = 0.883 (Var(rank)/(1/12))</span>
@@ -266,7 +279,7 @@ parameters, <code><a href="coverage_test.html">coverage_test()</a></code>, <code
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Joint (multivariate) calibration diagnostic</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ensemble:    2000 draws x 2 dims; 60 held-out obs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pre-rank:    band_depth (dependence-sensitive)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pre-rank:    band_depth (centrality)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coverage:    50%-&gt;37%   80%-&gt;62%   90%-&gt;77%  (nominal -&gt; empirical rank band)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean rank:   0.622 (0.5 = calibrated; &lt;0.5 obs outlying, &gt;0.5 obs central)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Dispersion:  ratio = 1.225 (Var(rank)/(1/12))</span>

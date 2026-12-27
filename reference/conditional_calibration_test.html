@@ -21,7 +21,7 @@ outcome, pass the matrix returned by rosenblatt_pit()."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ outcome, pass the matrix returned by rosenblatt_pit()."><meta property="og:image
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Conditional calibration test for a predictive model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/conditional-calibration.R" class="external-link"><code>R/conditional-calibration.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/conditional-calibration.R" class="external-link"><code>R/conditional-calibration.R</code></a></small>
       <div class="d-none name"><code>conditional_calibration_test.Rd</code></div>
     </div>
 
@@ -125,7 +125,13 @@ conditional and the marginal null.</p></dd>
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Integer or <code>NULL</code>. Random seed for the randomised transform and
-the bootstrap multipliers.</p></dd>
+the bootstrap multipliers. With <code>type = "draws"</code> both use a random number
+stream derived from <code>seed</code>, separate from the one that <code>set.seed(seed)</code>
+starts, so <code>seed</code> may be the seed the data were made with. If you leave
+<code>seed</code> as <code>NULL</code> with <code>type = "draws"</code>, do not repeat the <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> call
+that made the data just before the test: the randomised transform would then
+use the random numbers that made the data, and a calibrated forecast can be
+rejected far too often.</p></dd>
 
 
 <dt id="arg-gradient">gradient<a class="anchor" aria-label="anchor" href="#arg-gradient"></a></dt>
@@ -173,7 +179,8 @@ at which the test's size was checked (100). An <code>"undetermined"</code> resul
 also carries the <code>kernR_abstention</code> class.</p></dd>
 
 <dt>reject</dt>
-<dd><p>Logical, <code>p_value &lt;= alpha</code>.</p></dd>
+<dd><p>Logical, <code>p_value &lt;= alpha</code>, or <code>NA</code> when <code>verdict</code> is
+<code>"undetermined"</code>.</p></dd>
 
 <dt>pit</dt>
 <dd><p>The transform values used (a matrix for a multivariate

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Multi-site trials and the permutation null</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-hierarchical-bdhsic.Rmd" class="external-link"><code>vignettes/kernR-hierarchical-bdhsic.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/vignettes/kernR-hierarchical-bdhsic.Rmd" class="external-link"><code>vignettes/kernR-hierarchical-bdhsic.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-hierarchical-bdhsic.Rmd</code></div>
     </div>
 
@@ -89,20 +89,19 @@ the effect removed.</p>
 <h2 id="what">What<a class="anchor" aria-label="anchor" href="#what"></a>
 </h2>
 <p><code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> builds its permutation null by shuffling
-the outcome within clusters of observations that are exchangeable. Which
-observations those are is the whole question, and the function offers
-three answers.</p>
-<p>The default, <code>permutation = "auto"</code> with no
-<code>cluster_id</code>, clusters on similarity in the estimated
-conditional density of treatment given the confounders, following Hu,
-Sejdinovic and Evans (2024); it is the right choice when the design has
-no natural grouping, and the vignette <em>Does the treatment cause the
-outcome, or do they share a cause?</em> uses it throughout.
-<code>permutation = "naive"</code> shuffles across the whole sample,
-which assumes every observation is exchangeable with every other.
-Supplying <code>cluster_id</code> activates within-cluster permutation
-on the design’s own groups, so site-level effects are held fixed in the
-null rather than being shuffled into it.</p>
+the outcome among observations that are exchangeable. The default
+without a <code>cluster_id</code> shuffles among plots with a similar
+propensity score, the treatment expected from the confounders. It is the
+right choice when the design has no natural grouping, and the vignette
+<em>Does the treatment cause the outcome, or do they share a cause?</em>
+uses it throughout.</p>
+<p>With a <code>cluster_id</code> the outcome never leaves its site: the
+shuffle runs among plots of one site with a similar propensity score, so
+site-level effects are held fixed in the null. Two more schemes are for
+randomised treatment. <code>permutation = "within_cluster"</code>
+shuffles over the whole site, for treatment randomised inside sites, and
+<code>permutation = "naive"</code> over the whole sample, for treatment
+unrelated to site and confounders.</p>
 <p>Supplying <code>cluster_id</code> also turns on a stratified
 breakdown: <code>per_cluster_statistic</code> carries the weighted
 bd-HSIC computed inside each cluster, which is where a single site
@@ -140,7 +139,7 @@ causal effect of 0.6 per unit of management.</p>
 </h3>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_naive</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bd_hsic_test.html">bd_hsic_test</a></span><span class="op">(</span></span>
-<span>  <span class="va">x_manage</span>, <span class="va">y_yield</span>, <span class="va">z_conf</span>, permutation <span class="op">=</span> <span class="st">"naive"</span>,</span>
+<span>  <span class="va">x_manage</span>, <span class="va">y_yield</span>, <span class="va">z_conf</span>, cluster_id <span class="op">=</span> <span class="va">site</span>, permutation <span class="op">=</span> <span class="st">"naive"</span>,</span>
 <span>  n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_site</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bd_hsic_test.html">bd_hsic_test</a></span><span class="op">(</span></span>
@@ -148,7 +147,7 @@ causal effect of 0.6 per unit of management.</p>
 <span>  n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fit_naive</span><span class="op">$</span><span class="va">permutation_scheme</span>, <span class="va">fit_site</span><span class="op">$</span><span class="va">permutation_scheme</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "naive"          "within_cluster"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "naive"                     "propensity_within_cluster"</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-same-panel-with-the-effect-removed">The same panel with the effect removed<a class="anchor" aria-label="anchor" href="#the-same-panel-with-the-effect-removed"></a>
@@ -159,7 +158,7 @@ the site effect and the confounders.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">y_null</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">z_conf</span><span class="op">[</span>, <span class="st">"soil_n"</span><span class="op">]</span> <span class="op">+</span> <span class="va">site_effect</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_obs</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="va">fit_naive_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bd_hsic_test.html">bd_hsic_test</a></span><span class="op">(</span></span>
-<span>  <span class="va">x_manage</span>, <span class="va">y_null</span>, <span class="va">z_conf</span>, permutation <span class="op">=</span> <span class="st">"naive"</span>,</span>
+<span>  <span class="va">x_manage</span>, <span class="va">y_null</span>, <span class="va">z_conf</span>, cluster_id <span class="op">=</span> <span class="va">site</span>, permutation <span class="op">=</span> <span class="st">"naive"</span>,</span>
 <span>  n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_site_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bd_hsic_test.html">bd_hsic_test</a></span><span class="op">(</span></span>
@@ -170,12 +169,12 @@ the site effect and the confounders.</p>
 <caption>The two permutation schemes on the same eight-site panel, with
 and without a causal effect, each against 299 permutations.</caption>
 <colgroup>
-<col width="17%">
-<col width="28%">
-<col width="14%">
-<col width="14%">
-<col width="11%">
-<col width="11%">
+<col width="16%">
+<col width="35%">
+<col width="13%">
+<col width="13%">
+<col width="10%">
+<col width="10%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Panel</th>
@@ -189,34 +188,34 @@ and without a causal effect, each against 299 permutations.</caption>
 <tr class="odd">
 <td align="left">real effect</td>
 <td align="left">naive</td>
-<td align="right">0.02198</td>
-<td align="right">0.00154</td>
-<td align="right">0.00081</td>
+<td align="right">0.00870</td>
+<td align="right">0.00087</td>
+<td align="right">0.00045</td>
 <td align="right">0.0033</td>
 </tr>
 <tr class="even">
 <td align="left">real effect</td>
-<td align="left">within_cluster</td>
-<td align="right">0.02198</td>
-<td align="right">0.00270</td>
-<td align="right">0.00136</td>
+<td align="left">propensity_within_cluster</td>
+<td align="right">0.00870</td>
+<td align="right">0.00294</td>
+<td align="right">0.00100</td>
 <td align="right">0.0033</td>
 </tr>
 <tr class="odd">
 <td align="left">no effect</td>
 <td align="left">naive</td>
-<td align="right">0.00171</td>
-<td align="right">0.00151</td>
+<td align="right">0.00043</td>
 <td align="right">0.00086</td>
-<td align="right">0.3200</td>
+<td align="right">0.00055</td>
+<td align="right">0.8133</td>
 </tr>
 <tr class="even">
 <td align="left">no effect</td>
-<td align="left">within_cluster</td>
-<td align="right">0.00171</td>
-<td align="right">0.00297</td>
-<td align="right">0.00141</td>
-<td align="right">0.8000</td>
+<td align="left">propensity_within_cluster</td>
+<td align="right">0.00043</td>
+<td align="right">0.00116</td>
+<td align="right">0.00062</td>
+<td align="right">0.9067</td>
 </tr>
 </tbody>
 </table>
@@ -227,7 +226,7 @@ and without a causal effect, each against 299 permutations.</caption>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_site</span><span class="op">$</span><span class="va">per_cluster_statistic</span>, <span class="fl">4L</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  site1  site2  site3  site4  site5  site6  site7  site8 </span></span>
-<span><span class="co">#&gt; 0.0269 0.0403 0.0277 0.0416 0.0050 0.0097 0.0153 0.0172</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.0100 0.0444 0.0312 0.0125 0.0018 0.0155 0.0119 0.0028</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-figure-how-the-two-nulls-differ">The figure: how the two nulls differ<a class="anchor" aria-label="anchor" href="#the-figure-how-the-two-nulls-differ"></a>
@@ -311,15 +310,15 @@ genuine site-specific effect modification or as a data-quality problem.
 </h2>
 <p>On the panel with a real effect both schemes reject: the naive scheme
 gives a p-value of 0.0033 and the within-site scheme 0.0033, against the
-same observed statistic of 0.022, because the statistic does not depend
+same observed statistic of 0.0087, because the statistic does not depend
 on the permutation scheme. What differs is the null it is scored
 against, and the figure shows that directly: the naive null has a
-standard deviation of 0.00081 against 0.00136 for the within-site null,
-and a mean of 0.00154 against 0.00270: holding the site effects fixed
+standard deviation of 0.00045 against 0.00100 for the within-site null,
+and a mean of 0.00087 against 0.00294: holding the site effects fixed
 shifts the whole null upward and widens it.</p>
 <p>On the panel with the effect removed the two schemes give p-values of
-0.32 (naive) and 0.8 (within site) against an observed statistic of
-0.00171. Both decline to reject, which is the right answer on a panel
+0.813 (naive) and 0.907 (within site) against an observed statistic of
+4.33^{-4}. Both decline to reject, which is the right answer on a panel
 built with no effect. One draw is not a type-I error rate: what this
 pair of runs shows is the mechanism, that the two schemes construct
 different nulls from identical data, and not a measured false-positive
@@ -327,58 +326,53 @@ rate for either. Establishing that would need the whole panel
 regenerated many times over, which is a simulation study and not a
 vignette.</p>
 <p>The stratified breakdown is the diagnostic worth keeping. Across the
-8 sites with enough test observations to score, the within-site
-statistic runs from 0.005 to 0.0416, a factor of 8 between the quietest
-site and the loudest. The second figure shows the spread. A panel in
-which one site towers over the rest is telling you something the pooled
-verdict does not: either the effect is real only there, or that site’s
-data need looking at.</p>
+8 sites, the within-site statistic runs from 0.00176 to 0.0444, a factor
+of 25 between the quietest site and the loudest. The second figure shows
+the spread. A panel in which one site towers over the rest is telling
+you something the pooled verdict does not: either the effect is real
+only there, or that site’s data need looking at.</p>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <p>This is a synthetic panel with balanced sites and one level of
-nesting, and every result above is a single run. The within-site scheme
-needs at least two test observations per cluster, and the test split
-takes only part of the sample, so small clusters are reported as
-<code>NA</code> in <code>per_cluster_statistic</code> and contribute the
-identity permutation to the null; a design of paddocks with three to
-five plots each has little within-cluster permutation power and is
-usually better pooled to the site. The per-cluster statistics are
-reported on the raw scale and are not weighted by cluster size, so an
-unbalanced panel needs a size-weighted summary computed outside the
-function before the sites are compared. The choice of clustering level
-is an assumption about exchangeability, not a fact the data can supply:
-within-site permutation assumes plots inside a site are exchangeable,
-which a systematic within-site layout would break. Finally, everything
-the vignette <em>Does the treatment cause the outcome, or do they share
-a cause?</em> says about the density-ratio step applies unchanged here,
-including the effective-sample-size floor.</p>
+nesting, and every result above is a single run. A site with fewer than
+four plots is shuffled as a whole, and a site with one plot is not
+shuffled at all and is <code>NA</code> in
+<code>per_cluster_statistic</code>. A design of paddocks with three to
+five plots each has little power inside the paddock. The per-cluster
+statistics are reported on the raw scale and are not weighted by cluster
+size, so an unbalanced panel needs a size-weighted summary computed
+outside the function before the sites are compared. The choice of
+clustering level is an assumption about exchangeability, not a fact the
+data can supply: the shuffle assumes that plots of one site with a
+similar propensity score are exchangeable, which a systematic
+within-site layout would break. Finally, everything the vignette
+<em>Does the treatment cause the outcome, or do they share a cause?</em>
+says about the density-ratio step applies unchanged here, including the
+effective-sample-size floor.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-the-scheme">Choosing the scheme<a class="anchor" aria-label="anchor" href="#choosing-the-scheme"></a>
 </h2>
 <p>Where the observations are genuinely independent and the design has
 no grouping, leave <code>permutation</code> at <code>"auto"</code> and
-supply no <code>cluster_id</code>: the propensity-similarity clustering
-is the intended default. Where the design has sites, seasons or paddocks
-that the covariates do not fully explain, supply <code>cluster_id</code>
-at the level you are willing to call exchangeable, and take the
-within-cluster scheme it activates. <code>permutation = "naive"</code>
-is for the case where within-cluster independence is plausible on other
-grounds and maximum power matters more, which is rare in a field
-trial.</p>
+supply no <code>cluster_id</code>. Where the design has sites, seasons
+or paddocks that the covariates do not fully explain, supply
+<code>cluster_id</code>, and for nested designs its innermost level. Add
+<code>permutation = "within_cluster"</code> only when treatment was
+randomised inside those clusters: if it depends on covariates there,
+that scheme rejects true nulls far too often.
+<code>permutation = "naive"</code> is for treatment randomised over the
+whole sample.</p>
 </div>
 <div class="section level2">
 <h2 id="notes-on-practice">Notes on practice<a class="anchor" aria-label="anchor" href="#notes-on-practice"></a>
 </h2>
-<p><strong>Cluster size.</strong> Within-cluster permutation needs at
-least two test observations per cluster, where the test split is one
-minus <code>split_ratio</code> of the sample. Clusters below that appear
-as <code>NA</code> in the stratified breakdown.</p>
-<p><strong>Many small clusters.</strong> Permutation power falls with
-cluster size. Pooling to a coarser level, site rather than paddock, is
-usually the better trade.</p>
+<p><strong>Many small clusters.</strong> Power falls as clusters get
+smaller, because each site is divided into bins of at least two plots.
+Pooling to a coarser level regains power only if the finer clusters have
+no effect of their own on the outcome.</p>
 <p><strong>Imbalanced designs.</strong> Combine the per-cluster
 statistics with the cluster sizes yourself if a size-weighted summary is
 what the report needs.</p>
@@ -389,11 +383,10 @@ what the report needs.</p>
 <p><em>Does the treatment cause the outcome, or do they share a
 cause?</em> introduces the backdoor-adjusted test and its density-ratio
 step, and is the place to start if bd-HSIC is new. <em>When plots sit
-inside farms</em> applies the same clustering idea to the doubly robust
-distributional tests, with a within-cluster and between-cluster
-decomposition this vignette does not compute. <em>Choosing a
-density-ratio backend</em> covers the adjustment step whose weights also
-determine the default clustering.</p>
+inside farms</em> covers <code><a href="../reference/hierarchical_test.html">hierarchical_test()</a></code>, which runs
+the test of this vignette when treatment varies within clusters and a
+test across clusters when whole clusters were treated. <em>Choosing a
+density-ratio backend</em> covers the adjustment step.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -434,23 +427,25 @@ follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
+<span><span class="co">#&gt; [1] kernR_0.14.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>
-<span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         </span></span>
-<span><span class="co">#&gt;  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     </span></span>
-<span><span class="co">#&gt; [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  </span></span>
-<span><span class="co">#&gt; [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       </span></span>
-<span><span class="co">#&gt; [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     </span></span>
-<span><span class="co">#&gt; [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        </span></span>
-<span><span class="co">#&gt; [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 </span></span>
-<span><span class="co">#&gt; [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       </span></span>
-<span><span class="co">#&gt; [31] systemfonts_1.3.6   digest_0.6.39       viridisLite_0.4.3  </span></span>
-<span><span class="co">#&gt; [34] R6_2.6.1            bslib_0.12.0        withr_3.0.3        </span></span>
-<span><span class="co">#&gt; [37] tools_4.6.2         gtable_0.3.6        pkgdown_2.2.1      </span></span>
-<span><span class="co">#&gt; [40] ggplot2_4.0.5       cachem_1.1.0        desc_1.4.3</span></span></code></pre></div>
+<span><span class="co">#&gt;  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     </span></span>
+<span><span class="co">#&gt;  [4] compiler_4.6.2      Rcpp_1.1.2          jquerylib_0.1.4    </span></span>
+<span><span class="co">#&gt;  [7] splines_4.6.2       systemfonts_1.3.6   scales_1.4.0       </span></span>
+<span><span class="co">#&gt; [10] textshaping_1.1.0   yaml_2.3.12         fastmap_1.2.0      </span></span>
+<span><span class="co">#&gt; [13] lattice_0.23-1      ggplot2_4.0.5       R6_2.6.1           </span></span>
+<span><span class="co">#&gt; [16] labeling_0.4.3      generics_0.1.4      knitr_1.53         </span></span>
+<span><span class="co">#&gt; [19] desc_1.4.3          bslib_0.12.0        RColorBrewer_1.1-3 </span></span>
+<span><span class="co">#&gt; [22] rlang_1.3.0         cachem_1.1.0        xfun_0.64          </span></span>
+<span><span class="co">#&gt; [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           </span></span>
+<span><span class="co">#&gt; [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          </span></span>
+<span><span class="co">#&gt; [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         </span></span>
+<span><span class="co">#&gt; [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         </span></span>
+<span><span class="co">#&gt; [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        </span></span>
+<span><span class="co">#&gt; [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
+<span><span class="co">#&gt; [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     </span></span>
+<span><span class="co">#&gt; [46] tools_4.6.2         htmltools_0.5.9</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

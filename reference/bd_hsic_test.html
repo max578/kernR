@@ -13,7 +13,7 @@ that standard linear methods miss."><meta property="og:image" content="https://m
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ that standard linear methods miss."><meta property="og:image" content="https://m
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Backdoor-HSIC Test for Causal Association</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/test-bdhsic.R" class="external-link"><code>R/test-bdhsic.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/test-bdhsic.R" class="external-link"><code>R/test-bdhsic.R</code></a></small>
       <div class="d-none name"><code>bd_hsic_test.Rd</code></div>
     </div>
 
@@ -60,10 +60,10 @@ that standard linear methods miss.</p>
 <span>  <span class="va">z</span>,</span>
 <span>  kernel_x <span class="op">=</span> <span class="fu"><a href="kernel_spec.html">kernel_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  kernel_y <span class="op">=</span> <span class="fu"><a href="kernel_spec.html">kernel_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  density_ratio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"ranger"</span>, <span class="st">"xgboost"</span>, <span class="st">"proxymix"</span>, <span class="st">"rulsif"</span><span class="op">)</span>,</span>
+<span>  density_ratio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"ranger"</span>, <span class="st">"xgboost"</span>, <span class="st">"proxymix"</span><span class="op">)</span>,</span>
 <span>  n_permutations <span class="op">=</span> <span class="fl">500L</span>,</span>
-<span>  n_clusters <span class="op">=</span> <span class="st">"auto"</span>,</span>
-<span>  split_ratio <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>  n_clusters <span class="op">=</span> <span class="fl">40L</span>,</span>
+<span>  split_ratio <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -101,8 +101,9 @@ RBF with median heuristic.</p></dd>
 
 <dt id="arg-density-ratio">density_ratio<a class="anchor" aria-label="anchor" href="#arg-density-ratio"></a></dt>
 <dd><p>Character. Method for density ratio estimation:
-<code>"logistic"</code> (default), <code>"ranger"</code>, <code>"xgboost"</code>, <code>"proxymix"</code>, or
-<code>"rulsif"</code>. The <code>"proxymix"</code> backend fits Gaussian-mixture proxies
+<code>"logistic"</code> (default), <code>"ranger"</code>, <code>"xgboost"</code> or <code>"proxymix"</code>.
+<code>"rulsif"</code> was withdrawn in 0.14.0 and now stops with an error of
+class <code>kernR_rulsif_withdrawn</code>. The <code>"proxymix"</code> backend fits Gaussian-mixture proxies
 to the joint and product-of-marginals sample clouds via
 classical EM (Hoek &amp; Elliott, 2024), giving a parametric
 alternative to NCE-based classifiers; useful for multimodal
@@ -116,17 +117,21 @@ distribution. Default is 500.</p></dd>
 
 
 <dt id="arg-n-clusters">n_clusters<a class="anchor" aria-label="anchor" href="#arg-n-clusters"></a></dt>
-<dd><p>Integer or <code>"auto"</code>. Number of <em>propensity</em> clusters
-for valid permutation when <code>cluster_id = NULL</code>. Default is <code>"auto"</code>.</p></dd>
+<dd><p>Integer. Largest number of propensity bins, in each
+cluster when <code>cluster_id</code> is supplied. Default is 40. A bin holds at
+least 5 rows, or 2 inside a cluster, so small samples get fewer bins.
+When the score takes no more values than there are bins, as with a few
+two-valued confounders, each value is a bin, however few its rows.</p></dd>
 
 
 <dt id="arg-split-ratio">split_ratio<a class="anchor" aria-label="anchor" href="#arg-split-ratio"></a></dt>
-<dd><p>Numeric in (0, 1). Proportion of data for training
-the density ratio estimator. Default is 0.5.</p></dd>
+<dd><p>Deprecated and ignored with a warning since 0.14.0: all
+rows are used for the fit and for the test.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>Numeric. Significance level. Default is 0.05.</p></dd>
+<dd><p>Not used. The result has a p-value and no verdict, so compare
+<code>p_value</code> with your own level.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -139,23 +144,18 @@ the density ratio estimator. Default is 0.5.</p></dd>
 
 <dt id="arg-cluster-id">cluster_id<a class="anchor" aria-label="anchor" href="#arg-cluster-id"></a></dt>
 <dd><p>Optional vector of length <code>nrow(x)</code> identifying
-external clusters (e.g. site, season, paddock, farm). When supplied,
-the permutation null is built by within-cluster reshuffling of <code>y</code>,
-which preserves cluster-level effects in the null. Coerced to
-factor; the test split inherits the cluster assignment. The result
-then carries a per-cluster stratified bd-HSIC alongside the pooled
-statistic.</p></dd>
+design clusters (e.g. site, season, paddock, farm). Rows are then never
+permuted across clusters, and the propensity model gets a random intercept
+for them. For nested designs pass the innermost level. The result also
+carries a bd-HSIC computed inside each cluster.</p></dd>
 
 
 <dt id="arg-permutation">permutation<a class="anchor" aria-label="anchor" href="#arg-permutation"></a></dt>
-<dd><p>Character. Permutation scheme:</p><ul><li><p><code>"auto"</code> (default) – when <code>cluster_id</code> is supplied, equivalent to
-<code>"within_cluster"</code>; otherwise falls back to k-means clustering on
-propensity weights (the original Hu/Sejdinovic/Evans scheme).</p></li>
-<li><p><code>"within_cluster"</code> – requires <code>cluster_id</code>. Permutes <code>y</code> indices
-only within clusters; preserves cluster-level effects.</p></li>
-<li><p><code>"naive"</code> – unrestricted permutation across all observations.
-Use only when independence within clusters is plausible (rarely
-true in ag-systems data).</p></li>
+<dd><p>Character. Rows among which <code>y</code> is permuted:</p><ul><li><p><code>"auto"</code> (default): bins of the propensity score, inside each cluster
+when <code>cluster_id</code> is supplied. Needs <code>x</code> with one column.</p></li>
+<li><p><code>"within_cluster"</code>: whole clusters. Requires <code>cluster_id</code>. Use it when
+treatment was randomised inside the clusters.</p></li>
+<li><p><code>"naive"</code>: all rows. Use it only when <code>x</code> does not depend on <code>z</code>.</p></li>
 </ul></dd>
 
 
@@ -163,7 +163,7 @@ true in ag-systems data).</p></li>
 <dd><p>Numeric in <code>(0, 1)</code> or <code>0</code> / non-finite to
 disable. ESS-floor reliability gate (added 0.0.0.9013): if the
 weighted-HSIC effective sample size is below
-<code>min_ess_fraction * n_test</code>, a warning is emitted and
+<code>min_ess_fraction * n</code>, a warning is emitted and
 <code>result$ess_warning</code> is <code>TRUE</code>. The default <code>0.1</code> (10%) is a
 conservative floor; tighten it for studies with strict reliability
 requirements.</p></dd>
@@ -172,65 +172,100 @@ requirements.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"kernel_test_result"</code>. When <code>cluster_id</code>
-is supplied, the result additionally carries:</p><dl><dt>permutation_scheme</dt>
-<dd><p>Character: which scheme was used.</p></dd>
-
-<dt>cluster_id</dt>
-<dd><p>Integer cluster assignment on the test split.</p></dd>
+is supplied, the result additionally carries:</p><dl><dt>cluster_id</dt>
+<dd><p>Integer cluster assignment.</p></dd>
 
 <dt>cluster_levels</dt>
 <dd><p>Character cluster labels.</p></dd>
 
 <dt>per_cluster_statistic</dt>
 <dd><p>Per-cluster weighted HSIC (stratified
-contributions); <code>NA</code> for clusters with <code>&lt; 2</code> test observations.</p></dd>
+contributions); <code>NA</code> for clusters with one row.</p></dd>
 
 
-</dl></div>
+</dl><p>Every result carries <code>p_star_scale</code>, <code>p_star_fallback</code> and
+<code>r2_x_given_z</code> from the density-ratio fit: the scale of the
+reference density <code>p*</code>, the reason it was set to 1 if it was, and
+the squared correlation of <code>x</code> with its propensity score (with <code>z</code>, for
+several columns of <code>x</code>; see <code><a href="fit_density_ratio.html">fit_density_ratio()</a></code>). It also carries
+<code>weight_tail_k</code>, the Pareto shape of the largest weights (<code>NA</code> with fewer
+than 26 rows), and <code>weight_tail_warning</code>, <code>TRUE</code> when the heavy-tail
+warning was raised (see the section Strong confounding).</p>
+<p><code>p_value</code> is upper-tailed; <code>p_value_two_sided</code> doubles the smaller tail.
+<code>permutation_scheme</code> names the scheme used and <code>n_groups</code> counts its
+groups. <code>no_verdict</code> is <code>NULL</code> when there is a p-value, and otherwise the
+reason: <code>"interactions_not_fitted"</code>, <code>"no_overlap"</code> or
+<code>"propensity_refused"</code>. <code>propensity_check</code> is <code>"accepted"</code>, <code>"refused"</code> or,
+when one of the first two reasons applies, <code>"not_checked"</code>, with
+<code>propensity_check_p_value</code> (mean), <code>propensity_spread_p_value</code> (spread) and
+<code>propensity_reason</code>; they are <code>NULL</code> when no propensity score was asked
+for.</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The bd-HSIC test (Hu, Sejdinovic &amp; Evans, 2024) tests whether
 treatment X has a causal effect on outcome Y after adjusting for
 confounders Z via the backdoor criterion.</p>
-<p>The test works by:</p><ol><li><p>Estimating density ratios w(x, z) = p*(x) / p(x|z) to reweight
+<p>The test works by:</p><ol><li><p>Estimating density ratios <code>w = p*(x) / p(x | z)</code> to reweight
 observational samples to the interventional distribution.</p></li>
 <li><p>Computing a weighted HSIC statistic between X and Y.</p></li>
-<li><p>Obtaining p-values via permutation of Y within exchangeability
-clusters – propensity-similarity clusters by default, or external
-design clusters (site / season / paddock) when <code>cluster_id</code> is
-supplied.</p></li>
-</ol><p><strong>Hierarchical extension.</strong> When the design is naturally clustered
-(multi-site agricultural trials, paddock x season factorial designs,
-patient x hospital data), supplying <code>cluster_id</code> activates
-within-cluster permutation: indices of <code>y</code> are reshuffled only within
-each cluster, preserving cluster-level effects in the null. This is
-the safer default for clustered data; naive permutation across
-clusters can inflate Type I error when cluster effects exist.</p>
+<li><p>Obtaining p-values by permuting Y inside groups of rows with similar
+<code>p(x | z)</code> (see the section Permutation groups).</p></li>
+</ol><p><strong>Clustered designs.</strong> In multi-site trials, paddock x season designs or
+patient x hospital data, supplying <code>cluster_id</code> keeps cluster-level effects
+in the null. Permuting across clusters can inflate the type I error when
+cluster effects exist.</p>
 <p>Unlike PDS or Double ML, bd-HSIC can detect non-linear causal effects
 (e.g., U-shaped relationships) where the treatment affects higher
 moments of the outcome but not necessarily the mean.</p>
-<p><strong>Small samples.</strong> The minimum sample size is <code>6</code> (the train/test split
-must leave at least two test observations for the weighted HSIC and two
-propensity clusters). Small-N field trials are supported, but reliability
-is not guaranteed by size alone: the ESS-floor gate (<code>min_ess_fraction</code>)
-will warn when a small or poorly-overlapping sample yields a weighted
-statistic dominated by a handful of high-weight points.</p>
+<p><strong>Small samples.</strong> The minimum sample size is 6. With two or more
+confounders more rows are needed for a verdict (see the section Propensity
+model), and below 10 rows without <code>cluster_id</code> there is a single permutation
+group. Small-N field trials are
+supported, but reliability is not guaranteed by size alone: the ESS-floor
+gate (<code>min_ess_fraction</code>) will warn when a small or poorly-overlapping
+sample yields a weighted statistic dominated by a handful of high-weight
+points.</p>
     </div>
     <div class="section level2">
-    <h2 id="train-test-split-">Train/test split (0.0.0.9014)<a class="anchor" aria-label="anchor" href="#train-test-split-"></a></h2>
+    <h2 id="permutation-groups">Permutation groups<a class="anchor" aria-label="anchor" href="#permutation-groups"></a></h2>
 
 
-<p>The density-ratio estimator is now <strong>fit on the train split and
-predicted on the held-out test split</strong> via <code><a href="fit_density_ratio.html">fit_density_ratio()</a></code> +
-<code><a href="predict_density_ratio.html">predict_density_ratio()</a></code>. The documented <code>split_ratio</code> is honoured
-end-to-end for all four classifier / proxymix backends. The 0.0.0.9013
-sample-split leak warning is therefore retired. RuLSIF, the
-kernel-based closed-form backend, still uses <code><a href="estimate_rulsif.html">estimate_rulsif()</a></code> on
-the train/test split natively.</p>
-<p>The fitted density-ratio model is preserved on
-<code>result$density_ratio_fit</code> for callers that want backend
-diagnostics (see <code><a href="fit_density_ratio.html">?fit_density_ratio</a></code> Value; proxymix exposes BIC,
-AIC, log-likelihood, convergence per GMM).</p>
+<p>Under the null hypothesis <code>y</code> may be permuted only among rows with the same
+distribution of <code>x</code> given <code>z</code>. The default groups rows by a propensity score,
+the fitted value of <code>x</code> given <code>z</code> on the scale of the linear predictor. The
+section <em>Propensity model</em> describes the fit, which is logistic when <code>x</code> has
+two values.</p>
+<p>Score and weights are fitted on all rows, and all rows are tested (up to
+0.13.0 one half was used for each). The fits never use <code>y</code>. The weight is
+<code>p*(x) / p(x | score)</code>, whatever the permutation scheme. For <code>x</code> with several
+columns no score exists: the weight is <code>p*(x) / p(x | z)</code> and <code>permutation</code>
+must be <code>"within_cluster"</code> or <code>"naive"</code>.</p>
+<p>Two checks look at the residuals of <code>x</code> from the propensity model:</p><ul><li><p>their mean must not depend on <code>z</code>, which fails for example when the model
+misses an interaction;</p></li>
+<li><p>their spread must not depend on <code>z</code> beyond the score (not checked for <code>x</code>
+with two values).</p></li>
+</ul><p>When either p-value is 0.05 or less, the bins may not group exchangeable rows.
+The test then gives no verdict: <code>p_value</code> is <code>NA</code>, a warning of class
+<code>kernR_propensity_refused</code> says why, and <code><a href="is_kernR_abstention.html">is_kernR_abstention()</a></code> returns
+<code>TRUE</code>. Each check can refuse a correct model: the second in about 5% of data
+sets, the first also in about 5% when a confounder has 3 to 9 distinct values
+and more rarely otherwise.</p>
+<p>There is no verdict either when the rows are too few for the interactions
+among the confounders (class <code>kernR_interactions_not_fitted</code>), or when a
+two-valued <code>x</code> is almost certain from <code>z</code> for more than 60% of the rows, with
+a fitted chance below 1% or above 99% (class <code>kernR_no_overlap</code>). The checks
+and these two rules do not apply to <code>"within_cluster"</code> and <code>"naive"</code>, whose
+validity rests on the design.</p>
+<p>This is not Algorithm 1 of Hu, Sejdinovic and Evans (2024), which clusters
+the rows by conditional mean embeddings. Their Theorem 3 asks for groups of
+rows with the same <code>p(x | z)</code>. For a two-valued <code>x</code> the propensity is that
+distribution, so the bins approximate such groups when the propensity model
+is right. For other <code>x</code> the score holds only the mean of <code>x</code> given <code>z</code>, and
+the bins approximate such groups only if nothing else about <code>x</code> depends on
+<code>z</code>. The second check looks for a changing spread and can miss a small one.</p>
+<p>The fitted density-ratio model is in <code>result$density_ratio_fit</code> (see
+<code><a href="fit_density_ratio.html">fit_density_ratio()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="proxymix-fit-quality-gate">proxymix fit-quality gate<a class="anchor" aria-label="anchor" href="#proxymix-fit-quality-gate"></a></h2>
@@ -245,10 +280,101 @@ and for all other backends). This mirrors the ESS-floor gate:
 an untrustworthy verdict is flagged, never reported silently.</p>
     </div>
     <div class="section level2">
+    <h2 id="strong-confounding">Strong confounding<a class="anchor" aria-label="anchor" href="#strong-confounding"></a></h2>
+
+
+<p>For <code>x</code> with two values, more than 60% of fitted chances below 1% or above
+99% leave too few rows to compare, and the test gives no verdict (class
+<code>kernR_no_overlap</code>). The rest of this section is about the weights.</p>
+<p>When <code>x</code> is largely predictable from <code>z</code>, a few rows can carry most of the
+weight. For jointly Gaussian <code>x</code> and <code>z</code>, the weights have infinite variance
+once <code>R^2(x | z)</code> reaches 0.25 if the reference density <code>p*</code> is the marginal
+of <code>x</code>. The <code>"ranger"</code> and <code>"xgboost"</code> backends and binary <code>x</code> use the
+marginal (<code>p_star_scale = 1</code>). The <code>"logistic"</code> and <code>"proxymix"</code> backends
+rescale <code>p*</code> by an estimated constant <code>c</code>. A suitable <code>c</code> gives finite
+variance while <code>R^2(x | z) &lt; 0.5</code>. From 0.5 on no <code>c</code> does: <code>c</code> is then set
+to 1 and <code>p_star_fallback</code> is <code>"r2_ge_half"</code>.</p>
+<p><code>weight_tail_k</code> is the Pareto k-hat of the weights, computed as
+in <code>loo::psis()</code> (Vehtari et al., 2024; Zhang and Stephens, 2009) from
+the largest <code>ceiling(min(0.2 S, 3 sqrt(S)))</code> of the <code>S</code> weights. A tail
+shape below 0.5 means finite variance. <code>weight_tail_k</code> is <code>NA</code> when
+fewer than 6 weights fall in the tail (<code>S &lt; 26</code>) or when all the weights
+in the tail are equal. It is <code>Inf</code>, as in <code>loo::psis()</code>, when a quarter
+or more of the tail is tied at its lowest value below larger weights, which
+happens when a few weights carry nearly all the mass.</p>
+<p><code>bd_hsic_test()</code> warns (class <code>kernR_weights_heavy_tail</code>, once per call),
+sets <code>weight_tail_warning = TRUE</code>, and <code><a href="is_kernR_abstention.html">is_kernR_abstention()</a></code> returns
+<code>TRUE</code> for the result when any of these holds:</p><ul><li><p><code>weight_tail_k</code> is above 0.7, beyond which weighted estimates converge
+too slowly to be useful (Vehtari et al., 2024, section 3);</p></li>
+<li><p><code>R^2(x | z)</code> is 0.5 or more, so the reference
+could not be rescaled (<code>p_star_fallback = "r2_ge_half"</code>);</p></li>
+<li><p>the upper one-sided 95% bound of <code>R^2(x | z)</code> is at least 0.5 when
+<code>p_star_scale &lt; 1</code>, or at least 0.25 when <code>p_star_scale = 1</code>. The bound
+is <code>tanh(atanh(r) + qnorm(0.95) / sqrt(n - ncol(z) - 2))^2</code>, with <code>r</code> the
+square root of <code>r2_x_given_z</code> and <code>n</code> the number of rows: Fisher's z, an
+approximation when <code>z</code> has several columns. If <code>n &lt;= ncol(z) + 2</code> the
+bound is 1. Binary <code>x</code> has no
+bound, so only the first two conditions apply to it.</p></li>
+</ul><p>A p-value may still be returned but should not be trusted. <code>R^2(x | z)</code> here
+is <code>r2_x_given_z</code> of the result, and the limits 0.25 and 0.5 hold for
+Gaussian <code>x</code> and <code>z</code>. <code><a href="conditional_hsic_test.html">conditional_hsic_test()</a></code> tests whether <code>y</code> depends on
+<code>x</code> given <code>z</code>. It needs <code>x</code> to vary among rows with similar <code>z</code>, which fails
+when <code>z</code> almost determines <code>x</code>.</p>
+<p>The effective sample size check (<code>min_ess_fraction</code>) is separate. With
+infinite-variance weights the effective sample size is itself unstable,
+and passing that check says little about heavy tails.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="propensity-model">Propensity model<a class="anchor" aria-label="anchor" href="#propensity-model"></a></h2>
+
+
+<p><code>bd_hsic_test()</code>, <code><a href="dr_date_test.html">dr_date_test()</a></code> and <code><a href="dr_dett_test.html">dr_dett_test()</a></code> share one model of the
+treatment given the confounders. It is fitted to all rows and never sees the
+outcome. It holds a smooth curve for each confounder and smooth surfaces for
+pairs of confounders, with penalties that shrink what the data do not support
+(<code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>). A confounder with fewer than 10 distinct values enters as a
+linear term, with its products. If it has 3 to 9 distinct values, a curved
+effect of it on the treatment is therefore not in the model. If you expect
+one, add its square as a column.</p>
+<p>With few rows, below 100 or with many confounders, the model holds straight
+lines, squares and products only. For <code>d</code> numeric confounders it needs
+<code>0.75 (d + 1) (d + 2)</code> rows: 9 for 2 confounders, 32 for 5, 99 for 10 and 204
+for 15. With fewer rows the tests give no verdict, because an interaction that
+is left out can look like an effect of the treatment. Design clusters need one
+and a half rows more each. A single confounder has a straight line only below
+100 rows, so a curved relation usually ends without a verdict there. Its
+square as a second column helps.</p>
+<p>The model does not cover interactions among three or more confounders, or
+relations much finer than a few waves over the range of a confounder. A
+surface for pairs needs room: there is none below 100 rows, and none with 10
+confounders below about 195 rows. If you expect a relation that is not
+covered, add it as a column of the confounders.</p>
+<p>A check asks whether the residuals of the treatment still depend on the
+confounders. When its p-value is 0.05 or less, the test gives no verdict. It
+finds some wrong models, not all, and fewer the fewer rows there are. With 10
+confounders and 100 rows it finds next to nothing. A model that is accepted
+has not been confirmed. It means only that nothing was found. The check can
+also refuse a correct model, in about 5% of data sets when a confounder has 3
+to 9 distinct values and more rarely otherwise.</p>
+<p><strong>A fast wavy interaction gives false positives, almost always without a
+warning.</strong> The check almost never finds it, and more rows can make it worse.
+In simulations with 5 confounders <code>z</code> and no effect, the log odds of treatment
+and the outcome both held the same interaction of two confounders. False
+positives at the 5% level (1000 data sets, 500 for <code>1.5 sin(4 z_1) z_2</code> at 200
+rows):</p><table class="table table"><tr><td>Interaction</td><td>Rows</td><td><code>bd_hsic_test()</code></td><td><code><a href="dr_date_test.html">dr_date_test()</a></code></td><td><code><a href="dr_dett_test.html">dr_dett_test()</a></code></td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>100</td><td>12%</td><td>13%</td><td>12%</td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>200</td><td>5%</td><td>4%</td><td>4%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>100</td><td>37%</td><td>42%</td><td>39%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>200</td><td>61%</td><td>67%</td><td>not run</td></tr></table><p>If the treatment may follow such a pattern, add it as a column.</p>
+<p>The fit takes seconds with a few hundred rows. With 1000 rows and 10
+confounders, or with several thousand rows, it can take a minute or more.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Hu, R., Sejdinovic, D., &amp; Evans, R. J. (2024). A kernel test for
 causal association via noise contrastive backdoor adjustment. <em>JMLR</em>,
 25(160), 1-56.</p>
+<p>Vehtari, A., Simpson, D., Gelman, A., Yao, Y., &amp; Gabry, J. (2024).
+Pareto smoothed importance sampling. <em>JMLR</em>, 25(72), 1-58.</p>
+<p>Zhang, J., &amp; Stephens, M. A. (2009). A new and efficient estimation
+method for the generalized Pareto distribution. <em>Technometrics</em>, 51,
+316-325.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -263,7 +389,7 @@ causal association via noise contrastive backdoor adjustment. <em>JMLR</em>,
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span></span>
 <span class="r-in"><span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="fl">2</span><span class="op">)</span>, <span class="va">n</span>, <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="va">z</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">z</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span> <span class="op">+</span> <span class="va">z</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">bd_hsic_test</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">z</span>, n_permutations <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
@@ -271,13 +397,15 @@ causal association via noise contrastive backdoor adjustment. <em>JMLR</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    bd-HSIC Test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.0157602 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P-value:   0.0896 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> N:         150 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.00739693 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P-value:   0.0050 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N:         300 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Perms:     200 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel X:  rbf (bw =  1.32)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.338)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       149.1 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel X:  rbf (bw = 1.016)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.199)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       235.6 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tail k:    0.342 (threshold 0.7) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:    40 (propensity model accepted) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

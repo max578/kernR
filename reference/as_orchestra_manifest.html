@@ -3,17 +3,19 @@
 inferential_target = &quot;treatment_effects&quot;: kernR's verdicts are
 hypothesis-test or mechanism-consistency calls about a treatment effect,
 never a point estimate or a prediction. abstained in the typed summary
-is set from the result's own reliability flags – posterior_adequacy$ok
-for a mechanism-consistency verdict, ess_warning / density_ratio_warning for a kernel
-test – so a downstream consumer reading only the manifest sees the same
+is set from the result's own reliability flags – posterior_adequacy$ok,
+confounder_check$ok and baseline_check$ok
+for a mechanism-consistency verdict, no_verdict and the warning flags for a
+kernel test – so a downstream consumer reading only the manifest sees the same
 reliability signal the raw result already carried, without having to know
 which flag belongs to which verb."><meta property="og:description" content="The federation's emit / adapt generic. Both methods set
 inferential_target = &quot;treatment_effects&quot;: kernR's verdicts are
 hypothesis-test or mechanism-consistency calls about a treatment effect,
 never a point estimate or a prediction. abstained in the typed summary
-is set from the result's own reliability flags – posterior_adequacy$ok
-for a mechanism-consistency verdict, ess_warning / density_ratio_warning for a kernel
-test – so a downstream consumer reading only the manifest sees the same
+is set from the result's own reliability flags – posterior_adequacy$ok,
+confounder_check$ok and baseline_check$ok
+for a mechanism-consistency verdict, no_verdict and the warning flags for a
+kernel test – so a downstream consumer reading only the manifest sees the same
 reliability signal the raw result already carried, without having to know
 which flag belongs to which verb."><meta property="og:image" content="https://max578.github.io/kernR/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -23,7 +25,7 @@ which flag belongs to which verb."><meta property="og:image" content="https://ma
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,7 +53,7 @@ which flag belongs to which verb."><meta property="og:image" content="https://ma
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Emit a kernR verdict as an orchestra manifest</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/manifest.R" class="external-link"><code>R/manifest.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/manifest.R" class="external-link"><code>R/manifest.R</code></a></small>
       <div class="d-none name"><code>as_orchestra_manifest.Rd</code></div>
     </div>
 
@@ -60,9 +62,10 @@ which flag belongs to which verb."><meta property="og:image" content="https://ma
 <code>inferential_target = "treatment_effects"</code>: kernR's verdicts are
 hypothesis-test or mechanism-consistency calls about a treatment effect,
 never a point estimate or a prediction. <code>abstained</code> in the typed <code>summary</code>
-is set from the result's own reliability flags – <code>posterior_adequacy$ok</code>
-for a mechanism-consistency verdict, <code>ess_warning</code> / <code>density_ratio_warning</code> for a kernel
-test – so a downstream consumer reading only the manifest sees the same
+is set from the result's own reliability flags – <code>posterior_adequacy$ok</code>,
+<code>confounder_check$ok</code> and <code>baseline_check$ok</code>
+for a mechanism-consistency verdict, <code>no_verdict</code> and the warning flags for a
+kernel test – so a downstream consumer reading only the manifest sees the same
 reliability signal the raw result already carried, without having to know
 which flag belongs to which verb.</p>
     </div>
@@ -123,7 +126,7 @@ when omitted, so two identical verdicts get the same identifier.</p></dd>
 <span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">as_orchestra_manifest</span><span class="op">(</span><span class="va">verdict</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">m</span><span class="op">@</span><span class="va">summary</span><span class="op">$</span><span class="va">headline</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mechanism_consistent_effect [ungrounded]"</span>
-<span class="r-in"><span><span class="va">m</span><span class="op">@</span><span class="va">summary</span><span class="op">$</span><span class="va">abstained</span>  <span class="co"># FALSE: the posterior-adequacy gate passed</span></span></span>
+<span class="r-in"><span><span class="va">m</span><span class="op">@</span><span class="va">summary</span><span class="op">$</span><span class="va">abstained</span>  <span class="co"># FALSE: no guard of the test fired</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

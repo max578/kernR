@@ -9,7 +9,7 @@ Independence Criterion (HSIC). Uses a permutation test for inference."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ Independence Criterion (HSIC). Uses a permutation test for inference."><meta pro
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>HSIC Independence Test</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/test-hsic.R" class="external-link"><code>R/test-hsic.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/test-hsic.R" class="external-link"><code>R/test-hsic.R</code></a></small>
       <div class="d-none name"><code>hsic_test.Rd</code></div>
     </div>
 
@@ -87,7 +87,8 @@ distribution. Default is 500.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>Numeric. Significance level. Default is 0.05.</p></dd>
+<dd><p>Not used. The result has a p-value and no verdict, so compare
+<code>p_value</code> with your own level.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -123,6 +124,16 @@ resolved bandwidths).</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="discrete-data">Discrete data<a class="anchor" aria-label="anchor" href="#discrete-data"></a></h2>
+
+
+<p>With discrete data many permutations leave the statistic unchanged. They
+count as equal to the observed value, up to rounding error, so the p-value
+is valid but conservative. For two independent binary variables with 30 to
+120 rows, the test at the 5% level rejected in 2.8% to 4.8% of simulated
+data sets.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Gretton, A., Fukumizu, K., Teo, C. H., Song, L., Scholkopf, B., &amp;

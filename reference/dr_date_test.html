@@ -11,7 +11,7 @@ distributional effects (variance, shape) that mean-based tests miss."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ distributional effects (variance, shape) that mean-based tests miss."><meta prop
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Doubly Robust Distributional Average Treatment Effect Test (DR-DATE)</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/test-drdate.R" class="external-link"><code>R/test-drdate.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/test-drdate.R" class="external-link"><code>R/test-drdate.R</code></a></small>
       <div class="d-none name"><code>dr_date_test.Rd</code></div>
     </div>
 
@@ -56,12 +56,12 @@ distributional effects (variance, shape) that mean-based tests miss.</p>
 <span>  <span class="va">treatment</span>,</span>
 <span>  <span class="va">covariates</span>,</span>
 <span>  kernel_y <span class="op">=</span> <span class="fu"><a href="kernel_spec.html">kernel_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  propensity_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logistic"</span>, <span class="st">"ranger"</span>, <span class="st">"xgboost"</span><span class="op">)</span>,</span>
+<span>  propensity_model <span class="op">=</span> <span class="st">"logistic"</span>,</span>
 <span>  outcome_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"krr"</span>, <span class="st">"zero"</span><span class="op">)</span>,</span>
 <span>  cross_fit <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_folds <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  n_permutations <span class="op">=</span> <span class="fl">500L</span>,</span>
-<span>  n_bins <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  n_bins <span class="op">=</span> <span class="fl">40L</span>,</span>
 <span>  regularisation <span class="op">=</span> <span class="st">"cv"</span>,</span>
 <span>  min_ess_fraction <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -91,8 +91,10 @@ distributional effects (variance, shape) that mean-based tests miss.</p>
 
 
 <dt id="arg-propensity-model">propensity_model<a class="anchor" aria-label="anchor" href="#arg-propensity-model"></a></dt>
-<dd><p>Character. Method for propensity estimation:
-<code>"logistic"</code> (default), <code>"ranger"</code>, or <code>"xgboost"</code>.</p></dd>
+<dd><p>Character. <code>"logistic"</code> is the only value: the model
+described in the section <em>Propensity model</em>. <code>"ranger"</code> and <code>"xgboost"</code> were
+withdrawn in 0.14.0 and stop with an error of class
+<code>kernR_propensity_model_withdrawn</code>.</p></dd>
 
 
 <dt id="arg-outcome-model">outcome_model<a class="anchor" aria-label="anchor" href="#arg-outcome-model"></a></dt>
@@ -103,16 +105,15 @@ returns the inverse-probability-weighted (singly robust) statistic.</p></dd>
 
 
 <dt id="arg-cross-fit">cross_fit<a class="anchor" aria-label="anchor" href="#arg-cross-fit"></a></dt>
-<dd><p>Logical. If <code>TRUE</code> (default), both nuisances – the
-propensity score and the conditional mean embedding – are estimated
-by <code>n_folds</code>-fold cross-fitting and evaluated out-of-fold, as the
-doubly robust theory requires under flexible nuisance estimators. If
-<code>FALSE</code>, both are fit in-sample (faster, but the test can be
-anti-conservative).</p></dd>
+<dd><p>Logical. If <code>TRUE</code> (default), the outcome model is estimated
+by <code>n_folds</code>-fold cross-fitting and evaluated out-of-fold. If <code>FALSE</code>, it is
+fitted in-sample (faster, but the test can be anti-conservative). The
+propensity model is always fitted to all rows.</p></dd>
 
 
 <dt id="arg-n-folds">n_folds<a class="anchor" aria-label="anchor" href="#arg-n-folds"></a></dt>
-<dd><p>Integer. Number of cross-fitting folds. Default is 5.</p></dd>
+<dd><p>Integer. Number of cross-fitting folds of the outcome model.
+Default is 5.</p></dd>
 
 
 <dt id="arg-n-permutations">n_permutations<a class="anchor" aria-label="anchor" href="#arg-n-permutations"></a></dt>
@@ -120,8 +121,9 @@ anti-conservative).</p></dd>
 
 
 <dt id="arg-n-bins">n_bins<a class="anchor" aria-label="anchor" href="#arg-n-bins"></a></dt>
-<dd><p>Integer. Propensity score bins for permutation.
-Default is 10.</p></dd>
+<dd><p>Integer. Largest number of propensity score bins, inside which
+the treatment is permuted. Default is 40. A bin holds at least 5 rows, so
+small samples get fewer bins.</p></dd>
 
 
 <dt id="arg-regularisation">regularisation<a class="anchor" aria-label="anchor" href="#arg-regularisation"></a></dt>
@@ -130,13 +132,15 @@ Default is <code>"cv"</code>.</p></dd>
 
 
 <dt id="arg-min-ess-fraction">min_ess_fraction<a class="anchor" aria-label="anchor" href="#arg-min-ess-fraction"></a></dt>
-<dd><p>Numeric in (0, 1). If the effective sample
-size of either arm's inverse-probability weights falls below this
-fraction of <code>n</code>, a reliability <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning()</a></code> is emitted. Default 0.1.</p></dd>
+<dd><p>Numeric in (0, 1). The test gives no verdict when
+the effective sample size of the weights is below this fraction of all
+rows, or in <code><a href="dr_dett_test.html">dr_dett_test()</a></code> of the treated rows. Default 0.1. See the
+section <em>Strong confounding</em>.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>Numeric. Significance level. Default is 0.05.</p></dd>
+<dd><p>Not used. The result has a p-value and no verdict, so compare
+<code>p_value</code> with your own level.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -152,7 +156,31 @@ through R's RNG, so a fixed <code>seed</code> makes the test fully reproducible.
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"kernel_test_result"</code>. The <code>ess</code> element
 holds the smaller of the two per-arm effective sample sizes and
-<code>ess_warning</code> records whether the reliability floor was hit.</p>
+<code>ess_warning</code> records whether it is below its floor. <code>weights</code> holds the
+fitted chances of treatment, held to <code>[0.01, 0.99]</code>.</p>
+<p><code>no_verdict</code> is <code>NULL</code> when there is a p-value. Otherwise <code>p_value</code> is <code>NA</code>,
+<code><a href="is_kernR_abstention.html">is_kernR_abstention()</a></code> returns <code>TRUE</code>, and <code>no_verdict</code> is the first of
+these reasons that applies, each with a warning of its own class:</p><dl><dt><code>"interactions_not_fitted"</code></dt>
+<dd><p>Too few rows for the number of
+confounders (<code>kernR_interactions_not_fitted</code>).</p></dd>
+
+<dt><code>"no_overlap"</code></dt>
+<dd><p>The confounders decide the treatment of most rows
+almost with certainty (<code>kernR_no_overlap</code>).</p></dd>
+
+<dt><code>"propensity_refused"</code></dt>
+<dd><p>The check of the propensity model failed
+(<code>kernR_propensity_refused</code>). <code>propensity_reason</code> says how.</p></dd>
+
+<dt><code>"low_ess"</code></dt>
+<dd><p>The effective sample size is below its floor
+(<code>kernR_low_ess</code>).</p></dd>
+
+
+</dl><p><code>propensity_check</code> is <code>"accepted"</code>, <code>"refused"</code>, or <code>"not_checked"</code> when one
+of the first two reasons applies, with <code>propensity_check_p_value</code>.
+<code>n_groups</code> counts the bins. With <code>n_permutations = 0</code> only the statistic is
+computed and nothing is checked.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -167,19 +195,92 @@ where \(\hat m_a\) is the conditional mean embedding fitted on arm
 weights. The statistic is \(\|\hat\mu_1 - \hat\mu_0\|^2\) in the
 RKHS. Setting <code>outcome_model = "zero"</code> sets \(\hat m_a \equiv 0\)
 and recovers the inverse-probability-weighted statistic.</p>
-<p><strong>Double robustness</strong>: the test is consistent if <em>either</em> the
+<p><strong>Double robustness</strong>: the statistic is consistent if <em>either</em> the
 propensity model <em>or</em> the outcome (CME) model is correctly specified.
-Cross-fitting (<code>cross_fit = TRUE</code>) makes this hold under flexible
-machine-learning nuisances by removing own-observation overfitting
-bias (Chernozhukov et al., 2018).</p>
+Cross-fitting of the outcome model (<code>cross_fit = TRUE</code>) removes the bias from
+fitting and evaluating it on the same rows (Chernozhukov et al., 2018).</p>
 <p><strong>Permutation null</strong>: the reference distribution permutes treatment
-labels <em>within</em> propensity-score bins, holding the fitted nuisances
-fixed. This is valid under within-bin exchangeability of treatment
-given the (binned) propensity score; calibration degrades as the bins
-coarsen relative to the propensity variation inside them.</p>
+labels <em>within</em> propensity-score bins, holding the fitted models
+fixed. The p-value therefore rests on the propensity model, whatever the
+outcome model. It is approximate. Proposition 1 of Fawkes et al. (2024) gives
+a valid p-value under exact matching: each matched set lies wholly in the
+training or the test part, treatment is permuted within matched sets in both
+parts, and the models are refitted for every permutation of the training
+part. Here rows with similar fitted scores are grouped, all rows are
+permuted, and the models are fitted once, on the rows that are tested.</p>
 <p><strong>Key advantage</strong>: unlike DML or TMLE which test only for mean
 shifts, DR-DATE detects <em>any</em> distributional difference including
 changes in variance, skewness, or shape.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="propensity-model">Propensity model<a class="anchor" aria-label="anchor" href="#propensity-model"></a></h2>
+
+
+<p><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code>, <code>dr_date_test()</code> and <code><a href="dr_dett_test.html">dr_dett_test()</a></code> share one model of the
+treatment given the confounders. It is fitted to all rows and never sees the
+outcome. It holds a smooth curve for each confounder and smooth surfaces for
+pairs of confounders, with penalties that shrink what the data do not support
+(<code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>). A confounder with fewer than 10 distinct values enters as a
+linear term, with its products. If it has 3 to 9 distinct values, a curved
+effect of it on the treatment is therefore not in the model. If you expect
+one, add its square as a column.</p>
+<p>With few rows, below 100 or with many confounders, the model holds straight
+lines, squares and products only. For <code>d</code> numeric confounders it needs
+<code>0.75 (d + 1) (d + 2)</code> rows: 9 for 2 confounders, 32 for 5, 99 for 10 and 204
+for 15. With fewer rows the tests give no verdict, because an interaction that
+is left out can look like an effect of the treatment. Design clusters need one
+and a half rows more each. A single confounder has a straight line only below
+100 rows, so a curved relation usually ends without a verdict there. Its
+square as a second column helps.</p>
+<p>The model does not cover interactions among three or more confounders, or
+relations much finer than a few waves over the range of a confounder. A
+surface for pairs needs room: there is none below 100 rows, and none with 10
+confounders below about 195 rows. If you expect a relation that is not
+covered, add it as a column of the confounders.</p>
+<p>A check asks whether the residuals of the treatment still depend on the
+confounders. When its p-value is 0.05 or less, the test gives no verdict. It
+finds some wrong models, not all, and fewer the fewer rows there are. With 10
+confounders and 100 rows it finds next to nothing. A model that is accepted
+has not been confirmed. It means only that nothing was found. The check can
+also refuse a correct model, in about 5% of data sets when a confounder has 3
+to 9 distinct values and more rarely otherwise.</p>
+<p><strong>A fast wavy interaction gives false positives, almost always without a
+warning.</strong> The check almost never finds it, and more rows can make it worse.
+In simulations with 5 confounders <code>z</code> and no effect, the log odds of treatment
+and the outcome both held the same interaction of two confounders. False
+positives at the 5% level (1000 data sets, 500 for <code>1.5 sin(4 z_1) z_2</code> at 200
+rows):</p><table class="table table"><tr><td>Interaction</td><td>Rows</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td><td><code><a href="dr_dett_test.html">dr_dett_test()</a></code></td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>100</td><td>12%</td><td>13%</td><td>12%</td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>200</td><td>5%</td><td>4%</td><td>4%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>100</td><td>37%</td><td>42%</td><td>39%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>200</td><td>61%</td><td>67%</td><td>not run</td></tr></table><p>If the treatment may follow such a pattern, add it as a column.</p>
+<p>The fit takes seconds with a few hundred rows. With 1000 rows and 10
+confounders, or with several thousand rows, it can take a minute or more.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="strong-confounding">Strong confounding<a class="anchor" aria-label="anchor" href="#strong-confounding"></a></h2>
+
+
+<p>The doubly robust tests compare treated and untreated rows that had a similar
+chance of being treated. When the confounders decide almost completely who is
+treated, few such rows exist, and a few rows carry most of the weight.</p>
+<p><code>ess</code> says how many equally weighted rows the comparison is worth. If it is
+below <code>min_ess_fraction</code> (default 0.1) of all rows, or in <code><a href="dr_dett_test.html">dr_dett_test()</a></code> of
+the treated rows, the test gives no verdict: <code>p_value</code> is <code>NA</code>, a warning of
+class <code>kernR_low_ess</code> says why, and <code><a href="is_kernR_abstention.html">is_kernR_abstention()</a></code> returns <code>TRUE</code>.
+The statistic and <code>ess</code> are still returned. Use <code><a href="assess_overlap.html">assess_overlap()</a></code> to see
+where the groups differ.</p>
+<p>The tests also give no verdict when for more than 60% of the rows the fitted
+chance of treatment is below 1% or above 99% (class <code>kernR_no_overlap</code>). <code>ess</code>
+can be large in that case, because all these rows get the same weight, and it
+does not show the problem.</p>
+<p>A verdict can still be a little too ready to find an effect when confounding
+is strong. In simulations without any effect, where one standard deviation of
+a confounder multiplied the odds of treatment by 20 to 150, the verdicts given
+at the 5% level were wrong more often than in 5 of 100: about 6 of 100 for
+<code>dr_date_test()</code> (95% interval 5.3 to 6.6) and about 8 of 100 for
+<code><a href="dr_dett_test.html">dr_dett_test()</a></code> (7.4 to 9.3). With odds multiplied by 4.5 it was about 5 of
+100 for both. Treat a
+p-value just below your level with care when <code><a href="assess_overlap.html">assess_overlap()</a></code> reports poor
+overlap.</p>
+<p>Lowering <code>min_ess_fraction</code> brings the p-value back. It does not make it
+reliable.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -212,12 +313,13 @@ treatment and structural parameters. <em>The Econometrics Journal</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    DR-DATE Test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.176911 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.185392 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P-value:   0.0050 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N:         300 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Perms:     200 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.249)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       133.7 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       136.7 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:    40 (propensity model accepted) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

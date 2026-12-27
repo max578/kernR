@@ -19,7 +19,7 @@ show an effect the model does not predict, or there is no detectable effect."><m
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,7 +47,7 @@ show an effect the model does not predict, or there is no detectable effect."><m
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Mechanism-consistency test</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/mechanism-consistency.R" class="external-link"><code>R/mechanism-consistency.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/R/mechanism-consistency.R" class="external-link"><code>R/mechanism-consistency.R</code></a></small>
       <div class="d-none name"><code>mechanism_consistency_test.Rd</code></div>
     </div>
 
@@ -71,7 +71,7 @@ show an effect the model does not predict, or there is no detectable effect.</p>
 <span>  <span class="va">outcome</span>,</span>
 <span>  confounders <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  density_ratio <span class="op">=</span> <span class="st">"logistic"</span>,</span>
-<span>  h0_mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"permute_within_model"</span>, <span class="st">"model_without_treatment"</span><span class="op">)</span>,</span>
+<span>  h0_mode <span class="op">=</span> <span class="st">"model_without_treatment"</span>,</span>
 <span>  treatment_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"binary"</span>, <span class="st">"continuous"</span><span class="op">)</span>,</span>
 <span>  baseline <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  noise_sd <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -118,7 +118,9 @@ the construction adapts via <code>treatment_type</code>.</p></dd>
 <dt id="arg-confounders">confounders<a class="anchor" aria-label="anchor" href="#arg-confounders"></a></dt>
 <dd><p>Numeric matrix of backdoor confounders, or <code>NULL</code> (default)
 for the unadjusted statistic. When supplied, density-ratio weights break the
-backdoor path so an observational treatment is handled correctly.</p></dd>
+backdoor path so an observational treatment is handled correctly. The
+mechanism must hold their effect on the outcome too (see <em>Check of the
+confounder effect</em>).</p></dd>
 
 
 <dt id="arg-density-ratio">density_ratio<a class="anchor" aria-label="anchor" href="#arg-density-ratio"></a></dt>
@@ -127,24 +129,27 @@ adjustment, passed to <code><a href="fit_density_ratio.html">fit_density_ratio()
 
 
 <dt id="arg-h-mode">h0_mode<a class="anchor" aria-label="anchor" href="#arg-h-mode"></a></dt>
-<dd><p>Character null construction. <code>"permute_within_model"</code> (default)
-permutes the model-implied outcome to break the treatment association while
-keeping the model's marginal; <code>"model_without_treatment"</code> simulates the
-outcome with treatment held at the control baseline so the model itself
-asserts no effect.</p></dd>
+<dd><p>Character null construction. The only value is
+<code>"model_without_treatment"</code>: the outcome is simulated from the mechanism
+with every row at <code>baseline</code>, so the model keeps the effect of the
+covariates and has no treatment effect. The former default,
+<code>"permute_within_model"</code>, is withdrawn and stops with an error of class
+<code>"kernR_permute_within_model_withdrawn"</code>.</p></dd>
 
 
 <dt id="arg-treatment-type">treatment_type<a class="anchor" aria-label="anchor" href="#arg-treatment-type"></a></dt>
 <dd><p>Character. <code>"auto"</code> (default) calls a treatment with two
-or fewer distinct levels binary, otherwise continuous. <code>"binary"</code> recovers
-the <code>t = 0</code> to <code>t = 1</code> contrast exactly; <code>"continuous"</code> contrasts across the
-observed dose range.</p></dd>
+or fewer distinct levels binary, otherwise continuous. Both contrast the
+lowest with the highest observed value, so a two-valued treatment may be
+coded 0 and 1, 1 and 2, or in any other way the mechanism understands. The
+type sets the default of <code>baseline</code>.</p></dd>
 
 
 <dt id="arg-baseline">baseline<a class="anchor" aria-label="anchor" href="#arg-baseline"></a></dt>
-<dd><p>Numeric control level at which the mechanism is switched off
-for the null. Defaults to <code>0</code> for a binary treatment and the treatment mean
-for a continuous one.</p></dd>
+<dd><p>Numeric. The untreated level, at which the mechanism is
+evaluated for the null. Defaults to the lower level of a binary treatment
+and to the mean of a continuous one. Set it for a dose, usually to <code>0</code>:
+see <em>Choice of the baseline</em>.</p></dd>
 
 
 <dt id="arg-noise-sd">noise_sd<a class="anchor" aria-label="anchor" href="#arg-noise-sd"></a></dt>
@@ -192,7 +197,13 @@ reference distribution.</p></dd>
 bd-HSIC statistic, the H0 tail p-value and in-tail flag, the H1 central
 interval, the H1 consistency flag and percentile, a <code>borderline</code> flag, the
 three-way <code>decision</code>, a <code>posterior_adequacy</code> diagnostic, and the reference
-draws. A <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method is provided.</p>
+draws. <code>confounder_check</code> is a list with <code>ok</code>, <code>p_value</code> and <code>reason</code>; <code>ok</code>
+is <code>NA</code> without <code>confounders</code>, or when the check cannot be computed.
+<code>baseline_check</code> is a list with <code>ok</code>, <code>spread</code> (the standard deviation the
+check uses, <code>NA</code> when it is not needed) and <code>reason</code>. When
+<code>posterior_adequacy</code>, <code>confounder_check</code> or <code>baseline_check</code> has <code>ok = FALSE</code>, the result has the extra class <code>"kernR_abstention"</code>: the numbers and
+the decision are as computed but should not be relied on. A <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>
+method is provided.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -201,7 +212,7 @@ to the engine <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code> uses. 
 than a permutation null, it draws <code>n_perm</code> model-implied replicates, sampling
 a posterior draw with replacement each time so the band integrates over the
 posterior. The alternative band H1 is the model's prediction at the observed
-treatment; the null band H0 is one of the two <code>h0_mode</code> constructions. The
+treatment; the null band H0 is its prediction with every row at <code>baseline</code>. The
 observed statistic is read against both: a small H0 tail p-value means an
 effect is present, and consistency with the H1 band means that effect matches
 the model's prediction.</p>
@@ -212,6 +223,52 @@ warns and flags <code>posterior_adequacy$ok = FALSE</code>. The remedy is to wid
 posterior at its source, for example with ensemble inflation in the simulator
 calibration. The guard reads the spread of the effect itself, not per-
 parameter spread, so a well-identified nuisance covariate does not trip it.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="check-of-the-confounder-effect">Check of the confounder effect<a class="anchor" aria-label="anchor" href="#check-of-the-confounder-effect"></a></h2>
+
+
+<p>The weights do not remove the need for a mechanism that holds the effect of
+the confounders on the outcome. In simulation with 200 rows, confounders that
+explained 60% of the treatment and a mechanism without their effect, the test
+rejected 12% to 18% of true nulls at the 5% level when the effect was linear,
+and nearly all when it was curved. With a two-valued treatment that depended
+less on the confounder it rejected 8%.</p>
+<p>With <code>confounders</code>, the test therefore checks whether the outcome less the
+prediction of the mechanism still depends on them once the treatment is
+accounted for, at the 5% level. A real treatment effect the mechanism does
+not predict does not trigger the check. When it finds dependence, the test
+warns, sets <code>confounder_check$ok = FALSE</code> and declines its verdict.</p>
+<p>What it sees: linear and curved effects of single confounders, and products
+of pairs if there are enough rows. In the same simulations it found every kind
+of fully omitted effect in at least 99% of data sets.</p>
+<p>What it can miss or misread:</p><ul><li><p>Effects of another shape, and confounders that were not supplied.</p></li>
+<li><p>Small omissions. With five confounders and one left out it found 40%
+at 100 rows and 87% at 200.</p></li>
+<li><p>It also fires when the treatment effect differs with a confounder in a
+way the mechanism lacks. The test then declines although the effect is
+real.</p></li>
+<li><p>It declines about 5% of correct mechanisms, and about 6% when the
+noise spreads with a confounder. It judges the mechanism at the posterior
+mean, so an uncertain confounder coefficient adds to that (10% in one
+setting).</p></li>
+</ul></div>
+    <div class="section level2">
+    <h2 id="choice-of-the-baseline">Choice of the baseline<a class="anchor" aria-label="anchor" href="#choice-of-the-baseline"></a></h2>
+
+
+<p><code>baseline</code> must be the untreated level. It does not matter when the treatment
+effect of the mechanism is the same in every row. When the effect differs with
+a covariate, the null contains that difference at <code>baseline</code>, and a wrong
+value gives false positives if the treatment is confounded.</p>
+<p>The default for a continuous treatment is its mean, which is wrong for a
+dose. If <code>confounders</code> are given and <code>baseline</code> is not, the test compares the
+predictions at the mean and at the lowest observed treatment. When their
+difference varies between rows by more than 0.1 of <code>noise_sd</code> (standard
+deviation), it warns with class <code>"kernR_baseline_not_set"</code>, sets
+<code>baseline_check$ok = FALSE</code> and declines its verdict.</p>
+<p>A wrong <code>baseline</code> that you set yourself is not detected. In one simulated
+setting it led to 12.4% rejections of true nulls at the 5% level.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -244,9 +301,10 @@ association via noise contrastive backdoor adjustment. <em>JMLR</em>, 25(160), 1
 <span class="r-out co"><span class="r-pr">#&gt;</span> mechanism-consistency test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   treatment: continuous (H0 baseline = 105.1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic: unadjusted bd-HSIC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   H0 null: model_without_treatment</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   observed bd-HSIC: 0.06608</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   H0 tail p-value:  0.010  (in tail: TRUE)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   H1 central [0.05187, 0.07807]  obs at H1 pctile 0.35  consistent: TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   H1 central [0.05165, 0.08109]  obs at H1 pctile 0.48  consistent: TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   DECISION: MECHANISM_CONSISTENT_EFFECT</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GROUNDING: ungrounded (mechanism provenance not declared -- verdict not grounded)</span>
 <span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">grounding</span>            <span class="co"># "ungrounded" -- no mechanism provenance declared</span></span></span>

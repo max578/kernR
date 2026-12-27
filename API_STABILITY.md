@@ -56,7 +56,7 @@ across versions would defeat that contract.
 
 ## Cross-package contracts
 
-`kernR` imports `PESTO (>= 0.3.0)` and dispatches on
+`kernR` imports `PESTO (>= 0.11.0)` and dispatches on
 [`PESTO::pesto_ensemble_manifest`](https://max578.github.io/PESTO/reference/pesto_ensemble_manifest.html)
 via S3 methods registered at `.onLoad()`. The contract is owned jointly
 with PESTO; any change to the S7 class shape on PESTO’s side requires a

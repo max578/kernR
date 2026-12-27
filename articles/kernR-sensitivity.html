@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Which parameters change the shape of the output distribution?</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-sensitivity.Rmd" class="external-link"><code>vignettes/kernR-sensitivity.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.0/vignettes/kernR-sensitivity.Rmd" class="external-link"><code>vignettes/kernR-sensitivity.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-sensitivity.Rmd</code></div>
     </div>
 
@@ -68,7 +68,7 @@
 <!-- Render time: ~21 s under rmarkdown::render(); macOS aarch64, R 4.5.2,
      one core. Five sensitivity scans on designs of 400 to 600 rows, two of
      them with total-order indices and one with a 100-draw pair bootstrap;
-     the 600-row first-order scan and the conditional-permutation null
+     the 600-row first-order scan and the total-effect permutation null
      dominate. -->
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/max578/kernR" class="external-link">kernR</a></span><span class="op">)</span></span></code></pre></div>
@@ -104,7 +104,9 @@ S_j^{\mathrm{HSIC}}
 </annotation></semantics></math></p>
 <p>bounded like a Sobol index, comparable across parameters, and
 sensitive to any change in the conditional distribution of the output,
-including the mean-preserving ones.</p>
+including the mean-preserving ones. Da Veiga (2015, eq. 19) defines the
+index as the square root of this ratio. kernR reports the ratio itself,
+which ranks the inputs in the same order.</p>
 <p><code><a href="../reference/hsic_sensitivity.html">hsic_sensitivity()</a></code> computes it for every parameter
 against every output, with a permutation p-value per pair and a
 Benjamini-Hochberg adjustment across the grid.
@@ -121,10 +123,11 @@ T_j^{\mathrm{HSIC}}
 directly plus through every interaction it takes part in.
 <code>total_order_ci = TRUE</code> attaches a pair-bootstrap percentile
 interval to each total-order index, and
-<code>total_order_test = "cond_perm"</code> attaches a
-conditional-permutation significance test to it.
-<code><a href="../reference/lhs_design.html">lhs_design()</a></code> builds the design; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and
-<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> render the result.</p>
+<code>total_order_test = "cond_perm"</code> tests whether each input
+affects the output at all, alone or through interactions, by permuting
+that input. <code><a href="../reference/lhs_design.html">lhs_design()</a></code> builds the design;
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> render the
+result.</p>
 </div>
 <div class="section level2">
 <h2 id="do">Do<a class="anchor" aria-label="anchor" href="#do"></a>
@@ -487,16 +490,17 @@ regardless. The field was removed.</p>
 </h3>
 <p>The replacement tests
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>H</mi><mn>0</mn></msub><annotation encoding="application/x-tex">H_0</annotation></semantics></math>:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>j</mi></msub><annotation encoding="application/x-tex">X_j</annotation></semantics></math>
-is independent of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-given
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mrow><mo>∼</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">X_{\sim j}</annotation></semantics></math>,
-by clustering the design on similarity in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mrow><mo>∼</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">X_{\sim j}</annotation></semantics></math>,
-permuting the output within each cluster, and recomputing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>j</mi></msub><annotation encoding="application/x-tex">T_j</annotation></semantics></math>
-on every permuted design.</p>
+does not depend on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>j</mi></msub><annotation encoding="application/x-tex">X_j</annotation></semantics></math>
+once
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mrow><mo>∼</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">X_{\sim j}</annotation></semantics></math>
+is known. It compares
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>j</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mrow><mo>∼</mo><mi>j</mi></mrow></msub><mo>,</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{HSIC}(X_j, (X_{\sim j}, Y))</annotation></semantics></math>
+with its values when the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>j</mi></msub><annotation encoding="application/x-tex">X_j</annotation></semantics></math>
+column is permuted, which is exact for inputs drawn independently, as
+they are here.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_cp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hsic_sensitivity.html">hsic_sensitivity</a></span><span class="op">(</span></span>
 <span>  <span class="va">theta_add</span>, <span class="va">y_add</span>, total_order <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -506,26 +510,26 @@ on every permuted design.</p>
 <span>  <span class="st">"parameter"</span>, <span class="st">"output"</span>, <span class="st">"index_total_order"</span>, <span class="st">"p_value_total_order"</span></span>
 <span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <table class="table">
-<caption>Conditional-permutation test of the total-order index on the
-near-additive design, 199 permutations.</caption>
+<caption>Total-effect test of each input on the near-additive design,
+199 permutations.</caption>
 <thead><tr class="header">
 <th align="left">Parameter</th>
 <th align="left">Output</th>
 <th align="right">Total-order T</th>
-<th align="right">Conditional-permutation p-value</th>
+<th align="right">Total-effect p-value</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">x1</td>
 <td align="left">y1</td>
 <td align="right">0.884</td>
-<td align="right">0.51</td>
+<td align="right">0.005</td>
 </tr>
 <tr class="even">
 <td align="left">x2</td>
 <td align="left">y1</td>
 <td align="right">0.279</td>
-<td align="right">0.89</td>
+<td align="right">0.005</td>
 </tr>
 </tbody>
 </table>
@@ -564,12 +568,11 @@ large gap is evidence of interaction, a small one is not evidence of its
 absence, and the difference has no null distribution of its own.</p>
 <p>The pair-bootstrap interval on the near-additive design puts the
 total-order index for <code>x1</code> between 0.836 and 0.92, an
-interval on the magnitude and not a test. The conditional-permutation
-test supplies the verdict the interval cannot: on this additive design
-the two total-order p-values are 0.51 and 0.89, so neither total-order
-index survives its own null. That is the expected answer where there is
-no interaction to find, and it agrees with the small <code>T</code>
-minus <code>S</code> gap in the table above.</p>
+interval on the magnitude and not a test. The total-effect test supplies
+the verdict the interval cannot: on this additive design the two
+p-values are 0.005 and 0.005, so both inputs change the output. The test
+detects a total effect, not an interaction. Interaction stays a reading
+of the <code>T</code> minus <code>S</code> gap, which is small here.</p>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
@@ -588,12 +591,13 @@ mean effects are present, so the disagreement rather than the agreement
 is what carries information. The quantity <code>T</code> minus
 <code>S</code> is an uncalibrated contrast, not a variance-budget
 identity, and is not zero on an additive model, because the two indices
-are built from different normalisers; the conditional-permutation test
-is the calibrated statement about the same question. The Sobol
-comparison in this vignette is stated as code and a claim about the
-direction of the result; it is not run here, and a reader who needs the
-numbers should run it. Finally, every p-value here is a permutation
-p-value bounded below by <code>1 / (n_permutations + 1)</code>.</p>
+are built from different normalisers. The total-effect test is
+calibrated, but it answers whether an input matters at all, not whether
+it interacts. The Sobol comparison in this vignette is stated as code
+and a claim about the direction of the result; it is not run here, and a
+reader who needs the numbers should run it. Finally, every p-value here
+is a permutation p-value bounded below by
+<code>1 / (n_permutations + 1)</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="notes-on-practice">Notes on practice<a class="anchor" aria-label="anchor" href="#notes-on-practice"></a>
@@ -614,8 +618,8 @@ plus order
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>q</mi><msup><mi>n</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">p q n^2</annotation></semantics></math>
 for the HSIC evaluations, similar in scale to first-order. The pair
 bootstrap multiplies that by <code>n_bootstrap</code>, which defaults to
-200, and the conditional-permutation test multiplies it by the
-permutation count, so both should be budgeted for.</p>
+200, and the total-effect test multiplies it by the permutation count,
+so both should be budgeted for.</p>
 <p><strong>Nystrom acceleration for total-order</strong> is deliberately
 not exposed. Folding <code><a href="../reference/nystrom_factor.html">nystrom_factor()</a></code> into the total-order
 computation by materialising the low-rank product into a full kernel
@@ -654,8 +658,8 @@ Measuring statistical dependence with Hilbert-Schmidt norms.
 for the Latin-hypercube design and the first-order permutation null,
 <code>42</code> for the pure-interaction design, and <code>seed</code>
 values <code>1</code>, <code>7</code> and <code>21</code> for the
-additive design, the pair bootstrap and the conditional-permutation
-test. Package versions follow.</p>
+additive design, the pair bootstrap and the total-effect test. Package
+versions follow.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
@@ -679,16 +683,16 @@ test. Package versions follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.13.0</span></span>
+<span><span class="co">#&gt; [1] kernR_0.14.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.52         </span></span>
-<span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.63           otel_0.3.0         </span></span>
+<span><span class="co">#&gt;  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.53         </span></span>
+<span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.64           otel_0.3.0         </span></span>
 <span><span class="co">#&gt;  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.0.0      labeling_0.4.3     </span></span>
+<span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.1.0      labeling_0.4.3     </span></span>
 <span><span class="co">#&gt; [13] glue_1.8.1          htmltools_0.5.9     PESTO_0.12.0.9000  </span></span>
 <span><span class="co">#&gt; [16] ragg_1.6.0          sass_0.5.0          scales_1.4.0       </span></span>
-<span><span class="co">#&gt; [19] rmarkdown_2.32      grid_4.6.2          evaluate_1.0.5     </span></span>
+<span><span class="co">#&gt; [19] rmarkdown_2.33      grid_4.6.2          evaluate_1.0.5     </span></span>
 <span><span class="co">#&gt; [22] jquerylib_0.1.4     fastmap_1.2.0       yaml_2.3.12        </span></span>
 <span><span class="co">#&gt; [25] lifecycle_1.0.5     compiler_4.6.2      RColorBrewer_1.1-3 </span></span>
 <span><span class="co">#&gt; [28] fs_2.1.0            Rcpp_1.1.2          farver_2.1.2       </span></span>
