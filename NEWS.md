@@ -1,3 +1,5 @@
+# kernR (development version)
+
 # kernR 0.14.0
 
 This release corrects errors that made several tests of kernR 0.13.0 and
