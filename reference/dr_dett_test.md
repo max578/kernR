@@ -191,6 +191,25 @@ confounders. False positives at the 5% level (1000 data sets, 500 for
 
 If the treatment may follow such a pattern, add it as a column.
 
+**Many confounders can give false positives in
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md).**
+This happens even when the model holds the right terms, and it gets
+worse with more rows. In simulations a two-valued treatment followed one
+of the confounders and had no effect. False positives at the 5% level,
+with 95% intervals:
+
+|  |  |  |  |  |
+|----|----|----|----|----|
+| Confounders | Rows | Data sets | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md) |
+| 5 | 1000 | 600 | 5.8% (4.1 to 8.0) | 3.8% |
+| 10 | 500 | 1200 | 7.6% (6.1 to 9.2) | 3.3% |
+| 10 | 1000 | 600 | 10.5% (8.2 to 13.2) | 2.3% |
+
+With many confounders and a two-valued treatment, use
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md),
+or check that both tests agree. Other designs, other kinds of treatment
+and `dr_dett_test()` were not measured.
+
 The fit takes seconds with a few hundred rows. With 1000 rows and 10
 confounders, or with several thousand rows, it can take a minute or
 more.

@@ -402,7 +402,11 @@ acceptable; the ESS floor catches collapse, not misspecification. The
 permutation assumes that plots with a similar propensity score are
 exchangeable. Two checks of the propensity model guard that assumption,
 but they see only the covariates supplied, and they find less the fewer
-plots there are. When the design has sites or blocks, pass them as
+plots there are. With about 10 covariates and 500 plots or more, the
+test can give too many false positives even when the propensity model
+holds the right terms. The section *Propensity model* of
+[`?bd_hsic_test`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+has the rates. When the design has sites or blocks, pass them as
 `cluster_id`. Finally the p-values above are permutation p-values and
 cannot fall below `1 / (n_permutations + 1)`.
 
@@ -453,7 +457,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.0
+#> [1] kernR_0.14.1
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
@@ -467,7 +471,7 @@ sessionInfo()
 #> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
 #> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
 #> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
-#> [34] PESTO_0.12.0.9000   digest_0.6.39       grid_4.6.2         
+#> [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         
 #> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
 #> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
 #> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     

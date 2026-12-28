@@ -341,7 +341,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.0
+#> [1] kernR_0.14.1
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] mvnfast_0.2.8       Matrix_1.7-6        gtable_0.3.6       
@@ -355,7 +355,7 @@ sessionInfo()
 #> [25] cachem_1.1.0        xfun_0.64           fs_2.1.0           
 #> [28] sass_0.5.0          S7_1.0.1            otel_0.3.0         
 #> [31] viridisLite_0.4.3   cli_3.6.6           mgcv_1.9-4         
-#> [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.12.0.9000  
+#> [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.12.1       
 #> [37] digest_0.6.39       grid_4.6.2          xgboost_3.2.1.1    
 #> [40] nlme_3.1-171        lifecycle_1.0.5     vctrs_0.7.4        
 #> [43] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1

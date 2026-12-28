@@ -11,7 +11,7 @@ subpopulation. Every kind of unit must have some chance of being untreated."><me
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -215,6 +215,12 @@ In simulations with 5 confounders <code>z</code> and no effect, the log odds of 
 and the outcome both held the same interaction of two confounders. False
 positives at the 5% level (1000 data sets, 500 for <code>1.5 sin(4 z_1) z_2</code> at 200
 rows):</p><table class="table table"><tr><td>Interaction</td><td>Rows</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code><a href="dr_date_test.html">dr_date_test()</a></code></td><td><code>dr_dett_test()</code></td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>100</td><td>12%</td><td>13%</td><td>12%</td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>200</td><td>5%</td><td>4%</td><td>4%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>100</td><td>37%</td><td>42%</td><td>39%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>200</td><td>61%</td><td>67%</td><td>not run</td></tr></table><p>If the treatment may follow such a pattern, add it as a column.</p>
+<p><strong>Many confounders can give false positives in <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code>.</strong> This
+happens even when the model holds the right terms, and it gets worse with more
+rows. In simulations a two-valued treatment followed one of the confounders
+and had no effect. False positives at the 5% level, with 95% intervals:</p><table class="table table"><tr><td>Confounders</td><td>Rows</td><td>Data sets</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code><a href="dr_date_test.html">dr_date_test()</a></code></td></tr><tr><td>5</td><td>1000</td><td>600</td><td>5.8% (4.1 to 8.0)</td><td>3.8%</td></tr><tr><td>10</td><td>500</td><td>1200</td><td>7.6% (6.1 to 9.2)</td><td>3.3%</td></tr><tr><td>10</td><td>1000</td><td>600</td><td>10.5% (8.2 to 13.2)</td><td>2.3%</td></tr></table><p>With many confounders and a two-valued treatment, use <code><a href="dr_date_test.html">dr_date_test()</a></code>, or
+check that both tests agree. Other designs, other kinds of treatment and
+<code>dr_dett_test()</code> were not measured.</p>
 <p>The fit takes seconds with a few hundred rows. With 1000 rows and 10
 confounders, or with several thousand rows, it can take a minute or more.</p>
     </div>

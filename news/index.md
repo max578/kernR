@@ -1,5 +1,25 @@
 # Changelog
 
+## kernR 0.14.1
+
+This release documents a fault of 0.14.0. No code has changed, so all
+results stay the same.
+
+- [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  gives too many false positives with many confounders and many rows. In
+  simulations with a two-valued treatment that followed one of 10
+  confounders and had no effect, it rejected 7.6% of true nulls at the
+  5% level with 500 rows and 10.5% with 1000. With 5 confounders and
+  1000 rows it rejected 5.8%. The cause is error in the fitted model of
+  the treatment: with the true chance of treatment the rates for 10
+  confounders were 5.7% and 3.8%.
+- [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  rejected 3.3% and 2.3% of the same data sets with 10 confounders. For
+  a two-valued treatment and many confounders, use it instead of
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md),
+  or check that both agree. See the section “Propensity model” of
+  [`?bd_hsic_test`](https://max578.github.io/kernR/reference/bd_hsic_test.md).
+
 ## kernR 0.14.0
 
 This release corrects errors that made several tests of kernR 0.13.0 and
