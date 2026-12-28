@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/max578/kernR/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/max578/kernR/blob/v0.14.1/inst/CITATION)
 
 Moldovan, M. (2026). kernR: Kernel-Based Causal Distributional Testing.
 R package version 0.14.1. https://github.com/max578/kernR

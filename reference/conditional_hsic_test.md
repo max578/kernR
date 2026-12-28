@@ -305,7 +305,7 @@ z <- matrix(rnorm(2 * n), n, 2)
 x <- z[, 1] + rnorm(n)
 y <- sin(z[, 1]) + z[, 2] + 0.5 * x + rnorm(n, sd = 0.5)
 res <- conditional_hsic_test(x, y, z, n_permutations = 199, seed = 1)
-#> Warning: conditional_hsic_test(): no verdict, `p_value` is NA: the check of the mean of `x` given `z` found a misfit (p = 0.015). Transformed confounders as columns of `z` may help. If the allocation of `x` is known, pass it as a function `x_model`.
+#> Warning: conditional_hsic_test(): no verdict, `p_value` is NA: the check of the mean of `x` given `z` found a misfit (p = 0.020). Transformed confounders as columns of `z` may help. If the allocation of `x` is known, pass it as a function `x_model`.
 res
 #> 
 #>    conditional HSIC Test

@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Did the management change shift the simulated distribution?</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-drdate-scenario.Rmd" class="external-link"><code>vignettes/kernR-drdate-scenario.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/vignettes/kernR-drdate-scenario.Rmd" class="external-link"><code>vignettes/kernR-drdate-scenario.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-drdate-scenario.Rmd</code></div>
     </div>
 
@@ -191,7 +191,7 @@ construction.</p>
 <span><span class="co">#&gt;   ensemble      : 60 realisations x 2 parameters | 4 observations</span></span>
 <span><span class="co">#&gt;   failure rate  : 0.00%</span></span>
 <span><span class="co">#&gt;   pesto version : 0.12.1  apsim: NA</span></span>
-<span><span class="co">#&gt;   timestamp     : 2026-12-28T10:28:41+0000</span></span>
+<span><span class="co">#&gt;   timestamp     : 2026-12-28T10:33:04+0000</span></span>
 <span><span class="co">#&gt;   data hash     : sha256:vignette_wagga_baseline_2026</span></span></code></pre></div>
 <p>In production the two manifests come from
 <code><a href="https://max578.github.io/PESTO/reference/as_manifest.html" class="external-link">PESTO::as_manifest()</a></code> on two separate calibrations, but only
@@ -239,7 +239,7 @@ intervention effect at all.</p>
 <span>  n_permutations <span class="op">=</span> <span class="fl">299L</span>, seed <span class="op">=</span> <span class="fl">2L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">res_null</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.4166667</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.4033333</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="restricting-the-test-to-named-outputs">Restricting the test to named outputs<a class="anchor" aria-label="anchor" href="#restricting-the-test-to-named-outputs"></a>
@@ -283,7 +283,7 @@ the comparison on the ones the decision turns on.</p>
 <td align="left">baseline against a replicate of itself</td>
 <td align="left">o1, o2, o3, o4</td>
 <td align="right">0.0000</td>
-<td align="right">0.4167</td>
+<td align="right">0.4033</td>
 <td align="right">60</td>
 </tr>
 <tr class="odd">
@@ -355,7 +355,7 @@ permutations can express, across all 4 output columns of the manifest
 and 60 realisations per scenario. The effective sample size of the
 weights is 60 out of 120, and <code>ess_warning</code> is FALSE.</p>
 <p>Comparing the baseline against a replicate of itself returns a
-p-value of 0.417. The two ensembles are the same numbers, so the
+p-value of 0.403. The two ensembles are the same numbers, so the
 observed statistic is one draw from its own permutation null and the
 test correctly declines to find an effect; a scenario test that rejected
 here would be reporting the permutation scheme rather than the data.</p>

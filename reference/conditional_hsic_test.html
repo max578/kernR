@@ -47,7 +47,7 @@ dependence of x on z but not any dependence on y."><meta property="og:image" con
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Conditional HSIC Test of No Effect Given Confounders</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/conditional-hsic.R" class="external-link"><code>R/conditional-hsic.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/R/conditional-hsic.R" class="external-link"><code>R/conditional-hsic.R</code></a></small>
       <div class="d-none name"><code>conditional_hsic_test.Rd</code></div>
     </div>
 
@@ -336,7 +336,7 @@ confounders. <em>Journal of the Royal Statistical Society Series B</em>, 82(1),
 <span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="va">z</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">z</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">conditional_hsic_test</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">z</span>, n_permutations <span class="op">=</span> <span class="fl">199</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>conditional_hsic_test(): no verdict, `p_value` is NA: the check of the mean of `x` given `z` found a misfit (p = 0.015). Transformed confounders as columns of `z` may help. If the allocation of `x` is known, pass it as a function `x_model`.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>conditional_hsic_test(): no verdict, `p_value` is NA: the check of the mean of `x` given `z` found a misfit (p = 0.020). Transformed confounders as columns of `z` may help. If the allocation of `x` is known, pass it as a function `x_model`.</span>
 <span class="r-in"><span><span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    conditional HSIC Test</span>

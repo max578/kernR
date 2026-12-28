@@ -131,7 +131,7 @@ m_baseline
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
 #>   pesto version : 0.12.1  apsim: NA
-#>   timestamp     : 2026-12-28T10:28:41+0000
+#>   timestamp     : 2026-12-28T10:33:04+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
@@ -184,7 +184,7 @@ res_null <- dr_date_scenario(
   n_permutations = 299L, seed = 2L
 )
 res_null$p_value
-#> [1] 0.4166667
+#> [1] 0.4033333
 ```
 
 ### Restricting the test to named outputs
@@ -207,7 +207,7 @@ res_subset$p_value
 | Comparison | Outputs tested | Statistic | p-value | ESS |
 |:---|:---|---:|---:|---:|
 | baseline against intervention | o1, o2, o3, o4 | 0.7942 | 0.0033 | 60 |
-| baseline against a replicate of itself | o1, o2, o3, o4 | 0.0000 | 0.4167 | 60 |
+| baseline against a replicate of itself | o1, o2, o3, o4 | 0.0000 | 0.4033 | 60 |
 | baseline against intervention, two outputs | o1, o3 | 0.9748 | 0.0100 | 60 |
 
 The three scenario comparisons in this vignette. {.table}
@@ -275,7 +275,7 @@ and 60 realisations per scenario. The effective sample size of the
 weights is 60 out of 120, and `ess_warning` is FALSE.
 
 Comparing the baseline against a replicate of itself returns a p-value
-of 0.417. The two ensembles are the same numbers, so the observed
+of 0.403. The two ensembles are the same numbers, so the observed
 statistic is one draw from its own permutation null and the test
 correctly declines to find an effect; a scenario test that rejected here
 would be reporting the permutation scheme rather than the data.

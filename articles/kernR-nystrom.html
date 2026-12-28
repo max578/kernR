@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Scaling HSIC to large ensembles</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-nystrom.Rmd" class="external-link"><code>vignettes/kernR-nystrom.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/vignettes/kernR-nystrom.Rmd" class="external-link"><code>vignettes/kernR-nystrom.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-nystrom.Rmd</code></div>
     </div>
 
@@ -258,21 +258,21 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.015</td>
+<td align="right">0.013</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.011</td>
+<td align="right">0.010</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.010</td>
+<td align="right">0.008</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
@@ -286,42 +286,42 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.019</td>
+<td align="right">0.018</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.020</td>
+<td align="right">0.018</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.462</td>
+<td align="right">0.483</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.048</td>
+<td align="right">0.045</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.045</td>
+<td align="right">0.046</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">2.807</td>
+<td align="right">3.153</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
@@ -335,7 +335,7 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.118</td>
+<td align="right">0.126</td>
 <td align="right">0.02</td>
 </tr>
 </tbody>
@@ -379,12 +379,12 @@ The two get there differently: Nystrom converges as its rank approaches
 the sample size, Random Fourier Features as the feature count grows, and
 neither is exact.</p>
 <p>The timing grid is the argument. At 250 observations the exact test
-takes 0.015 seconds and the difference hardly matters. At 2000
-observations it takes 2.81 seconds against 0.13 for Nystrom and 0.12 for
-Random Fourier Features, a speed-up of about 21 times. The figure shows
+takes 0.013 seconds and the difference hardly matters. At 2000
+observations it takes 3.15 seconds against 0.14 for Nystrom and 0.13 for
+Random Fourier Features, a speed-up of about 23 times. The figure shows
 the mechanism rather than the numbers. Fitting a straight line to each
-curve on logarithmic axes gives a slope of 2.53 for the exact test
-against 1.24 for Nystrom and 1.18 for Random Fourier Features. The exact
+curve on logarithmic axes gives a slope of 2.65 for the exact test
+against 1.28 for Nystrom and 1.33 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median

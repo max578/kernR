@@ -157,18 +157,18 @@ bench <- rbind(
 
 |    n | Rank m | Method  | Elapsed (s) | p-value |
 |-----:|-------:|:--------|------------:|--------:|
-|  250 |     60 | exact   |       0.015 |    0.02 |
-|  250 |     60 | nystrom |       0.011 |    0.02 |
-|  250 |     60 | rff     |       0.010 |    0.02 |
+|  250 |     60 | exact   |       0.013 |    0.02 |
+|  250 |     60 | nystrom |       0.010 |    0.02 |
+|  250 |     60 | rff     |       0.008 |    0.02 |
 |  500 |     60 | exact   |       0.068 |    0.02 |
-|  500 |     60 | nystrom |       0.019 |    0.02 |
-|  500 |     60 | rff     |       0.020 |    0.02 |
-| 1000 |     60 | exact   |       0.462 |    0.02 |
-| 1000 |     60 | nystrom |       0.048 |    0.02 |
-| 1000 |     60 | rff     |       0.045 |    0.02 |
-| 2000 |     60 | exact   |       2.807 |    0.02 |
+|  500 |     60 | nystrom |       0.018 |    0.02 |
+|  500 |     60 | rff     |       0.018 |    0.02 |
+| 1000 |     60 | exact   |       0.483 |    0.02 |
+| 1000 |     60 | nystrom |       0.045 |    0.02 |
+| 1000 |     60 | rff     |       0.046 |    0.02 |
+| 2000 |     60 | exact   |       3.153 |    0.02 |
 | 2000 |     60 | nystrom |       0.135 |    0.02 |
-| 2000 |     60 | rff     |       0.118 |    0.02 |
+| 2000 |     60 | rff     |       0.126 |    0.02 |
 
 Elapsed time and verdict for the exact test and the two approximations,
 at 4 sample sizes, 49 permutations each. {.table}
@@ -214,12 +214,12 @@ sample size, Random Fourier Features as the feature count grows, and
 neither is exact.
 
 The timing grid is the argument. At 250 observations the exact test
-takes 0.015 seconds and the difference hardly matters. At 2000
-observations it takes 2.81 seconds against 0.13 for Nystrom and 0.12 for
-Random Fourier Features, a speed-up of about 21 times. The figure shows
+takes 0.013 seconds and the difference hardly matters. At 2000
+observations it takes 3.15 seconds against 0.14 for Nystrom and 0.13 for
+Random Fourier Features, a speed-up of about 23 times. The figure shows
 the mechanism rather than the numbers. Fitting a straight line to each
-curve on logarithmic axes gives a slope of 2.53 for the exact test
-against 1.24 for Nystrom and 1.18 for Random Fourier Features. The exact
+curve on logarithmic axes gives a slope of 2.65 for the exact test
+against 1.28 for Nystrom and 1.33 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median
