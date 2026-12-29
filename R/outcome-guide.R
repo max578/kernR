@@ -17,8 +17,7 @@
 #' Predict the outcome from the confounders, each row from the other folds
 #'
 #' Kernel ridge regression on single confounders and pairs of them. Two more
-#' passes weight each term by the size of its part, so that one strong pair can
-#' stand out among many. Bandwidth of the pairs, pass and penalty have the
+#' passes weight each term by the size of its part. Bandwidth of the pairs, pass and penalty have the
 #' smallest leave-one-out error in the training rows.
 #'
 #' @param z Numeric matrix of confounders.
@@ -187,7 +186,7 @@
 #' Evaluate with random numbers of its own and put the generator back
 #'
 #' The caller's later draws are then those it would have made without the call.
-#' It must have drawn before, so that a generator state exists.
+#' The caller must have drawn random numbers before.
 #' @noRd
 #' @keywords internal
 .with_own_stream <- function(expr) {
