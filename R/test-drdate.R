@@ -163,8 +163,9 @@
 #' check that both tests agree. Other designs, other kinds of treatment and
 #' [dr_dett_test()] were not measured.
 #'
-#' The fit takes seconds with a few hundred rows. With 1000 rows and 10
-#' confounders, or with several thousand rows, it can take a minute or more.
+#' A call takes seconds with a few hundred rows. With 1000 rows and 10
+#' confounders [bd_hsic_test()] took 5 minutes on one core and `dr_date_test()`
+#' 2 minutes. With 2000 rows and 2 confounders [bd_hsic_test()] took 2 minutes.
 #'
 #' @section Strong confounding:
 #' The doubly robust tests compare treated and untreated rows that had a similar

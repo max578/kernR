@@ -1,5 +1,16 @@
 # kernR (development version)
 
+* `bd_hsic_test()` is slower. One call with the default settings, on one core:
+
+    | Rows | Confounders | 0.14.1 | Now |
+    |---|---|---|---|
+    | 500 | 2 | 2 s | 10 s |
+    | 1000 | 2 | 8 s | 49 s |
+    | 2000 | 2 | 46 s | 2 min |
+    | 1000 | 10 | 68 s | 5 min |
+
+  `dr_date_test()` with 1000 rows and 10 confounders takes 2 min, before 82 s.
+
 # kernR 0.14.1
 
 This release documents a fault of 0.14.0. No code has changed, so all results
