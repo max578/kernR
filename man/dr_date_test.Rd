@@ -182,6 +182,21 @@ rows):\tabular{lllll}{
 
 If the treatment may follow such a pattern, add it as a column.
 
+\strong{Many confounders can give false positives in \code{\link[=bd_hsic_test]{bd_hsic_test()}}.} This
+happens even when the model holds the right terms, and it gets worse with more
+rows. In simulations a two-valued treatment followed one of the confounders
+and had no effect. False positives at the 5\% level, with 95\% intervals:\tabular{lllll}{
+   Confounders \tab Rows \tab Data sets \tab \code{bd_hsic_test()} \tab \code{dr_date_test()} \cr
+   5 \tab 1000 \tab 600 \tab 5.8\% (4.1 to 8.0) \tab 3.8\% \cr
+   10 \tab 500 \tab 1200 \tab 7.6\% (6.1 to 9.2) \tab 3.3\% \cr
+   10 \tab 1000 \tab 600 \tab 10.5\% (8.2 to 13.2) \tab 2.3\% \cr
+}
+
+
+With many confounders and a two-valued treatment, use \code{dr_date_test()}, or
+check that both tests agree. Other designs, other kinds of treatment and
+\code{\link[=dr_dett_test]{dr_dett_test()}} were not measured.
+
 The fit takes seconds with a few hundred rows. With 1000 rows and 10
 confounders, or with several thousand rows, it can take a minute or more.
 }

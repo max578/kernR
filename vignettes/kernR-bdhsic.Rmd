@@ -354,7 +354,9 @@ the ESS floor catches collapse, not misspecification. The
 permutation assumes that plots with a similar propensity score are
 exchangeable. Two checks of the propensity model guard that assumption,
 but they see only the covariates supplied, and they find less the fewer
-plots there are. When the
+plots there are. With about 10 covariates and 500 plots or more, the test can
+give too many false positives even when the propensity model holds the right
+terms. The section *Propensity model* of `?bd_hsic_test` has the rates. When the
 design has sites or blocks, pass them as `cluster_id`. Finally the p-values above are permutation p-values and cannot
 fall below `1 / (n_permutations + 1)`.
 
