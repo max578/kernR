@@ -281,10 +281,13 @@ test_that("the statistic of bd_hsic_test() uses the fitted weights", {
   d <- null_data(14L, 200L)
   x <- 0.5 * d$z[, 1L] + stats::rnorm(200L)
   result <- bd_hsic_test(x, d$y, d$z, n_permutations = 0L, seed = 1L)
+  # the folds of the repaired fit are the first random numbers of the test
+  set.seed(1L)
+  score <- .propensity_fit(x, d$z, cross = TRUE)$cross$score
   weights <- predict_density_ratio(
     result$density_ratio_fit,
     new_x = matrix(x),
-    new_z = matrix(.propensity_fit(x, d$z)$score),
+    new_z = matrix(score),
     type = "weight"
   )
   gram_x <- kernel_matrix(matrix(x), kernel = result$kernel_x)
