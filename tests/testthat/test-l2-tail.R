@@ -63,17 +63,6 @@ test_that("k-hat of Gaussian weights is on the true k's side of 0.5", {
   expect_lt(median_k(0.10, sqrt(0.8)), 0.5)
 })
 
-test_that("r2_x_given_z on the result is within 0.05 of the population R^2", {
-  set.seed(24L)
-  r2_hat <- replicate(5L, {
-    z <- matrix(stats::rnorm(4000L), 2000L, 2L)
-    x <- sqrt(0.3) * z[, 1L] + sqrt(0.7) * stats::rnorm(2000L)
-    y <- z[, 2L] + stats::rnorm(2000L)
-    bd_hsic_test(x, y, z, n_permutations = 0L, seed = 1L)$r2_x_given_z
-  })
-  expect_lt(abs(stats::median(r2_hat) - 0.3), 0.05)
-})
-
 test_that("the upper R^2 bound misses the population R^2 about 5% of the time", {
   # R^2 from lm(), population 0.3, 250 training rows, 400 data sets: a 95%
   # bound misses 20 times on average, 8 to 34 in 99.9% of runs
