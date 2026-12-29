@@ -103,8 +103,9 @@ odds grow without bound, and \code{\link[=dr_date_test]{dr_date_test()}} fails t
 \section{Propensity model}{
 
 \code{\link[=bd_hsic_test]{bd_hsic_test()}}, \code{dr_date_test()} and \code{\link[=dr_dett_test]{dr_dett_test()}} share one model of the
-treatment given the confounders. It is fitted to all rows and never sees the
-outcome. It holds a smooth curve for each confounder and smooth surfaces for
+treatment given the confounders. It is fitted to all rows, and the fit never
+sees the outcome. \code{\link[=bd_hsic_test]{bd_hsic_test()}} takes its score from a second, smoother
+version of the fit. It holds a smooth curve for each confounder and smooth surfaces for
 pairs of confounders, with penalties that shrink what the data do not support
 (\code{\link[mgcv:gam]{mgcv::gam()}}). A confounder with fewer than 10 distinct values enters as a
 linear term, with its products. If it has 3 to 9 distinct values, a curved
@@ -126,13 +127,17 @@ surface for pairs needs room: there is none below 100 rows, and none with 10
 confounders below about 195 rows. If you expect a relation that is not
 covered, add it as a column of the confounders.
 
-A check asks whether the residuals of the treatment still depend on the
-confounders. When its p-value is 0.05 or less, the test gives no verdict. It
-finds some wrong models, not all, and fewer the fewer rows there are. With 10
-confounders and 100 rows it finds next to nothing. A model that is accepted
-has not been confirmed. It means only that nothing was found. The check can
-also refuse a correct model, in about 5\% of data sets when a confounder has 3
-to 9 distinct values and more rarely otherwise.
+Two checks look for what the model leaves out. The first asks whether the
+residuals of the treatment still depend on the confounders. The second, new in
+0.15.0, looks where a wrong model does harm. It predicts the outcome from the
+confounders, each row from the other rows, and asks whether the residuals
+follow that prediction. It needs an outcome with one column.
+
+When either p-value is 0.025 or less, the test gives no verdict. With several
+outcome columns only the first check is made, and its limit is 0.05. The
+checks find some wrong models, not all, and fewer the fewer rows there are. A
+model that is accepted has not been confirmed. It means only that nothing was
+found. The checks can also refuse a correct model.
 
 \strong{A fast wavy interaction gives false positives, almost always without a
 warning.} The check almost never finds it, and more rows can make it worse.

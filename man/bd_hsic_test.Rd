@@ -111,8 +111,9 @@ groups. \code{no_verdict} is \code{NULL} when there is a p-value, and otherwise 
 reason: \code{"interactions_not_fitted"}, \code{"no_overlap"} or
 \code{"propensity_refused"}. \code{propensity_check} is \code{"accepted"}, \code{"refused"} or,
 when one of the first two reasons applies, \code{"not_checked"}, with
-\code{propensity_check_p_value} (mean), \code{propensity_spread_p_value} (spread) and
-\code{propensity_reason}; they are \code{NULL} when no propensity score was asked
+\code{propensity_check_p_value} (mean), \code{propensity_guided_p_value} (guided by
+the outcome, \code{NA} for \code{y} with several columns), \code{propensity_spread_p_value}
+(spread) and \code{propensity_reason}; they are \code{NULL} when no propensity score was asked
 for.
 }
 \description{
@@ -162,25 +163,32 @@ section \emph{Propensity model} describes the fit, which is logistic when \code{
 two values.
 
 Score and weights are fitted on all rows, and all rows are tested (up to
-0.13.0 one half was used for each). The fits never use \code{y}. The weight is
+0.13.0 one half was used for each). The fits never use \code{y}. Since 0.15.0 the
+score comes from a second, smoother version of the propensity model, which
+follows chance in \code{x} less when there are many confounders. It uses random
+folds, so the statistic also depends on \code{seed}. The weight is
 \code{p*(x) / p(x | score)}, whatever the permutation scheme. For \code{x} with several
 columns no score exists: the weight is \code{p*(x) / p(x | z)} and \code{permutation}
 must be \code{"within_cluster"} or \code{"naive"}.
 
-Two checks look at the residuals of \code{x} from the propensity model:
+Three checks look at the residuals of \code{x} from the propensity model:
 \itemize{
 \item their mean must not depend on \code{z}, which fails for example when the model
 misses an interaction;
+\item they must not follow \code{y} as \code{z} predicts it (the check guided by the
+outcome, for \code{y} with one column);
 \item their spread must not depend on \code{z} beyond the score (not checked for \code{x}
 with two values).
 }
 
-When either p-value is 0.05 or less, the bins may not group exchangeable rows.
-The test then gives no verdict: \code{p_value} is \code{NA}, a warning of class
+The first two judge the first version of the propensity model, the one that
+\code{\link[=dr_date_test]{dr_date_test()}} uses. They share a level of 5\%: each refuses the model at a
+p-value of 0.025 or less, or the first at 0.05 when \code{y} has several columns.
+The third refuses it at 0.05 or less. The bins may then not group exchangeable
+rows, and the test gives no verdict: \code{p_value} is \code{NA}, a warning of class
 \code{kernR_propensity_refused} says why, and \code{\link[=is_kernR_abstention]{is_kernR_abstention()}} returns
-\code{TRUE}. Each check can refuse a correct model: the second in about 5\% of data
-sets, the first also in about 5\% when a confounder has 3 to 9 distinct values
-and more rarely otherwise.
+\code{TRUE}. The checks can refuse a correct model: the third in about 5\% of data
+sets, the first two together in fewer.
 
 There is no verdict either when the rows are too few for the interactions
 among the confounders (class \code{kernR_interactions_not_fitted}), or when a
@@ -195,7 +203,7 @@ rows with the same \code{p(x | z)}. For a two-valued \code{x} the propensity is 
 distribution, so the bins approximate such groups when the propensity model
 is right. For other \code{x} the score holds only the mean of \code{x} given \code{z}, and
 the bins approximate such groups only if nothing else about \code{x} depends on
-\code{z}. The second check looks for a changing spread and can miss a small one.
+\code{z}. The third check looks for a changing spread and can miss a small one.
 
 The fitted density-ratio model is in \code{result$density_ratio_fit} (see
 \code{\link[=fit_density_ratio]{fit_density_ratio()}}).
@@ -267,8 +275,9 @@ and passing that check says little about heavy tails.
 \section{Propensity model}{
 
 \code{\link[=bd_hsic_test]{bd_hsic_test()}}, \code{dr_date_test()} and \code{\link[=dr_dett_test]{dr_dett_test()}} share one model of the
-treatment given the confounders. It is fitted to all rows and never sees the
-outcome. It holds a smooth curve for each confounder and smooth surfaces for
+treatment given the confounders. It is fitted to all rows, and the fit never
+sees the outcome. \code{\link[=bd_hsic_test]{bd_hsic_test()}} takes its score from a second, smoother
+version of the fit. It holds a smooth curve for each confounder and smooth surfaces for
 pairs of confounders, with penalties that shrink what the data do not support
 (\code{\link[mgcv:gam]{mgcv::gam()}}). A confounder with fewer than 10 distinct values enters as a
 linear term, with its products. If it has 3 to 9 distinct values, a curved
@@ -290,13 +299,17 @@ surface for pairs needs room: there is none below 100 rows, and none with 10
 confounders below about 195 rows. If you expect a relation that is not
 covered, add it as a column of the confounders.
 
-A check asks whether the residuals of the treatment still depend on the
-confounders. When its p-value is 0.05 or less, the test gives no verdict. It
-finds some wrong models, not all, and fewer the fewer rows there are. With 10
-confounders and 100 rows it finds next to nothing. A model that is accepted
-has not been confirmed. It means only that nothing was found. The check can
-also refuse a correct model, in about 5\% of data sets when a confounder has 3
-to 9 distinct values and more rarely otherwise.
+Two checks look for what the model leaves out. The first asks whether the
+residuals of the treatment still depend on the confounders. The second, new in
+0.15.0, looks where a wrong model does harm. It predicts the outcome from the
+confounders, each row from the other rows, and asks whether the residuals
+follow that prediction. It needs an outcome with one column.
+
+When either p-value is 0.025 or less, the test gives no verdict. With several
+outcome columns only the first check is made, and its limit is 0.05. The
+checks find some wrong models, not all, and fewer the fewer rows there are. A
+model that is accepted has not been confirmed. It means only that nothing was
+found. The checks can also refuse a correct model.
 
 \strong{A fast wavy interaction gives false positives, almost always without a
 warning.} The check almost never finds it, and more rows can make it worse.

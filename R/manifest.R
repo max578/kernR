@@ -121,6 +121,15 @@ manifest_summary <- function(headline, abstained = FALSE, metrics = list(),
 #'
 #' @returns An S7 object of class `orchestra_manifest`.
 #'
+#' @examples
+#' # as_orchestra_manifest() builds the object from a test result
+#' set.seed(1)
+#' x <- rnorm(50)
+#' result <- hsic_test(x, x^2 + rnorm(50), n_permutations = 99, seed = 1)
+#' manifest <- as_orchestra_manifest(result)
+#' S7::S7_inherits(manifest, orchestra_manifest)
+#' manifest@inferential_target
+#'
 #' @seealso [as_orchestra_manifest()], [verify_manifest()]
 #' @family orchestra manifest
 #' @export

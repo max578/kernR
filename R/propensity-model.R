@@ -3,8 +3,12 @@
 # Shared by bd_hsic_test(), dr_date_test() and dr_dett_test(). The model holds a
 # smooth of each confounder, their products in pairs, and smooth surfaces over
 # pairs, each group of terms under a ridge penalty of its own. Few rows get a
-# quadratic model. Two checks look for what the model leaves out. Everything here
-# uses the treatment and the confounders alone, never the outcome.
+# quadratic model. The fit never sees the outcome. Checks look for what the model
+# leaves out, and one of them uses the outcome (outcome-guide.R).
+#
+# With many confounders the fit follows chance in the treatment, and
+# bd_hsic_test() then finds effects that are not there. It therefore takes its
+# score from a second version of the fit, `cross`.
 
 # Below this many rows no confounder has a smooth.
 .propensity_min_rows <- 100L
@@ -12,8 +16,14 @@
 # Basis size of one smooth, the default of mgcv::s().
 .propensity_basis <- 10L
 
-# Level of each model check.
+# Level of the model checks. The check of the mean and the one guided by the
+# outcome share it, half each.
 .propensity_check_level <- 0.05
+
+# The fit `cross`: folds that keep the first pass away from the rows it weights,
+# and the factor that makes the second pass smoother (`gamma` of mgcv::gam()).
+.propensity_cross_folds <- 5L
+.propensity_cross_gamma <- 1.5
 
 # Lower limits of the ridge penalties, used when no confounder has a smooth and
 # when the model has more coefficients than two thirds of the rows. They keep the
@@ -31,45 +41,59 @@
 #' @param x Numeric vector, the treatment. Two values are coded 0 and 1.
 #' @param z Numeric matrix of confounders.
 #' @param cluster Design cluster of every row as a factor, or `NULL`.
+#' @param cross Whether to add the fit that `bd_hsic_test()` uses. It draws
+#'   random folds.
 #' @returns A list: the linear predictor `score`, the fitted `mean`,
 #'   `interactions` (`FALSE` when the rows were too few for them),
 #'   `rows_needed` (the fewest rows that allow them, `NA` when there are enough),
-#'   and the `design` and
-#'   `covariance` of `.propensity_linear()`.
+#'   and the `design` and `covariance` of `.propensity_linear()`. With `cross`
+#'   also `cross`, the same elements for the second fit.
 #' @noRd
 #' @keywords internal
-.propensity_fit <- function(x, z, cluster = NULL) {
+.propensity_fit <- function(x, z, cluster = NULL, cross = FALSE) {
   x <- .zero_one(x)
   binary <- all(x %in% c(0, 1))
   family <- if (binary) stats::binomial() else stats::gaussian()
   form <- .propensity_form(z, cluster)
   design <- cbind(1, z)
+  result <- function(fit, score) {
+    if (!all(is.finite(score))) {
+      stop(
+        "The propensity model of `x` given `z` has no finite fit.",
+        call. = FALSE
+      )
+    }
+    mean <- family$linkinv(score)
+    c(
+      list(
+        score = score,
+        mean = mean,
+        interactions = form$interactions,
+        rows_needed = form$rows_needed
+      ),
+      .propensity_linear(fit, design, mean, binary)
+    )
+  }
 
   if (!any(form$smooth) && is.null(cluster) && length(form$blocks) == 0L) {
     fit <- .muffle_separation(stats::glm.fit(design, x, family = family))
     beta <- fit$coefficients
     beta[is.na(beta)] <- 0
-    score <- drop(design %*% beta)
+    out <- result(fit, drop(design %*% beta))
+    crossed <- out
   } else {
-    fit <- .propensity_gam(x, z, cluster, form, family)
-    score <- as.numeric(stats::predict(fit))
+    fits <- .propensity_gam(x, z, cluster, form, family, cross)
+    out <- result(fits$all, as.numeric(stats::predict(fits$all)))
+    crossed <- if (is.null(fits$cross)) {
+      out
+    } else {
+      result(fits$cross, as.numeric(stats::predict(fits$cross)))
+    }
   }
-  if (!all(is.finite(score))) {
-    stop(
-      "The propensity model of `x` given `z` has no finite fit.",
-      call. = FALSE
-    )
+  if (cross) {
+    out$cross <- crossed
   }
-  mean <- family$linkinv(score)
-  c(
-    list(
-      score = score,
-      mean = mean,
-      interactions = form$interactions,
-      rows_needed = form$rows_needed
-    ),
-    .propensity_linear(fit, design, mean, binary)
-  )
+  out
 }
 
 #' Code two values of x as 0 and 1 and leave any other x alone
@@ -184,40 +208,60 @@
 #' with each column scaled by its first coefficient and each pair surface by the
 #' size of its first fit.
 #'
+#' These sizes come from the same rows as the second fit, which then follows
+#' chance in `x`. In the fit `cross` the sizes used for a row come from a first
+#' pass without its fold, and the second pass is made smoother.
+#'
 #' @inheritParams .propensity_fit
 #' @param form Result of `.propensity_form()`.
 #' @param family Family of `x`.
-#' @returns A `gam` object.
+#' @returns A list of `gam` objects: `all` and, with `cross`, `cross`. The
+#'   latter is `NULL` when the model has no second pass.
 #' @noRd
 #' @keywords internal
-.propensity_gam <- function(x, z, cluster, form, family) {
-  blocks <- form$blocks
+.propensity_gam <- function(x, z, cluster, form, family, cross = FALSE) {
+  n <- length(x)
   names_z <- paste0("z", seq_len(ncol(z)))
   data <- data.frame(x = x, z)
   names(data) <- c("x", names_z)
-  varies <- apply(z, 2L, function(column) length(unique(column))) > 1L
-  terms <- ifelse(form$smooth, paste0("s(", names_z, ")"), names_z)[varies]
-  if (!is.null(cluster)) {
-    data$cluster <- cluster
-    terms <- c(terms, "s(cluster, bs = \"re\")")
-  }
-  data[names(blocks)] <- blocks
-  formula <- stats::reformulate(c(terms, names(blocks)), response = "x")
-  penalty <- if (length(blocks) > 0L) {
-    lapply(blocks, function(block) list(diag(ncol(block))))
-  }
+  data$cluster <- cluster
 
-  fit_once <- function(data) {
-    .muffle_separation(tryCatch(
-      mgcv::gam(
-        formula,
-        data = data,
+  fit_rows <- function(blocks, rows = rep(TRUE, n), gamma = 1) {
+    distinct <- apply(
+      z[rows, , drop = FALSE],
+      2L,
+      function(column) length(unique(column))
+    )
+    # a smooth needs as many distinct values as its basis has functions
+    smooth <- form$smooth & distinct >= .propensity_basis
+    terms <- ifelse(smooth, paste0("s(", names_z, ")"), names_z)
+    terms <- c(
+      terms[distinct > 1L],
+      if (!is.null(cluster)) "s(cluster, bs = \"re\")",
+      names(blocks)
+    )
+    data[names(blocks)] <- blocks
+    least <- form$least
+    if (!is.null(least)) {
+      least <- c(
+        .propensity_min_penalty[names(blocks)],
+        rep(0, sum(smooth) + !is.null(cluster))
+      )
+    }
+    fit <- function(engine, method) {
+      engine(
+        stats::reformulate(terms, response = "x"),
+        data = data[rows, , drop = FALSE],
         family = family,
-        method = "REML",
-        paraPen = penalty,
-        min.sp = form$least,
+        method = method,
+        gamma = gamma,
+        paraPen = lapply(blocks, function(block) list(diag(ncol(block)))),
+        min.sp = least,
         drop.unused.levels = FALSE
-      ),
+      )
+    }
+    .muffle_separation(tryCatch(
+      fit(mgcv::gam, "REML"),
       error = function(e) {
         # nearly separated binary x can stop gam(); bam() fits the same model
         if (
@@ -228,35 +272,73 @@
         ) {
           stop(e)
         }
-        mgcv::bam(
-          formula,
-          data = data,
-          family = family,
-          method = "fREML",
-          paraPen = penalty,
-          min.sp = form$least,
-          drop.unused.levels = FALSE
-        )
+        fit(mgcv::bam, "fREML")
       }
     ))
   }
 
-  fit <- fit_once(data)
-  several <- names(blocks)[vapply(blocks, ncol, integer(1L)) > 1L]
-  scaled <- intersect(several, c("products", "squares"))
-  if (length(scaled) == 0L && is.null(form$reweight)) {
-    return(fit)
+  first <- fit_rows(form$blocks)
+  if (length(.propensity_scaled(form)) == 0L && is.null(form$reweight)) {
+    return(list(all = first))
   }
-  first <- stats::coef(fit)
-  coefficients_of <- function(block) first[startsWith(names(first), block)]
-  for (block in scaled) {
+  second <- .propensity_second_blocks(form, first)
+  out <- list(all = fit_rows(second))
+  if (cross) {
+    mixed <- second
+    fold <- sample(rep_len(seq_len(.propensity_cross_folds), n))
+    for (k in seq_len(.propensity_cross_folds)) {
+      held <- fold == k
+      # with a single value of x left there is nothing to learn from
+      if (length(unique(x[!held])) < 2L) {
+        next
+      }
+      other <- .propensity_second_blocks(form, fit_rows(form$blocks, !held))
+      if (!is.null(form$reweight)) {
+        # components of two fits differ by a rotation
+        turn <- svd(crossprod(other$pairs, second$pairs))
+        other$pairs <- other$pairs %*% tcrossprod(turn$u, turn$v)
+      }
+      for (block in names(mixed)) {
+        mixed[[block]][held, ] <- other[[block]][held, , drop = FALSE]
+      }
+    }
+    out$cross <- fit_rows(mixed, gamma = .propensity_cross_gamma)
+  }
+  out
+}
+
+#' Blocks whose columns are scaled in the second pass
+#' @noRd
+#' @keywords internal
+.propensity_scaled <- function(form) {
+  several <- vapply(form$blocks, ncol, integer(1L)) > 1L
+  intersect(names(form$blocks)[several], c("products", "squares"))
+}
+
+#' Blocks of the second pass, weighted by the coefficients of a first pass
+#'
+#' @param form Result of `.propensity_form()`.
+#' @param first A `gam` object.
+#' @returns Named list of matrices, as `form$blocks`.
+#' @noRd
+#' @keywords internal
+.propensity_second_blocks <- function(form, first) {
+  blocks <- form$blocks
+  beta <- stats::coef(first)
+  coefficients_of <- function(block) beta[startsWith(names(beta), block)]
+  for (block in .propensity_scaled(form)) {
     size <- abs(coefficients_of(block))
-    data[[block]] <- sweep(data[[block]], 2L, pmax(size / max(size), 1e-3), "*")
+    blocks[[block]] <- sweep(
+      blocks[[block]],
+      2L,
+      pmax(size / max(size), 1e-3),
+      "*"
+    )
   }
   if (!is.null(form$reweight)) {
-    data$pairs <- form$reweight(coefficients_of("pairs"))
+    blocks$pairs <- form$reweight(coefficients_of("pairs"))
   }
-  fit_once(data)
+  blocks
 }
 
 #' Evaluate a fit without the warnings that separation of binary x raises
@@ -420,14 +502,18 @@
   list(columns = first$columns, reweight = reweight)
 }
 
-#' Centred RBF kernel of each column that varies, at half its median bandwidth
+#' Centred RBF kernel of each column that varies
+#'
+#' @param z Numeric matrix.
+#' @param scale The bandwidth is the median one divided by this number.
+#' @returns List of kernel matrices.
 #' @noRd
 #' @keywords internal
-.propensity_column_kernels <- function(z) {
+.propensity_column_kernels <- function(z, scale = 2) {
   lapply(which(apply(z, 2L, stats::sd) > 0), function(j) {
     column <- z[, j, drop = FALSE]
     kernel <- resolve_bandwidth(kernel_spec(), column)
-    kernel$bandwidth <- kernel$bandwidth / 2
+    kernel$bandwidth <- kernel$bandwidth / scale
     gram <- kernel_matrix(column, kernel = kernel)
     means <- rowMeans(gram)
     gram - outer(means, means, "+") + mean(means)
@@ -445,15 +531,20 @@
 #' the residual variance. Each draw is passed through the linearised fit, so
 #' that what the model absorbs in the data is absorbed in the draws as well.
 #'
+#' With `y`, a second statistic takes for `K` a kernel on the prediction of `y`
+#' from `z`, on the same draws. It has power where confounding does harm.
+#'
 #' @param x Treatment, two values coded 0 and 1.
 #' @param z Numeric matrix with columns on a common scale.
 #' @param fit Result of `.propensity_fit()`.
+#' @param y Outcome, a numeric vector, or `NULL`.
 #' @param n_draws Number of draws.
-#' @returns A p-value. It is 1 when the model separates the two values of `x`
-#'   completely: no residual is left to check.
+#' @returns Two p-values, `mean` and `guided`, the latter `NA` without `y`. They
+#'   are 1 when the model separates the two values of `x` completely: no residual
+#'   is left to check. The random numbers left to the caller do not depend on `y`.
 #' @noRd
 #' @keywords internal
-.propensity_check <- function(x, z, fit, n_draws = 200L) {
+.propensity_check <- function(x, z, fit, y = NULL, n_draws = 200L) {
   n <- length(x)
   binary <- all(x %in% c(0, 1))
   residual <- x - fit$mean
@@ -467,10 +558,20 @@
     matrix(stats::rnorm(n * n_draws, sd = spread), n)
   }
   drawn <- drawn - absorbed %*% crossprod(fit$design, drawn)
-  gram <- .propensity_check_kernel(z)
-  .permutation_p_value(
-    .quadratic_forms(gram, drawn),
-    .quadratic_forms(gram, as.matrix(residual))
+  p_value <- function(gram) {
+    .permutation_p_value(
+      .quadratic_forms(gram, drawn),
+      .quadratic_forms(gram, as.matrix(residual))
+    )
+  }
+  c(
+    mean = p_value(.propensity_check_kernel(z)),
+    guided = if (is.null(y)) {
+      NA_real_
+    } else {
+      y <- .standardise(matrix(y))[, 1L]
+      p_value(.with_own_stream(.guide_kernel(.outcome_guide(z, y))))
+    }
   )
 }
 

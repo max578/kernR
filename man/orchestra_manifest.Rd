@@ -18,6 +18,16 @@ A \code{mechanism_consistency_result} or a \code{kernel_test_result} is adapted 
 \code{metadata}, and the payload is integrity-hashed so a tampered verdict is
 detected downstream.
 }
+\examples{
+# as_orchestra_manifest() builds the object from a test result
+set.seed(1)
+x <- rnorm(50)
+result <- hsic_test(x, x^2 + rnorm(50), n_permutations = 99, seed = 1)
+manifest <- as_orchestra_manifest(result)
+S7::S7_inherits(manifest, orchestra_manifest)
+manifest@inferential_target
+
+}
 \seealso{
 \code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}}, \code{\link[=verify_manifest]{verify_manifest()}}
 

@@ -19,42 +19,68 @@
 
 #' Permutation groups from a propensity model, with checks of the model
 #'
-#' One check asks whether the mean of the residuals still depends on `z`, the
-#' other, for `x` with more than two values, whether their spread does.
+#' One check asks whether the mean of the residuals still depends on `z`, one
+#' whether it follows the outcome as `z` predicts it, and one, for `x` with more
+#' than two values, whether their spread depends on `z`. The first two share
+#' their level.
+#'
+#' When the fit holds `cross`, that fit forms the groups and is checked for its
+#' spread. The two checks of the mean then still judge the first fit: on `cross`,
+#' which is smoother, they refuse too many right models.
 #'
 #' @param x Numeric vector, the treatment.
 #' @param z Numeric matrix of confounders.
 #' @param fit Result of `.propensity_fit()`.
 #' @param cluster Design cluster of every row as a factor, or `NULL`.
 #' @param max_bins Largest number of bins, in each cluster if there are any.
+#' @param y Outcome as a matrix. The check guided by the outcome needs a single
+#'   column.
 #' @returns A list: `groups` (integer group of each row), `n_bins` (their
-#'   number), `check_p_value`, `spread_p_value` (`NA` if not checked) and
-#'   `verdict`, `"accepted"` or `"refused"`.
+#'   number), `check_p_value`, `guided_p_value` and `spread_p_value` (`NA` if not
+#'   checked), `failed` (the first check that failed, `"mean"`, `"guided"` or
+#'   `"spread"`, or `NULL`) and `verdict`, `"accepted"` or `"refused"`.
 #' @noRd
 #' @keywords internal
-.propensity_groups <- function(x, z, fit, cluster = NULL, max_bins = 40L) {
+.propensity_groups <- function(
+  x,
+  z,
+  fit,
+  cluster = NULL,
+  max_bins = 40L,
+  y = NULL
+) {
+  used <- if (is.null(fit$cross)) fit else fit$cross
   min_rows <- if (is.null(cluster)) {
     .propensity_min_bin
   } else {
     .propensity_min_bin_cluster
   }
-  groups <- .propensity_bins(fit$score, max_bins, min_rows, cluster)
+  groups <- .propensity_bins(used$score, max_bins, min_rows, cluster)
   x <- .zero_one(x)
   z <- .standardise(z)
-  check_p_value <- .propensity_check(x, z, fit)
+  p_values <- .propensity_check(
+    x,
+    z,
+    fit,
+    y = if (!is.null(y) && ncol(y) == 1L) y[, 1L]
+  )
   spread_p_value <- NA_real_
   if (length(unique(x)) > 2L) {
-    leverage <- rowSums((fit$design %*% fit$covariance) * fit$design)
-    residual <- (x - fit$mean) / sqrt(pmax(1 - leverage, 1e-8))
+    leverage <- rowSums((used$design %*% used$covariance) * used$design)
+    residual <- (x - used$mean) / sqrt(pmax(1 - leverage, 1e-8))
     spread_p_value <- .propensity_spread_check(residual, z, groups)
   }
-  smallest <- min(check_p_value, spread_p_value, na.rm = TRUE)
+  all_p_values <- c(p_values, spread = spread_p_value)
+  level <- .propensity_check_level / c(rep(sum(!is.na(p_values)), 2L), 1)
+  failed <- names(which(all_p_values <= level))
   list(
     groups = groups,
     n_bins = max(groups),
-    check_p_value = check_p_value,
+    check_p_value = p_values[["mean"]],
+    guided_p_value = p_values[["guided"]],
     spread_p_value = spread_p_value,
-    verdict = if (smallest <= .propensity_check_level) "refused" else "accepted"
+    failed = if (length(failed) > 0L) failed[[1L]],
+    verdict = if (length(failed) > 0L) "refused" else "accepted"
   )
 }
 
@@ -129,12 +155,20 @@
 #'   and `"propensity_refused"`.
 #' @noRd
 #' @keywords internal
-.propensity_verdict <- function(x, z, fit, cluster = NULL, max_bins = 40L) {
+.propensity_verdict <- function(
+  x,
+  z,
+  fit,
+  cluster = NULL,
+  max_bins = 40L,
+  y = NULL
+) {
+  used <- if (is.null(fit$cross)) fit else fit$cross
   no_verdict <- if (!fit$interactions) {
     "interactions_not_fitted"
   } else if (
     length(unique(x)) == 2L &&
-      .propensity_certain(fit) > .propensity_certain_max
+      .propensity_certain(used) > .propensity_certain_max
   ) {
     "no_overlap"
   }
@@ -143,12 +177,13 @@
       groups = NULL,
       n_bins = NA_integer_,
       check_p_value = NA_real_,
+      guided_p_value = NA_real_,
       spread_p_value = NA_real_,
       verdict = "not_checked",
       no_verdict = no_verdict
     ))
   }
-  out <- .propensity_groups(x, z, fit, cluster, max_bins)
+  out <- .propensity_groups(x, z, fit, cluster, max_bins, y)
   if (out$verdict == "refused") {
     out$no_verdict <- "propensity_refused"
   }
@@ -170,26 +205,35 @@
 #' @noRd
 #' @keywords internal
 .propensity_refusal <- function(propensity, x_name = "x", z_name = "z") {
-  mean_failed <- propensity$check_p_value <= .propensity_check_level
-  p_value <- if (mean_failed) {
-    propensity$check_p_value
-  } else {
-    propensity$spread_p_value
-  }
-  finding <- if (mean_failed) {
-    sprintf(
+  finding <- switch(
+    propensity$failed,
+    mean = sprintf(
       "the residuals of `%s` given `%s` from the propensity model still depend on `%s`",
       x_name,
       z_name,
       z_name
-    )
-  } else {
-    sprintf(
+    ),
+    guided = sprintf(
+      paste0(
+        "the residuals of `%s` given `%s` from the propensity model still ",
+        "follow the outcome as `%s` predicts it"
+      ),
+      x_name,
+      z_name,
+      z_name
+    ),
+    spread = sprintf(
       "the check of the spread of `%s` given `%s` found a misfit of the propensity model",
       x_name,
       z_name
     )
-  }
+  )
+  p_value <- switch(
+    propensity$failed,
+    mean = propensity$check_p_value,
+    guided = propensity$guided_p_value,
+    spread = propensity$spread_p_value
+  )
   paste0(
     finding,
     " (p = ",
@@ -259,6 +303,7 @@
 #' @param treatment Integer vector of 0 and 1.
 #' @param covariates Numeric matrix of confounders.
 #' @param fit Result of `.propensity_fit()`.
+#' @param y Numeric matrix, the outcome.
 #' @param max_bins Largest number of bins.
 #' @param ess_warning Whether the effective sample size is below its floor.
 #' @param low_ess Sentence that states the effective sample size.
@@ -271,11 +316,18 @@
   treatment,
   covariates,
   fit,
+  y,
   max_bins,
   ess_warning,
   low_ess
 ) {
-  out <- .propensity_verdict(treatment, covariates, fit, max_bins = max_bins)
+  out <- .propensity_verdict(
+    treatment,
+    covariates,
+    fit,
+    max_bins = max_bins,
+    y = y
+  )
   if (is.null(out$no_verdict) && ess_warning) {
     out$no_verdict <- "low_ess"
   }

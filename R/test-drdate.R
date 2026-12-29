@@ -57,7 +57,8 @@
 #'       (`kernR_low_ess`).}
 #'   }
 #'   `propensity_check` is `"accepted"`, `"refused"`, or `"not_checked"` when one
-#'   of the first two reasons applies, with `propensity_check_p_value`.
+#'   of the first two reasons applies, with `propensity_check_p_value` and
+#'   `propensity_guided_p_value` (see the section *Propensity model*).
 #'   `n_groups` counts the bins. With `n_permutations = 0` only the statistic is
 #'   computed and nothing is checked.
 #'
@@ -95,8 +96,9 @@
 #'
 #' @section Propensity model:
 #' [bd_hsic_test()], `dr_date_test()` and [dr_dett_test()] share one model of the
-#' treatment given the confounders. It is fitted to all rows and never sees the
-#' outcome. It holds a smooth curve for each confounder and smooth surfaces for
+#' treatment given the confounders. It is fitted to all rows, and the fit never
+#' sees the outcome. [bd_hsic_test()] takes its score from a second, smoother
+#' version of the fit. It holds a smooth curve for each confounder and smooth surfaces for
 #' pairs of confounders, with penalties that shrink what the data do not support
 #' ([mgcv::gam()]). A confounder with fewer than 10 distinct values enters as a
 #' linear term, with its products. If it has 3 to 9 distinct values, a curved
@@ -118,13 +120,17 @@
 #' confounders below about 195 rows. If you expect a relation that is not
 #' covered, add it as a column of the confounders.
 #'
-#' A check asks whether the residuals of the treatment still depend on the
-#' confounders. When its p-value is 0.05 or less, the test gives no verdict. It
-#' finds some wrong models, not all, and fewer the fewer rows there are. With 10
-#' confounders and 100 rows it finds next to nothing. A model that is accepted
-#' has not been confirmed. It means only that nothing was found. The check can
-#' also refuse a correct model, in about 5% of data sets when a confounder has 3
-#' to 9 distinct values and more rarely otherwise.
+#' Two checks look for what the model leaves out. The first asks whether the
+#' residuals of the treatment still depend on the confounders. The second, new in
+#' 0.15.0, looks where a wrong model does harm. It predicts the outcome from the
+#' confounders, each row from the other rows, and asks whether the residuals
+#' follow that prediction. It needs an outcome with one column.
+#'
+#' When either p-value is 0.025 or less, the test gives no verdict. With several
+#' outcome columns only the first check is made, and its limit is 0.05. The
+#' checks find some wrong models, not all, and fewer the fewer rows there are. A
+#' model that is accepted has not been confirmed. It means only that nothing was
+#' found. The checks can also refuse a correct model.
 #'
 #' **A fast wavy interaction gives false positives, almost always without a
 #' warning.** The check almost never finds it, and more rows can make it worse.
@@ -302,6 +308,7 @@ dr_date_test <- function(y, treatment, covariates,
       treatment,
       covariates,
       propensity_fit,
+      y,
       max_bins = as.integer(n_bins),
       ess_warning = ess_warning,
       low_ess = low_ess
@@ -339,6 +346,7 @@ dr_date_test <- function(y, treatment, covariates,
       n_groups = if (n_permutations > 0L) propensity$n_bins,
       propensity_check = propensity$verdict,
       propensity_check_p_value = propensity$check_p_value,
+      propensity_guided_p_value = propensity$guided_p_value,
       propensity_reason = propensity$reason,
       weights = e_hat,
       kernel_x = NULL,

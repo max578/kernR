@@ -280,18 +280,17 @@ print.coverage_test <- function(x, ...) {
 
 #' Start a random number stream separate from that of `set.seed(seed)`
 #'
-#' Data made after `set.seed(seed)` share their random numbers with a test that
-#' starts from the same seed. The second seed is a draw from the first stream,
-#' so results stay reproducible, and the generator kind does not change. The
-#' draw is subtracted from the largest integer so that it differs from a seed
-#' the caller derives with `sample.int(.Machine$integer.max, 1L)`. For tests
-#' only: a function that generates data must not share this stream.
+#' For tests only: a function that generates data must not share this stream.
 #'
 #' @param seed Integer or `NULL`. `NULL` leaves the caller's stream as it is.
 #' @returns `invisible(NULL)`.
 #' @noRd
 #' @keywords internal
 .fresh_stream <- function(seed) {
+  # Data made after set.seed(seed) share their random numbers with a test that
+  # starts from the same seed. The second seed is a draw from the first stream,
+  # subtracted from the largest integer so that it differs from a seed the caller
+  # derives with sample.int(.Machine$integer.max, 1L).
   if (!is.null(seed)) {
     set.seed(seed)
     set.seed(.Machine$integer.max - sample.int(.Machine$integer.max, 1L))

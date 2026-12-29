@@ -61,24 +61,31 @@
 #' two values.
 #'
 #' Score and weights are fitted on all rows, and all rows are tested (up to
-#' 0.13.0 one half was used for each). The fits never use `y`. The weight is
+#' 0.13.0 one half was used for each). The fits never use `y`. Since 0.15.0 the
+#' score comes from a second, smoother version of the propensity model, which
+#' follows chance in `x` less when there are many confounders. It uses random
+#' folds, so the statistic also depends on `seed`. The weight is
 #' `p*(x) / p(x | score)`, whatever the permutation scheme. For `x` with several
 #' columns no score exists: the weight is `p*(x) / p(x | z)` and `permutation`
 #' must be `"within_cluster"` or `"naive"`.
 #'
-#' Two checks look at the residuals of `x` from the propensity model:
+#' Three checks look at the residuals of `x` from the propensity model:
 #'
 #' * their mean must not depend on `z`, which fails for example when the model
 #'   misses an interaction;
+#' * they must not follow `y` as `z` predicts it (the check guided by the
+#'   outcome, for `y` with one column);
 #' * their spread must not depend on `z` beyond the score (not checked for `x`
 #'   with two values).
 #'
-#' When either p-value is 0.05 or less, the bins may not group exchangeable rows.
-#' The test then gives no verdict: `p_value` is `NA`, a warning of class
+#' The first two judge the first version of the propensity model, the one that
+#' [dr_date_test()] uses. They share a level of 5%: each refuses the model at a
+#' p-value of 0.025 or less, or the first at 0.05 when `y` has several columns.
+#' The third refuses it at 0.05 or less. The bins may then not group exchangeable
+#' rows, and the test gives no verdict: `p_value` is `NA`, a warning of class
 #' `kernR_propensity_refused` says why, and [is_kernR_abstention()] returns
-#' `TRUE`. Each check can refuse a correct model: the second in about 5% of data
-#' sets, the first also in about 5% when a confounder has 3 to 9 distinct values
-#' and more rarely otherwise.
+#' `TRUE`. The checks can refuse a correct model: the third in about 5% of data
+#' sets, the first two together in fewer.
 #'
 #' There is no verdict either when the rows are too few for the interactions
 #' among the confounders (class `kernR_interactions_not_fitted`), or when a
@@ -93,7 +100,7 @@
 #' distribution, so the bins approximate such groups when the propensity model
 #' is right. For other `x` the score holds only the mean of `x` given `z`, and
 #' the bins approximate such groups only if nothing else about `x` depends on
-#' `z`. The second check looks for a changing spread and can miss a small one.
+#' `z`. The third check looks for a changing spread and can miss a small one.
 #'
 #' The fitted density-ratio model is in `result$density_ratio_fit` (see
 #' [fit_density_ratio()]).
@@ -132,8 +139,9 @@
 #'   reason: `"interactions_not_fitted"`, `"no_overlap"` or
 #'   `"propensity_refused"`. `propensity_check` is `"accepted"`, `"refused"` or,
 #'   when one of the first two reasons applies, `"not_checked"`, with
-#'   `propensity_check_p_value` (mean), `propensity_spread_p_value` (spread) and
-#'   `propensity_reason`; they are `NULL` when no propensity score was asked
+#'   `propensity_check_p_value` (mean), `propensity_guided_p_value` (guided by
+#'   the outcome, `NA` for `y` with several columns), `propensity_spread_p_value`
+#'   (spread) and `propensity_reason`; they are `NULL` when no propensity score was asked
 #'   for.
 #'
 #' @section Strong confounding:
@@ -327,9 +335,13 @@ bd_hsic_test <- function(x, y, z,
   # that law. For other x it is the mean only, hence the spread check. Several
   # columns have no score. The fits never see y, so all rows are used.
   propensity_fit <- if (ncol(x) == 1L) {
-    .propensity_fit(x[, 1L], z, cluster_id)
+    .propensity_fit(x[, 1L], z, cluster_id, cross = TRUE)
   }
-  adjust_for <- if (is.null(propensity_fit)) z else matrix(propensity_fit$score)
+  adjust_for <- if (is.null(propensity_fit)) {
+    z
+  } else {
+    matrix(propensity_fit$cross$score)
+  }
   if (verbose) message("Fitting the density ratio on ", n, " obs...")
   dr_quality_warning <- FALSE
   dr_fit <- fit_density_ratio(x = x, z = adjust_for, method = density_ratio)
@@ -422,7 +434,7 @@ bd_hsic_test <- function(x, y, z,
   }
   propensity <- if (use_propensity) {
     .propensity_verdict(x[, 1L], z, propensity_fit, cluster_id,
-                        max_bins = as.integer(n_clusters))
+                        max_bins = as.integer(n_clusters), y = y)
   }
   clusters <- switch(permutation,
     auto = propensity$groups,
@@ -439,7 +451,7 @@ bd_hsic_test <- function(x, y, z,
     propensity_reason <- if (no_verdict == "propensity_refused") {
       .propensity_refusal(propensity)
     }
-    mean_failed <- isTRUE(propensity$check_p_value <= .propensity_check_level)
+    spread_failed <- identical(propensity$failed, "spread")
     .warn_no_verdict("bd_hsic_test", no_verdict, switch(
       no_verdict,
       interactions_not_fitted = .too_few_rows_text(n, z, propensity_fit),
@@ -451,17 +463,17 @@ bd_hsic_test <- function(x, y, z,
           "rows where both values occur. See the section 'Strong confounding' ",
           "in ?bd_hsic_test."
         ),
-        100 * .propensity_certain(propensity_fit)
+        100 * .propensity_certain(propensity_fit$cross)
       ),
       propensity_refused = paste0(
         ": ", propensity_reason, ". ",
-        if (mean_failed) {
-          "Add interactions or transformed confounders as columns of `z`."
-        } else {
+        if (spread_failed) {
           paste(
             "The spread of `x` may change with `z`, or its noise may be skewed",
             "or heavy-tailed. A transformation of `x` may help."
           )
+        } else {
+          "Add interactions or transformed confounders as columns of `z`."
         }
       )
     ))
@@ -506,6 +518,7 @@ bd_hsic_test <- function(x, y, z,
       no_verdict = no_verdict,
       propensity_check = propensity$verdict,
       propensity_check_p_value = propensity$check_p_value,
+      propensity_guided_p_value = propensity$guided_p_value,
       propensity_spread_p_value = propensity$spread_p_value,
       propensity_reason = propensity_reason,
       cluster_id = cluster_int,
