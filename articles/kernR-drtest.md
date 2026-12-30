@@ -77,7 +77,7 @@ fit_shift
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 0.8972)
 #> ESS:       139.7 
-#> Groups:    40 (propensity model accepted)
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### A variance effect and nothing else
@@ -136,7 +136,7 @@ fit_variance
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.563)
 #> ESS:       177.3 
-#> Groups:    40 (propensity model accepted)
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### The effect on the treated, with imperfect overlap
@@ -169,7 +169,7 @@ fit_dett
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.557)
 #> ESS:       111.3 
-#> Groups:    40 (propensity model accepted)
+#> Groups:    40 (propensity model checks passed)
 
 overlap <- assess_overlap(fit_dett$weights, t_dett)
 overlap
@@ -203,7 +203,7 @@ fit_formula
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.557)
 #> ESS:       136.7 
-#> Groups:    40 (propensity model accepted)
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### When there is too little overlap
@@ -330,7 +330,13 @@ relaxes it to one side but does not remove it, and the overlap
 diagnostic above is a summary of the propensity score, not a proof that
 the assumption holds. The propensity model covers interactions of two
 covariates, not of three or more, and it needs rows: ten covariates need
-99.
+99. A fast wavy interaction of two covariates can go unnoticed. In
+simulations with 5 covariates, 200 rows and no effect, such a pattern
+gave DR-DATE 65% and DR-DETT 62% false positives at the 5% level, and
+72% and 69% in the data sets with a p-value. With 500 rows and normal
+errors the checks refused most of these models. With a two-valued
+outcome, or when the covariates changed only the spread of the outcome,
+DR-DATE gave more false positives with 500 rows than with 200.
 [`?dr_date_test`](https://max578.github.io/kernR/reference/dr_date_test.md)
 states these limits. Permutation p-values cannot fall below
 `1 / (n_permutations + 1)`.
@@ -381,7 +387,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.1
+#> [1] kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
@@ -395,7 +401,7 @@ sessionInfo()
 #> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
 #> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
 #> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
-#> [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         
+#> [34] PESTO_0.13.0        digest_0.6.39       grid_4.6.2         
 #> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
 #> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
 #> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     

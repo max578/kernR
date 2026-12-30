@@ -17,7 +17,7 @@ Treatment values closer than 1e-8 of their overall range count as equal."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,7 @@ Treatment values closer than 1e-8 of their overall range count as equal."><meta 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Hierarchical Kernel Causal Test</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/R/hierarchical.R" class="external-link"><code>R/hierarchical.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/hierarchical.R" class="external-link"><code>R/hierarchical.R</code></a></small>
       <div class="d-none name"><code>hierarchical_test.Rd</code></div>
     </div>
 
@@ -255,15 +255,15 @@ causal association via noise contrastive backdoor adjustment. <em>JMLR</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Hierarchical bd-HSIC (within clusters) Test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.00540496 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.00502224 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P-value:   0.0099 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N:         200 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Perms:     100 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Kernel X:  rbf (bw =     1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.769)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       183.7 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Tail k:    0.125 (threshold 0.7) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:    100 (propensity model accepted) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       185.3 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Tail k:    0.176 (threshold 0.7) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:    100 (propensity model checks passed) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Clusters:  10 (treatment varies within clusters) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
@@ -276,11 +276,11 @@ causal association via noise contrastive backdoor adjustment. <em>JMLR</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Hierarchical HSIC (whole clusters) Test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.0211139 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P-value:   0.0198 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Statistic: 0.0189814 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P-value:   0.0099 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N:         200 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Perms:     100 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.543)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.616)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Clusters:  10 (treatment assigned to whole clusters) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Assumes:   no cluster-level confounding; covariates are not used </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smallest p: 0.0079 (exact permutation p-value cannot be lower) </span>

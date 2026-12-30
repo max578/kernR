@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Does the treatment cause the outcome, or do they share a cause?</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/vignettes/kernR-bdhsic.Rmd" class="external-link"><code>vignettes/kernR-bdhsic.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-bdhsic.Rmd" class="external-link"><code>vignettes/kernR-bdhsic.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-bdhsic.Rmd</code></div>
     </div>
 
@@ -137,15 +137,15 @@ genuine linear effect on the outcome of 0.8 per unit.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    bd-HSIC Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.0134739 </span></span>
+<span><span class="co">#&gt; Statistic: 0.0110967 </span></span>
 <span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         300 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel X:  rbf (bw = 1.016)</span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.374)</span></span>
-<span><span class="co">#&gt; ESS:       235.6 </span></span>
-<span><span class="co">#&gt; Tail k:    0.342 (threshold 0.7) </span></span>
-<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       232.3 </span></span>
+<span><span class="co">#&gt; Tail k:    0.173 (threshold 0.7) </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model checks passed)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="no-causal-effect-confounding-only">No causal effect, confounding only<a class="anchor" aria-label="anchor" href="#no-causal-effect-confounding-only"></a>
@@ -169,15 +169,15 @@ correlated in the record; nothing flows from one to the other.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    bd-HSIC Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.000843601 </span></span>
+<span><span class="co">#&gt; Statistic: 0.000806024 </span></span>
 <span><span class="co">#&gt; P-value:   0.1733 </span></span>
 <span><span class="co">#&gt; N:         300 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel X:  rbf (bw = 1.016)</span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.488)</span></span>
-<span><span class="co">#&gt; ESS:       235.6 </span></span>
-<span><span class="co">#&gt; Tail k:    0.342 (threshold 0.7) </span></span>
-<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       232.3 </span></span>
+<span><span class="co">#&gt; Tail k:    0.173 (threshold 0.7) </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model checks passed)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="a-curved-causal-effect">A curved causal effect<a class="anchor" aria-label="anchor" href="#a-curved-causal-effect"></a>
@@ -200,15 +200,15 @@ close to zero.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    bd-HSIC Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.00577051 </span></span>
+<span><span class="co">#&gt; Statistic: 0.00693859 </span></span>
 <span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         400 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel X:  rbf (bw = 1.157)</span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.856)</span></span>
-<span><span class="co">#&gt; ESS:       254.7 </span></span>
-<span><span class="co">#&gt; Tail k:    0.531 (threshold 0.7) </span></span>
-<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       205.9 </span></span>
+<span><span class="co">#&gt; Tail k:    0.640 (threshold 0.7) </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model checks passed)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-formula-interface">The formula interface<a class="anchor" aria-label="anchor" href="#the-formula-interface"></a>
@@ -226,15 +226,15 @@ close to zero.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    bd-HSIC Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.00577051 </span></span>
+<span><span class="co">#&gt; Statistic: 0.00693859 </span></span>
 <span><span class="co">#&gt; P-value:   0.0033 </span></span>
 <span><span class="co">#&gt; N:         400 </span></span>
 <span><span class="co">#&gt; Perms:     299 </span></span>
 <span><span class="co">#&gt; Kernel X:  rbf (bw = 1.157)</span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 1.856)</span></span>
-<span><span class="co">#&gt; ESS:       254.7 </span></span>
-<span><span class="co">#&gt; Tail k:    0.531 (threshold 0.7) </span></span>
-<span><span class="co">#&gt; Groups:    40 (propensity model accepted)</span></span></code></pre></div>
+<span><span class="co">#&gt; ESS:       205.9 </span></span>
+<span><span class="co">#&gt; Tail k:    0.640 (threshold 0.7) </span></span>
+<span><span class="co">#&gt; Groups:    40 (propensity model checks passed)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-figure-two-nulls-two-verdicts">The figure: two nulls, two verdicts<a class="anchor" aria-label="anchor" href="#the-figure-two-nulls-two-verdicts"></a>
@@ -291,30 +291,30 @@ separate the two designs.
 <tbody>
 <tr class="odd">
 <td align="left">linear causal effect</td>
-<td align="right">0.0135</td>
+<td align="right">0.0111</td>
 <td align="right">0.0033</td>
-<td align="right">235.6</td>
+<td align="right">232.3</td>
 <td align="right">300</td>
 </tr>
 <tr class="even">
 <td align="left">confounding only</td>
 <td align="right">0.0008</td>
 <td align="right">0.1733</td>
-<td align="right">235.6</td>
+<td align="right">232.3</td>
 <td align="right">300</td>
 </tr>
 <tr class="odd">
 <td align="left">quadratic causal effect</td>
-<td align="right">0.0058</td>
+<td align="right">0.0069</td>
 <td align="right">0.0033</td>
-<td align="right">254.7</td>
+<td align="right">205.9</td>
 <td align="right">400</td>
 </tr>
 <tr class="even">
 <td align="left">quadratic, formula interface</td>
-<td align="right">0.0058</td>
+<td align="right">0.0069</td>
 <td align="right">0.0033</td>
-<td align="right">254.7</td>
+<td align="right">205.9</td>
 <td align="right">400</td>
 </tr>
 </tbody>
@@ -376,20 +376,20 @@ confounders, or more rows: this design needs 488.</p>
 <div class="section level2">
 <h2 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a>
 </h2>
-<p>On the linear design the weighted HSIC statistic is 0.0135 against a
-null whose draws reach 0.00299, giving a p-value of 0.0033: the effect
+<p>On the linear design the weighted HSIC statistic is 0.0111 against a
+null whose draws reach 0.00247, giving a p-value of 0.0033: the effect
 survives adjustment, which it should, because it was built in. On the
 confounding-only design the raw correlation between treatment and
 outcome is 0.128 – an association any unadjusted test would report – yet
-the adjusted statistic is 8.44^{-4} with a p-value of 0.173. The
+the adjusted statistic is 8.06^{-4} with a p-value of 0.173. The
 reweighting has removed the association, which is the whole point: what
 looked like an effect was the soil.</p>
 <p>The curved design is where a kernel statistic separates from a linear
 adjustment. The treatment enters the outcome as its square, so the
 average slope over the sample is close to zero and a partialling-out
-method has nothing to find; bd-HSIC returns 0.00577 with a p-value of
+method has nothing to find; bd-HSIC returns 0.00694 with a p-value of
 0.0033. The formula interface reaches the same verdict on the same data,
-statistic 0.00577, p-value 0.0033.</p>
+statistic 0.00694, p-value 0.0033.</p>
 <p>The figure carries the part the table cannot. The two permutation
 nulls are almost the same distribution: the null does not know which
 design produced it, because permuting among plots with a similar score
@@ -455,10 +455,10 @@ effect on yield.</p>
 <span><span class="co">#&gt; Perms:     99 </span></span>
 <span><span class="co">#&gt; Kernel X:  rbf (bw = 0.4176)</span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 0.9531)</span></span>
-<span><span class="co">#&gt; Model:     x given z accepted</span></span></code></pre></div>
+<span><span class="co">#&gt; Model:     x given z: checks passed</span></span></code></pre></div>
 <p><code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> declines on these data: its weights have
-an effective sample size of 5 out of 300 and a tail shape of 0.73, and
-its p-value of 0.095 misses the effect.
+an effective sample size of 10.1 out of 300 and a tail shape of 0.65,
+and its p-value of 0.045 misses the effect.
 <code><a href="../reference/conditional_hsic_test.html">conditional_hsic_test()</a></code> finds it, with a p-value of 0.01,
 although <code>x</code> given <code>z</code> has an
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
@@ -481,12 +481,27 @@ acceptable; the ESS floor catches collapse, not misspecification. The
 permutation assumes that plots with a similar propensity score are
 exchangeable. Two checks of the propensity model guard that assumption,
 but they see only the covariates supplied, and they find less the fewer
-plots there are. With about 10 covariates and 500 plots or more, the
-test can give too many false positives even when the propensity model
-holds the right terms. The section <em>Propensity model</em> of
-<code><a href="../reference/bd_hsic_test.html">?bd_hsic_test</a></code> has the rates. When the design has sites or
-blocks, pass them as <code>cluster_id</code>. Finally the p-values above
-are permutation p-values and cannot fall below
+plots there are. In simulations with 5 covariates and no effect, the
+treatment followed a fast wavy interaction of two covariates. The checks
+refused the model in 98.5% of data sets with 500 plots, but in only 10%
+with 200 plots. There the test rejected in 79% of all data sets, more
+than version 0.14.1 (69%), and in 88% of those with a p-value. The 98.5%
+holds for an outcome with normal errors. The second check predicts the
+mean of the outcome. It finds almost nothing when the covariates change
+only the spread of the outcome, and less when the outcome has two
+values. With 500 plots the checks refused 30% of models with a
+two-valued outcome, and the test gave 65% false positives. When only the
+spread changed, the figures were 3% and 88%. Both rates of false
+positives were higher than with 200 plots. The two checks also test a
+less smooth fit than the one that forms the groups. For this wave with
+200 plots, the fit that forms the groups was further from the truth. If
+such a pattern is plausible, add it as a covariate. When the propensity
+model held the right terms, with up to 10 covariates and 30 to 1,000
+plots, false positives stayed between 1.8% and 5.2%. The section
+<em>Propensity model</em> of <code><a href="../reference/bd_hsic_test.html">?bd_hsic_test</a></code> has the rates.
+When the design has sites or blocks, pass them as
+<code>cluster_id</code>. Finally the p-values above are permutation
+p-values and cannot fall below
 <code>1 / (n_permutations + 1)</code>.</p>
 </div>
 <div class="section level2">
@@ -540,7 +555,7 @@ fit and the permutation draws are fixed. Package versions follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.14.1</span></span>
+<span><span class="co">#&gt; [1] kernR_0.15.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     </span></span>
@@ -554,7 +569,7 @@ fit and the permutation draws are fixed. Package versions follow.</p>
 <span><span class="co">#&gt; [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           </span></span>
 <span><span class="co">#&gt; [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          </span></span>
 <span><span class="co">#&gt; [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         </span></span>
-<span><span class="co">#&gt; [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         </span></span>
+<span><span class="co">#&gt; [34] PESTO_0.13.0        digest_0.6.39       grid_4.6.2         </span></span>
 <span><span class="co">#&gt; [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        </span></span>
 <span><span class="co">#&gt; [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
 <span><span class="co">#&gt; [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     </span></span>

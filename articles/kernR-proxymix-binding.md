@@ -195,10 +195,10 @@ names(gate_messages)
 
 | Backend  | Statistic | p-value |   ESS | Tail k | Declined |
 |:---------|----------:|--------:|------:|-------:|:---------|
-| logistic |    0.0114 |   0.005 | 111.1 |   0.51 | FALSE    |
-| ranger   |    0.0224 |   0.005 | 149.3 |  -0.20 | TRUE     |
-| xgboost  |    0.0196 |   0.005 | 125.7 |   0.23 | TRUE     |
-| proxymix |    0.0130 |   0.005 | 107.2 |   0.50 | FALSE    |
+| logistic |    0.0148 |   0.005 | 112.9 |   0.54 | FALSE    |
+| ranger   |    0.0227 |   0.005 | 151.0 |   0.03 | TRUE     |
+| xgboost  |    0.0213 |   0.005 | 119.1 |   0.36 | TRUE     |
+| proxymix |    0.0144 |   0.005 | 131.8 |   0.29 | FALSE    |
 
 bd-HSIC on the same design under each available backend, 199
 permutations. {.table}
@@ -213,7 +213,7 @@ single weight from 2.8 to 5.44. The figure shows the same fact as a
 picture: ranger produces a tight cloud around the unit weight, and
 proxymix a cloud spanning orders of magnitude.
 
-The $`R^2`$ of the treatment on the confounders is 0.28. The `ranger`
+The $`R^2`$ of the treatment on the confounders is 0.25. The `ranger`
 and `xgboost` backends weight against the marginal law of the treatment,
 and those weights have infinite variance once $`R^2`$ reaches 0.25. The
 `logistic` and `proxymix` backends weight against a narrower reference
@@ -222,14 +222,14 @@ returned a verdict (logistic, proxymix) and 2 declined (ranger,
 xgboost). Their messages give the reason in each case:
 
 > **ranger**: bd_hsic_test(): x depends strongly on z: R^2(x \| z) is
-> 0.28, with upper 95% bound 0.37. From 0.25 on, weights with the
+> 0.25, with upper 95% bound 0.34. From 0.25 on, weights with the
 > marginal reference (p_star_scale = 1) have infinite variance (Gaussian
 > x and z). A p-value from these weights should not be trusted. See
 > ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on x
 > given z, use conditional_hsic_test().
 
 > **xgboost**: bd_hsic_test(): x depends strongly on z: R^2(x \| z) is
-> 0.28, with upper 95% bound 0.37. From 0.25 on, weights with the
+> 0.25, with upper 95% bound 0.34. From 0.25 on, weights with the
 > marginal reference (p_star_scale = 1) have infinite variance (Gaussian
 > x and z). A p-value from these weights should not be trusted. See
 > ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on x
@@ -238,8 +238,8 @@ xgboost). Their messages give the reason in each case:
 A declined result still carries a p-value, shown in the table, but it is
 not a verdict. The p-values are logistic 0.005, ranger 0.005, xgboost
 0.005, proxymix 0.005, on a design with a causal effect of 0.7 per unit
-built into it. The statistics sit between 0.0114 and 0.0224, within a
-factor of 2 of each other. The permutation groups come from the
+built into it. The statistics sit between 0.0144 and 0.0227, within a
+factor of 1.6 of each other. The permutation groups come from the
 propensity score and are the same under every backend, but the weights
 enter every permuted statistic, so the null distribution differs between
 backends as well.
@@ -341,7 +341,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.1
+#> [1] kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] mvnfast_0.2.8       Matrix_1.7-6        gtable_0.3.6       
@@ -355,7 +355,7 @@ sessionInfo()
 #> [25] cachem_1.1.0        xfun_0.64           fs_2.1.0           
 #> [28] sass_0.5.0          S7_1.0.1            otel_0.3.0         
 #> [31] viridisLite_0.4.3   cli_3.6.6           mgcv_1.9-4         
-#> [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.12.1       
+#> [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.13.0       
 #> [37] digest_0.6.39       grid_4.6.2          xgboost_3.2.1.1    
 #> [40] nlme_3.1-171        lifecycle_1.0.5     vctrs_0.7.4        
 #> [43] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1

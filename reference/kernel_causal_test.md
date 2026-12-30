@@ -71,6 +71,6 @@ print(result)
 #> Perms:     100 
 #> Kernel Y:  rbf (bw = 1.007)
 #> ESS:       85.5 
-#> Groups:    40 (propensity model accepted) 
+#> Groups:    40 (propensity model checks passed) 
 #> 
 ```

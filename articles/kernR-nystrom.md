@@ -157,18 +157,18 @@ bench <- rbind(
 
 |    n | Rank m | Method  | Elapsed (s) | p-value |
 |-----:|-------:|:--------|------------:|--------:|
-|  250 |     60 | exact   |       0.013 |    0.02 |
-|  250 |     60 | nystrom |       0.010 |    0.02 |
-|  250 |     60 | rff     |       0.008 |    0.02 |
-|  500 |     60 | exact   |       0.068 |    0.02 |
-|  500 |     60 | nystrom |       0.018 |    0.02 |
-|  500 |     60 | rff     |       0.018 |    0.02 |
-| 1000 |     60 | exact   |       0.483 |    0.02 |
-| 1000 |     60 | nystrom |       0.045 |    0.02 |
-| 1000 |     60 | rff     |       0.046 |    0.02 |
-| 2000 |     60 | exact   |       3.153 |    0.02 |
-| 2000 |     60 | nystrom |       0.135 |    0.02 |
-| 2000 |     60 | rff     |       0.126 |    0.02 |
+|  250 |     60 | exact   |       0.012 |    0.02 |
+|  250 |     60 | nystrom |       0.008 |    0.02 |
+|  250 |     60 | rff     |       0.007 |    0.02 |
+|  500 |     60 | exact   |       0.052 |    0.02 |
+|  500 |     60 | nystrom |       0.015 |    0.02 |
+|  500 |     60 | rff     |       0.015 |    0.02 |
+| 1000 |     60 | exact   |       0.364 |    0.02 |
+| 1000 |     60 | nystrom |       0.039 |    0.02 |
+| 1000 |     60 | rff     |       0.052 |    0.02 |
+| 2000 |     60 | exact   |       2.282 |    0.02 |
+| 2000 |     60 | nystrom |       0.108 |    0.02 |
+| 2000 |     60 | rff     |       0.094 |    0.02 |
 
 Elapsed time and verdict for the exact test and the two approximations,
 at 4 sample sizes, 49 permutations each. {.table}
@@ -214,12 +214,12 @@ sample size, Random Fourier Features as the feature count grows, and
 neither is exact.
 
 The timing grid is the argument. At 250 observations the exact test
-takes 0.013 seconds and the difference hardly matters. At 2000
-observations it takes 3.15 seconds against 0.14 for Nystrom and 0.13 for
-Random Fourier Features, a speed-up of about 23 times. The figure shows
-the mechanism rather than the numbers. Fitting a straight line to each
-curve on logarithmic axes gives a slope of 2.65 for the exact test
-against 1.28 for Nystrom and 1.33 for Random Fourier Features. The exact
+takes 0.012 seconds and the difference hardly matters. At 2000
+observations it takes 2.28 seconds against 0.11 for Nystrom and 0.094
+for Random Fourier Features, a speed-up of about 21 times. The figure
+shows the mechanism rather than the numbers. Fitting a straight line to
+each curve on logarithmic axes gives a slope of 2.54 for the exact test
+against 1.25 for Nystrom and 1.31 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median
@@ -339,14 +339,14 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.1
+#> [1] kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] vctrs_0.7.4         cli_3.6.6           knitr_1.53         
 #>  [4] rlang_1.3.0         xfun_0.64           otel_0.3.0         
 #>  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  
 #> [10] data.table_1.18.6.1 jsonlite_2.1.0      glue_1.8.1         
-#> [13] htmltools_0.5.9     PESTO_0.12.1        ragg_1.6.0         
+#> [13] htmltools_0.5.9     PESTO_0.13.0        ragg_1.6.0         
 #> [16] sass_0.5.0          scales_1.4.0        rmarkdown_2.33     
 #> [19] grid_4.6.2          evaluate_1.0.5      jquerylib_0.1.4    
 #> [22] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    

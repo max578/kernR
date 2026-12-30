@@ -125,13 +125,13 @@ make_manifest <- function(run_id, outputs) {
 m_baseline <- make_manifest("wagga_baseline_2026", out_baseline)
 m_intervention <- make_manifest("wagga_stubble_2026", out_intervention)
 m_baseline
-#> <pesto_ensemble_manifest> schema 1.1.0
+#> <pesto_ensemble_manifest> schema 1.2.0
 #>   run_id        : wagga_baseline_2026
 #>   method        : ies_callback  (noptmax=3)
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
-#>   pesto version : 0.12.1  apsim: NA
-#>   timestamp     : 2026-12-28T10:33:04+0000
+#>   pesto version : 0.13.0  apsim: NA
+#>   timestamp     : 2026-12-30T12:46:45+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
@@ -160,13 +160,13 @@ res_shift
 #> Perms:     299 
 #> Kernel Y:  rbf (bw = 1.193)
 #> ESS:       60.0 
-#> Groups:    24 (propensity model accepted) 
+#> Groups:    24 (propensity model checks passed) 
 #> 
 #> Scenario contrast
 #>   baseline      : wagga_baseline_2026 (n=60)
 #>   intervention  : wagga_stubble_2026 (n=60)
 #>   outputs tested: o1, o2, o3, o4
-#>   PESTO versions: baseline=0.12.1, intervention=0.12.1
+#>   PESTO versions: baseline=0.13.0, intervention=0.13.0
 #>   fidelity      : baseline=single, intervention=single
 #>   Verdict:        REJECT (distributions differ; intervention has effect)
 ```
@@ -336,7 +336,7 @@ place.
 
 Seed `20260516` for the synthetic forward model, observations and prior
 ensemble; `seed` values `1`, `2` and `3` for the three scenario tests.
-The manifests record PESTO 0.12.1. Package versions follow.
+The manifests record PESTO 0.13.0. Package versions follow.
 
 ``` r
 
@@ -362,7 +362,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] PESTO_0.12.1 kernR_0.14.1
+#> [1] PESTO_0.13.0 kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     

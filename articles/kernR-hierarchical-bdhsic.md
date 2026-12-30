@@ -106,10 +106,10 @@ fit_site_null <- bd_hsic_test(
 
 | Panel       | Permutation scheme        | Statistic | Null mean | Null SD | p-value |
 |:------------|:--------------------------|----------:|----------:|--------:|--------:|
-| real effect | naive                     |   0.00870 |   0.00087 | 0.00045 |  0.0033 |
-| real effect | propensity_within_cluster |   0.00870 |   0.00294 | 0.00100 |  0.0033 |
-| no effect   | naive                     |   0.00043 |   0.00086 | 0.00055 |  0.8133 |
-| no effect   | propensity_within_cluster |   0.00043 |   0.00116 | 0.00062 |  0.9067 |
+| real effect | naive                     |   0.00767 |   0.00064 | 0.00038 |  0.0033 |
+| real effect | propensity_within_cluster |   0.00767 |   0.00247 | 0.00081 |  0.0033 |
+| no effect   | naive                     |   0.00048 |   0.00064 | 0.00035 |  0.5967 |
+| no effect   | propensity_within_cluster |   0.00048 |   0.00121 | 0.00057 |  0.9300 |
 
 The two permutation schemes on the same eight-site panel, with and
 without a causal effect, each against 299 permutations. {.table}
@@ -120,7 +120,7 @@ without a causal effect, each against 299 permutations. {.table}
 
 round(fit_site$per_cluster_statistic, 4L)
 #>  site1  site2  site3  site4  site5  site6  site7  site8 
-#> 0.0100 0.0444 0.0312 0.0125 0.0018 0.0155 0.0119 0.0028
+#> 0.0089 0.0405 0.0186 0.0095 0.0012 0.0149 0.0061 0.0028
 ```
 
 ### The figure: how the two nulls differ
@@ -214,16 +214,16 @@ genuine site-specific effect modification or as a data-quality problem.
 
 On the panel with a real effect both schemes reject: the naive scheme
 gives a p-value of 0.0033 and the within-site scheme 0.0033, against the
-same observed statistic of 0.0087, because the statistic does not depend
-on the permutation scheme. What differs is the null it is scored
+same observed statistic of 0.00767, because the statistic does not
+depend on the permutation scheme. What differs is the null it is scored
 against, and the figure shows that directly: the naive null has a
-standard deviation of 0.00045 against 0.00100 for the within-site null,
-and a mean of 0.00087 against 0.00294: holding the site effects fixed
+standard deviation of 0.00038 against 0.00081 for the within-site null,
+and a mean of 0.00064 against 0.00247: holding the site effects fixed
 shifts the whole null upward and widens it.
 
 On the panel with the effect removed the two schemes give p-values of
-0.813 (naive) and 0.907 (within site) against an observed statistic of
-4.33^{-4}. Both decline to reject, which is the right answer on a panel
+0.597 (naive) and 0.93 (within site) against an observed statistic of
+4.83^{-4}. Both decline to reject, which is the right answer on a panel
 built with no effect. One draw is not a type-I error rate: what this
 pair of runs shows is the mechanism, that the two schemes construct
 different nulls from identical data, and not a measured false-positive
@@ -232,8 +232,8 @@ regenerated many times over, which is a simulation study and not a
 vignette.
 
 The stratified breakdown is the diagnostic worth keeping. Across the 8
-sites, the within-site statistic runs from 0.00176 to 0.0444, a factor
-of 25 between the quietest site and the loudest. The second figure shows
+sites, the within-site statistic runs from 0.00119 to 0.0405, a factor
+of 34 between the quietest site and the loudest. The second figure shows
 the spread. A panel in which one site towers over the rest is telling
 you something the pooled verdict does not: either the effect is real
 only there, or that site’s data need looking at.
@@ -326,7 +326,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.1
+#> [1] kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
@@ -340,7 +340,7 @@ sessionInfo()
 #> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
 #> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
 #> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
-#> [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         
+#> [34] PESTO_0.13.0        digest_0.6.39       grid_4.6.2         
 #> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
 #> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
 #> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     

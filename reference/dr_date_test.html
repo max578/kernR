@@ -11,7 +11,7 @@ distributional effects (variance, shape) that mean-based tests miss."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ distributional effects (variance, shape) that mean-based tests miss."><meta prop
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Doubly Robust Distributional Average Treatment Effect Test (DR-DATE)</h1>
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/R/test-drdate.R" class="external-link"><code>R/test-drdate.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/R/test-drdate.R" class="external-link"><code>R/test-drdate.R</code></a></small>
       <div class="d-none name"><code>dr_date_test.Rd</code></div>
     </div>
 
@@ -178,7 +178,8 @@ almost with certainty (<code>kernR_no_overlap</code>).</p></dd>
 
 
 </dl><p><code>propensity_check</code> is <code>"accepted"</code>, <code>"refused"</code>, or <code>"not_checked"</code> when one
-of the first two reasons applies, with <code>propensity_check_p_value</code>.
+of the first two reasons applies, with <code>propensity_check_p_value</code> and
+<code>propensity_guided_p_value</code> (see the section <em>Propensity model</em>).
 <code>n_groups</code> counts the bins. With <code>n_permutations = 0</code> only the statistic is
 computed and nothing is checked.</p>
     </div>
@@ -217,8 +218,9 @@ changes in variance, skewness, or shape.</p>
 
 
 <p><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code>, <code>dr_date_test()</code> and <code><a href="dr_dett_test.html">dr_dett_test()</a></code> share one model of the
-treatment given the confounders. It is fitted to all rows and never sees the
-outcome. It holds a smooth curve for each confounder and smooth surfaces for
+treatment given the confounders. It is fitted to all rows, and the fit never
+sees the outcome. <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code> takes its score from a second, smoother
+version of the fit. It holds a smooth curve for each confounder and smooth surfaces for
 pairs of confounders, with penalties that shrink what the data do not support
 (<code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>). A confounder with fewer than 10 distinct values enters as a
 linear term, with its products. If it has 3 to 9 distinct values, a curved
@@ -237,27 +239,56 @@ relations much finer than a few waves over the range of a confounder. A
 surface for pairs needs room: there is none below 100 rows, and none with 10
 confounders below about 195 rows. If you expect a relation that is not
 covered, add it as a column of the confounders.</p>
-<p>A check asks whether the residuals of the treatment still depend on the
-confounders. When its p-value is 0.05 or less, the test gives no verdict. It
-finds some wrong models, not all, and fewer the fewer rows there are. With 10
-confounders and 100 rows it finds next to nothing. A model that is accepted
-has not been confirmed. It means only that nothing was found. The check can
-also refuse a correct model, in about 5% of data sets when a confounder has 3
-to 9 distinct values and more rarely otherwise.</p>
-<p><strong>A fast wavy interaction gives false positives, almost always without a
-warning.</strong> The check almost never finds it, and more rows can make it worse.
-In simulations with 5 confounders <code>z</code> and no effect, the log odds of treatment
-and the outcome both held the same interaction of two confounders. False
-positives at the 5% level (1000 data sets, 500 for <code>1.5 sin(4 z_1) z_2</code> at 200
-rows):</p><table class="table table"><tr><td>Interaction</td><td>Rows</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td><td><code><a href="dr_dett_test.html">dr_dett_test()</a></code></td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>100</td><td>12%</td><td>13%</td><td>12%</td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>200</td><td>5%</td><td>4%</td><td>4%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>100</td><td>37%</td><td>42%</td><td>39%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>200</td><td>61%</td><td>67%</td><td>not run</td></tr></table><p>If the treatment may follow such a pattern, add it as a column.</p>
-<p><strong>Many confounders can give false positives in <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code>.</strong> This
-happens even when the model holds the right terms, and it gets worse with more
-rows. In simulations a two-valued treatment followed one of the confounders
-and had no effect. False positives at the 5% level, with 95% intervals:</p><table class="table table"><tr><td>Confounders</td><td>Rows</td><td>Data sets</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td></tr><tr><td>5</td><td>1000</td><td>600</td><td>5.8% (4.1 to 8.0)</td><td>3.8%</td></tr><tr><td>10</td><td>500</td><td>1200</td><td>7.6% (6.1 to 9.2)</td><td>3.3%</td></tr><tr><td>10</td><td>1000</td><td>600</td><td>10.5% (8.2 to 13.2)</td><td>2.3%</td></tr></table><p>With many confounders and a two-valued treatment, use <code>dr_date_test()</code>, or
-check that both tests agree. Other designs, other kinds of treatment and
-<code><a href="dr_dett_test.html">dr_dett_test()</a></code> were not measured.</p>
-<p>The fit takes seconds with a few hundred rows. With 1000 rows and 10
-confounders, or with several thousand rows, it can take a minute or more.</p>
+<p>Two checks look for what the model of the mean leaves out. The first asks whether the
+residuals of the treatment still depend on the confounders. The second, new in
+0.15.0, predicts the outcome from the confounders, each row from the other
+rows, and asks whether the residuals of the treatment follow that prediction.
+It needs an outcome with one column.</p>
+<p>When either p-value is 0.025 or less, the test gives no verdict. With several
+outcome columns only the first check is made, and its limit is 0.05. The
+checks find some wrong models, not all, and fewer the fewer rows there are. A
+model that passes them (<code>propensity_check</code> is <code>"accepted"</code>) can still be
+wrong. The checks can also refuse a correct model. In simulations with a
+model that held the right terms, they refused at most 4% of data sets.</p>
+<p><strong>A fast wavy interaction of two confounders can give false positives, often
+without a warning.</strong> This happens with few rows and, for some outcomes or with
+many confounders, also with 500 rows. In simulations the log odds of treatment
+and the outcome both held the same interaction, and the treatment had no
+effect. The outcome had normal errors. The table gives false positives at the
+5% level, and data sets in which the checks refused the model (400 data sets
+for each setting with 5 confounders and 500 rows, 600 for the others). Two
+numbers under Refused are the lowest and highest of the three tests:</p><table class="table table"><tr><td>Interaction</td><td>Confounders</td><td>Rows</td><td>Refused</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td><td><code><a href="dr_dett_test.html">dr_dett_test()</a></code></td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>5</td><td>200</td><td>10%</td><td>79%</td><td>65%</td><td>62%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>5</td><td>500</td><td>98.5%</td><td>1%</td><td>2%</td><td>1%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>2</td><td>500</td><td>71% to 72%</td><td>4%</td><td>3%</td><td>3%</td></tr><tr><td><code>1.5 sin(4 z_1) cos(3 z_2)</code></td><td>5</td><td>500</td><td>98% to 99%</td><td>1%</td><td>2%</td><td>2%</td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>5</td><td>500</td><td>30% to 34%</td><td>2%</td><td>1%</td><td>1%</td></tr></table><p>These rates count a data set without a p-value as no false positive. Where the
+checks refuse most models, the rates are low because there is mostly no
+p-value. If your test returned a p-value, use the next table. It shows how
+often a returned p-value was 0.05 or less although there was no effect, as a
+number when fewer than 10 were returned:</p><table class="table table"><tr><td>Interaction</td><td>Confounders</td><td>Rows</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td><td><code><a href="dr_dett_test.html">dr_dett_test()</a></code></td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>5</td><td>200</td><td>88%</td><td>72%</td><td>69%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>5</td><td>500</td><td>5 of 6</td><td>6 of 6</td><td>5 of 6</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code></td><td>2</td><td>500</td><td>14%</td><td>11%</td><td>11%</td></tr><tr><td><code>1.5 sin(4 z_1) cos(3 z_2)</code></td><td>5</td><td>500</td><td>5 of 5</td><td>7 of 8</td><td>6 of 8</td></tr><tr><td><code>1.5 sin(2 z_1) sin(2 z_2)</code></td><td>5</td><td>500</td><td>3%</td><td>1%</td><td>2%</td></tr></table><p>With 200 rows <code>dr_date_test()</code> rejected 65% of all data sets (72% in 0.14.1)
+and <code><a href="dr_dett_test.html">dr_dett_test()</a></code> 62% (69%). The drop comes only from refusals. Where both
+versions give a p-value, it is the same.</p>
+<p><strong>With some outcomes, other shapes and more confounders the checks refuse fewer
+wrong models.</strong> The second check predicts the mean of the outcome. It finds
+almost nothing when the confounders change only the spread of the outcome, and
+less when the outcome has two values. For these two outcomes the tests gave
+more false positives with 500 rows than with 200. There were 100 to 150 data
+sets for each setting, so the rates can be off by about 10 points, and by more
+where few p-values were returned. The columns marked "returned" count only data
+sets with a p-value. <code><a href="dr_dett_test.html">dr_dett_test()</a></code> was not run.</p><table class="table table"><tr><td>Interaction and outcome</td><td>Confounders</td><td>Rows</td><td>Refused</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code>, returned</td><td><code>dr_date_test()</code>, returned</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code>, two values</td><td>5</td><td>200</td><td>5% to 6%</td><td>52%</td><td>36%</td><td>55%</td><td>38%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code>, two values</td><td>5</td><td>500</td><td>29% to 30%</td><td>65%</td><td>63%</td><td>93%</td><td>89%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code>, spread only</td><td>5</td><td>200</td><td>1%</td><td>59%</td><td>39%</td><td>59%</td><td>39%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code>, spread only</td><td>5</td><td>500</td><td>3%</td><td>88%</td><td>72%</td><td>90%</td><td>74%</td></tr><tr><td><code>1.5 sin(4 z_1) z_2</code>, normal errors</td><td>10</td><td>500</td><td>58% to 63%</td><td>42%</td><td>37%</td><td>42 of 42</td><td>37 of 37</td></tr><tr><td><code>1.5 sign(sin(3 z_1)) z_2</code>, normal errors</td><td>5</td><td>500</td><td>63% to 65%</td><td>25%</td><td>32%</td><td>68%</td><td>91%</td></tr></table><p><strong>These two checks do not test the propensity score that <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code>
+uses.</strong> They test a less smooth fit, the one that <code>dr_date_test()</code> uses. With
+5 confounders and 200 rows the smoother score was closer to the true log odds
+when these were a sum of straight lines (mean correlation 0.91 against 0.77
+in 200 data sets). For <code>1.5 sin(4 z_1) z_2</code> it was further away (0.16 against
+0.32). A model that passes the checks can therefore still give a poor score.</p>
+<p>The wavy settings were not run with 100 rows in 0.15.0. In 0.14.0 the
+interaction <code>1.5 sin(4 z_1) z_2</code>, with 5 confounders and normal errors, gave
+37% to 42% false positives there. If the treatment may follow such a pattern,
+add it to the confounders as a column, for example <code>sin(4 * z1) * z2</code>.</p>
+<p><strong>Many confounders.</strong> Up to 0.14.1 <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code> gave too many false
+positives with many confounders and many rows. In simulations a two-valued
+treatment followed one of the confounders and had no effect. False positives
+at the 5% level, with 95% intervals:</p><table class="table table"><tr><td>Confounders</td><td>Rows</td><td>Data sets</td><td><code><a href="bd_hsic_test.html">bd_hsic_test()</a></code></td><td><code>dr_date_test()</code></td></tr><tr><td>5</td><td>200</td><td>1000</td><td>4.2% (3.0 to 5.6)</td><td>4.8% (3.6 to 6.3)</td></tr><tr><td>10</td><td>500</td><td>600</td><td>3.0% (1.8 to 4.7)</td><td>3.7% (2.3 to 5.5)</td></tr><tr><td>10</td><td>1000</td><td>500</td><td>3.8% (2.3 to 5.9)</td><td>not run</td></tr></table><p>In the last setting <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code> of 0.14.1 rejected 11.0% of the same data
+sets (8.4 to 14.1). More than 10 confounders were not tried.</p>
+<p>A call takes seconds with a few hundred rows. With 1000 rows, 10 confounders
+and the default 500 permutations <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code> took 5 minutes on one core
+and <code>dr_date_test()</code> 2 minutes. With 2000 rows and 2 confounders <code><a href="bd_hsic_test.html">bd_hsic_test()</a></code> took 2 minutes.</p>
     </div>
     <div class="section level2">
     <h2 id="strong-confounding">Strong confounding<a class="anchor" aria-label="anchor" href="#strong-confounding"></a></h2>
@@ -325,7 +356,7 @@ treatment and structural parameters. <em>The Econometrics Journal</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> Perms:     200 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Kernel Y:  rbf (bw = 1.249)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ESS:       136.7 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:    40 (propensity model accepted) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:    40 (propensity model checks passed) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

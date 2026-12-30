@@ -72,15 +72,15 @@ fit
 #> 
 #>    Hierarchical bd-HSIC (within clusters) Test
 #> 
-#> Statistic: 0.00117956 
+#> Statistic: 0.0012527 
 #> P-value:   0.0050 
 #> N:         600 
 #> Perms:     199 
 #> Kernel X:  rbf (bw =     1)
 #> Kernel Y:  rbf (bw = 2.642)
-#> ESS:       583.2 
-#> Tail k:    0.102 (threshold 0.7) 
-#> Groups:    300 (propensity model accepted) 
+#> ESS:       591.8 
+#> Tail k:    0.049 (threshold 0.7) 
+#> Groups:    300 (propensity model checks passed) 
 #> Clusters:  20 (treatment varies within clusters)
 ```
 
@@ -106,7 +106,7 @@ fit_null <- hierarchical_test(
   cluster_id = farm_id, n_permutations = 199L, seed = 1L
 )
 fit_null$p_value
-#> [1] 0.745
+#> [1] 0.82
 ```
 
 ### Farm by farm
@@ -220,10 +220,10 @@ hierarchical_test(
 
 **Plots treated within farms.** With a real effect the p-value is 0.005,
 the smallest that 199 permutations can give. With the effect removed it
-is 0.745, although the farms differ as much as before.
+is 0.82, although the farms differ as much as before.
 
-The per-farm statistics range from 0.0003 to 0.0152 in the trial with an
-effect, and reach 0.0051 without one. They are descriptive and do not
+The per-farm statistics range from 0.0002 to 0.0154 in the trial with an
+effect, and reach 0.0053 without one. They are descriptive and do not
 test single farms.
 
 **Whole farms treated.** The p-value is 0.06, above 0.05 despite an
@@ -301,7 +301,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.1
+#> [1] kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
@@ -315,7 +315,7 @@ sessionInfo()
 #> [25] xfun_0.64           fs_2.1.0            sass_0.5.0         
 #> [28] S7_1.0.1            otel_0.3.0          cli_3.6.6          
 #> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
-#> [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         
+#> [34] PESTO_0.13.0        digest_0.6.39       grid_4.6.2         
 #> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
 #> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
 #> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     

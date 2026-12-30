@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,9 +35,104 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/max578/kernR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.15.0" id="kernr-0150">kernR 0.15.0<a class="anchor" aria-label="anchor" href="#kernr-0150"></a></h2>
+<p>This release corrects the false positives of <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> described under 0.14.1, which came with many confounders and many rows. <strong>Please repeat analyses that used <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code></strong>, above all those with 5 or more confounders. Its p-values change. The p-values of <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> do not, but the checks of the propensity model do, so in some data sets these tests now return <code>NA</code> or no longer do.</p>
+<p>Rates below are from simulations at the 5% level. Data sets without a p-value count as not rejected.</p>
+<div class="section level3">
+<h3 id="what-changed-0-15-0">What changed<a class="anchor" aria-label="anchor" href="#what-changed-0-15-0"></a></h3>
+<ul><li><p><code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> takes its propensity score from a smoother version of the model of <code>x</code>. With 10 confounders, 1000 rows and no effect it rejected 3.8% of data sets, where 0.14.1 rejected 11.0%. In 14 settings with the right terms in the model, 1 to 10 confounders and 30 to 1000 rows, it rejected 1.8% to 5.2%.</p></li>
+<li>
+<p><code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> finds more real effects with 5 or 10 confounders. Effects found in the same data sets:</p>
+<table class="table"><thead><tr><th><code>x</code></th>
+<th>Confounders</th>
+<th>Rows</th>
+<th>0.14.1</th>
+<th>0.15.0</th>
+</tr></thead><tbody><tr><td>two values</td>
+<td>5</td>
+<td>200</td>
+<td>29%</td>
+<td>51%</td>
+</tr><tr><td>two values</td>
+<td>10</td>
+<td>500</td>
+<td>31%</td>
+<td>57%</td>
+</tr><tr><td>two values</td>
+<td>2</td>
+<td>500</td>
+<td>82%</td>
+<td>84%</td>
+</tr><tr><td>continuous</td>
+<td>2</td>
+<td>200</td>
+<td>34%</td>
+<td>33%</td>
+</tr></tbody></table></li>
+<li><p><code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>, <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> have a second check of the propensity model, which looks for errors that matter for the outcome. It needs an outcome with one column. If either check refuses the model, <code>p_value</code> is <code>NA</code>. The result holds the new p-value as <code>propensity_guided_p_value</code>. The two checks refused at most 4.0% of data sets when the model held the right terms.</p></li>
+<li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> says “propensity model checks passed” where it said “propensity model accepted”, because a model that passes can still be wrong. The line for the model of <code>x</code> in <code><a href="../reference/conditional_hsic_test.html">conditional_hsic_test()</a></code> changes in the same way.</p></li>
+<li><p>The help of <code><a href="../reference/orchestra_manifest.html">orchestra_manifest()</a></code> has an example.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="known-limits-0-15-0">Known limits<a class="anchor" aria-label="anchor" href="#known-limits-0-15-0"></a></h3>
+<ul><li><p><strong>A fast wavy interaction of two confounders can still give false positives,</strong> with few rows and, for some outcomes or with many confounders, also with 500 rows. With <code>1.5 sin(4 z_1) z_2</code>, 5 confounders, 200 rows and no effect, <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> rejected 79% of data sets, more than in 0.14.1 (69%). <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> rejected 65% (72% before) and <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code> 62% (69% before). The checks refused only 10% of these models. The lower rates of the two doubly robust tests come only from these refusals. Where both versions give a p-value, it is the same.</p></li>
+<li><p><strong>If a p-value is returned in such a case, it is wrong more often than these rates say.</strong> In the setting above, 88% of the p-values that <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> returned were 0.05 or less although there was no effect, 72% for <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> and 69% for <code><a href="../reference/dr_dett_test.html">dr_dett_test()</a></code>. With 2 confounders and 500 rows, <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> rejected 4% of all data sets, but 14% of those with a p-value.</p></li>
+<li><p>With 5 confounders and 500 rows the same interaction gave 92% to 96% false positives in 0.14.1. It gives 1% to 2% now, only because the checks refuse 98.5% of the models. Do not rely on the few p-values that are still returned. A slower wave, <code>1.5 sin(2 z_1) sin(2 z_2)</code>, is refused in 30% to 34% of data sets, depending on the test.</p></li>
+<li>
+<p>The 98.5% holds only for an outcome with normal errors and 5 confounders. Other settings with the first interaction and 500 rows, for <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code>:</p>
+<table class="table"><colgroup><col width="20%"><col width="20%"><col width="20%"><col width="20%"><col width="20%"></colgroup><thead><tr><th>Outcome</th>
+<th>Confounders</th>
+<th>Refused</th>
+<th>False positives, all data sets</th>
+<th>False positives, data sets with a p-value</th>
+</tr></thead><tbody><tr><td>two values</td>
+<td>5</td>
+<td>30%</td>
+<td>65%</td>
+<td>93%</td>
+</tr><tr><td>only the spread changes</td>
+<td>5</td>
+<td>3%</td>
+<td>88%</td>
+<td>90%</td>
+</tr><tr><td>normal errors</td>
+<td>10</td>
+<td>58%</td>
+<td>42%</td>
+<td>42 of 42</td>
+</tr></tbody></table><p>In the first two settings more rows made it worse: with 200 rows <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> rejected 52% and 59%. The section “Propensity model” of <code><a href="../reference/bd_hsic_test.html">?bd_hsic_test</a></code> has the rates by setting.</p>
+</li>
+<li><p>The two checks do not test the propensity score that <code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> uses. They test a less smooth fit, the one that <code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> uses. For the fast interaction with 5 confounders and 200 rows, the score in use was further from the truth than the one that was tested.</p></li>
+<li>
+<p><code><a href="../reference/bd_hsic_test.html">bd_hsic_test()</a></code> is slower. One call with the default settings, on one core:</p>
+<table class="table"><thead><tr><th>Rows</th>
+<th>Confounders</th>
+<th>0.14.1</th>
+<th>0.15.0</th>
+</tr></thead><tbody><tr><td>500</td>
+<td>2</td>
+<td>2 s</td>
+<td>10 s</td>
+</tr><tr><td>1000</td>
+<td>2</td>
+<td>8 s</td>
+<td>49 s</td>
+</tr><tr><td>2000</td>
+<td>2</td>
+<td>46 s</td>
+<td>2 min</td>
+</tr><tr><td>1000</td>
+<td>10</td>
+<td>68 s</td>
+<td>5 min</td>
+</tr></tbody></table><p><code><a href="../reference/dr_date_test.html">dr_date_test()</a></code> with 1000 rows and 10 confounders takes 2 min, before 82 s.</p>
+</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.14.1" id="kernr-0141">kernR 0.14.1<a class="anchor" aria-label="anchor" href="#kernr-0141"></a></h2>
 <p>This release documents a fault of 0.14.0. No code has changed, so all results stay the same.</p>

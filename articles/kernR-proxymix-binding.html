@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Choosing a density-ratio backend</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/vignettes/kernR-proxymix-binding.Rmd" class="external-link"><code>vignettes/kernR-proxymix-binding.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-proxymix-binding.Rmd" class="external-link"><code>vignettes/kernR-proxymix-binding.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-proxymix-binding.Rmd</code></div>
     </div>
 
@@ -288,34 +288,34 @@ permutations.</caption>
 <tbody>
 <tr class="odd">
 <td align="left">logistic</td>
-<td align="right">0.0114</td>
+<td align="right">0.0148</td>
 <td align="right">0.005</td>
-<td align="right">111.1</td>
-<td align="right">0.51</td>
+<td align="right">112.9</td>
+<td align="right">0.54</td>
 <td align="left">FALSE</td>
 </tr>
 <tr class="even">
 <td align="left">ranger</td>
-<td align="right">0.0224</td>
+<td align="right">0.0227</td>
 <td align="right">0.005</td>
-<td align="right">149.3</td>
-<td align="right">-0.20</td>
+<td align="right">151.0</td>
+<td align="right">0.03</td>
 <td align="left">TRUE</td>
 </tr>
 <tr class="odd">
 <td align="left">xgboost</td>
-<td align="right">0.0196</td>
+<td align="right">0.0213</td>
 <td align="right">0.005</td>
-<td align="right">125.7</td>
-<td align="right">0.23</td>
+<td align="right">119.1</td>
+<td align="right">0.36</td>
 <td align="left">TRUE</td>
 </tr>
 <tr class="even">
 <td align="left">proxymix</td>
-<td align="right">0.0130</td>
+<td align="right">0.0144</td>
 <td align="right">0.005</td>
-<td align="right">107.2</td>
-<td align="right">0.50</td>
+<td align="right">131.8</td>
+<td align="right">0.29</td>
 <td align="left">FALSE</td>
 </tr>
 </tbody>
@@ -334,7 +334,7 @@ picture: ranger produces a tight cloud around the unit weight, and
 proxymix a cloud spanning orders of magnitude.</p>
 <p>The
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
-of the treatment on the confounders is 0.28. The <code>ranger</code> and
+of the treatment on the confounders is 0.25. The <code>ranger</code> and
 <code>xgboost</code> backends weight against the marginal law of the
 treatment, and those weights have infinite variance once
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
@@ -345,7 +345,7 @@ proxymix) and 2 declined (ranger, xgboost). Their messages give the
 reason in each case:</p>
 <blockquote>
 <p><strong>ranger</strong>: bd_hsic_test(): x depends strongly on z:
-R^2(x | z) is 0.28, with upper 95% bound 0.37. From 0.25 on, weights
+R^2(x | z) is 0.25, with upper 95% bound 0.34. From 0.25 on, weights
 with the marginal reference (p_star_scale = 1) have infinite variance
 (Gaussian x and z). A p-value from these weights should not be trusted.
 See ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on
@@ -353,7 +353,7 @@ x given z, use conditional_hsic_test().</p>
 </blockquote>
 <blockquote>
 <p><strong>xgboost</strong>: bd_hsic_test(): x depends strongly on z:
-R^2(x | z) is 0.28, with upper 95% bound 0.37. From 0.25 on, weights
+R^2(x | z) is 0.25, with upper 95% bound 0.34. From 0.25 on, weights
 with the marginal reference (p_star_scale = 1) have infinite variance
 (Gaussian x and z). A p-value from these weights should not be trusted.
 See ‘Strong confounding’ in ?bd_hsic_test. To test whether y depends on
@@ -362,8 +362,8 @@ x given z, use conditional_hsic_test().</p>
 <p>A declined result still carries a p-value, shown in the table, but it
 is not a verdict. The p-values are logistic 0.005, ranger 0.005, xgboost
 0.005, proxymix 0.005, on a design with a causal effect of 0.7 per unit
-built into it. The statistics sit between 0.0114 and 0.0224, within a
-factor of 2 of each other. The permutation groups come from the
+built into it. The statistics sit between 0.0144 and 0.0227, within a
+factor of 1.6 of each other. The permutation groups come from the
 propensity score and are the same under every backend, but the weights
 enter every permuted statistic, so the null distribution differs between
 backends as well.</p>
@@ -470,7 +470,7 @@ all fixed. Package versions follow.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.14.1</span></span>
+<span><span class="co">#&gt; [1] kernR_0.15.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] mvnfast_0.2.8       Matrix_1.7-6        gtable_0.3.6       </span></span>
@@ -484,7 +484,7 @@ all fixed. Package versions follow.</p>
 <span><span class="co">#&gt; [25] cachem_1.1.0        xfun_0.64           fs_2.1.0           </span></span>
 <span><span class="co">#&gt; [28] sass_0.5.0          S7_1.0.1            otel_0.3.0         </span></span>
 <span><span class="co">#&gt; [31] viridisLite_0.4.3   cli_3.6.6           mgcv_1.9-4         </span></span>
-<span><span class="co">#&gt; [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.12.1       </span></span>
+<span><span class="co">#&gt; [34] withr_3.0.3         pkgdown_2.2.1       PESTO_0.13.0       </span></span>
 <span><span class="co">#&gt; [37] digest_0.6.39       grid_4.6.2          xgboost_3.2.1.1    </span></span>
 <span><span class="co">#&gt; [40] nlme_3.1-171        lifecycle_1.0.5     vctrs_0.7.4        </span></span>
 <span><span class="co">#&gt; [43] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>

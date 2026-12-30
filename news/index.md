@@ -1,5 +1,132 @@
 # Changelog
 
+## kernR 0.15.0
+
+This release corrects the false positives of
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+described under 0.14.1, which came with many confounders and many rows.
+**Please repeat analyses that used
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)**,
+above all those with 5 or more confounders. Its p-values change. The
+p-values of
+[`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+and
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+do not, but the checks of the propensity model do, so in some data sets
+these tests now return `NA` or no longer do.
+
+Rates below are from simulations at the 5% level. Data sets without a
+p-value count as not rejected.
+
+### What changed
+
+- [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  takes its propensity score from a smoother version of the model of
+  `x`. With 10 confounders, 1000 rows and no effect it rejected 3.8% of
+  data sets, where 0.14.1 rejected 11.0%. In 14 settings with the right
+  terms in the model, 1 to 10 confounders and 30 to 1000 rows, it
+  rejected 1.8% to 5.2%.
+
+- [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  finds more real effects with 5 or 10 confounders. Effects found in the
+  same data sets:
+
+  | `x`        | Confounders | Rows | 0.14.1 | 0.15.0 |
+  |------------|-------------|------|--------|--------|
+  | two values | 5           | 200  | 29%    | 51%    |
+  | two values | 10          | 500  | 31%    | 57%    |
+  | two values | 2           | 500  | 82%    | 84%    |
+  | continuous | 2           | 200  | 34%    | 33%    |
+
+- [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md),
+  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  and
+  [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+  have a second check of the propensity model, which looks for errors
+  that matter for the outcome. It needs an outcome with one column. If
+  either check refuses the model, `p_value` is `NA`. The result holds
+  the new p-value as `propensity_guided_p_value`. The two checks refused
+  at most 4.0% of data sets when the model held the right terms.
+
+- [`print()`](https://rdrr.io/r/base/print.html) says “propensity model
+  checks passed” where it said “propensity model accepted”, because a
+  model that passes can still be wrong. The line for the model of `x` in
+  [`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
+  changes in the same way.
+
+- The help of
+  [`orchestra_manifest()`](https://max578.github.io/kernR/reference/orchestra_manifest.md)
+  has an example.
+
+### Known limits
+
+- **A fast wavy interaction of two confounders can still give false
+  positives,** with few rows and, for some outcomes or with many
+  confounders, also with 500 rows. With `1.5 sin(4 z_1) z_2`, 5
+  confounders, 200 rows and no effect,
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  rejected 79% of data sets, more than in 0.14.1 (69%).
+  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  rejected 65% (72% before) and
+  [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+  62% (69% before). The checks refused only 10% of these models. The
+  lower rates of the two doubly robust tests come only from these
+  refusals. Where both versions give a p-value, it is the same.
+
+- **If a p-value is returned in such a case, it is wrong more often than
+  these rates say.** In the setting above, 88% of the p-values that
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  returned were 0.05 or less although there was no effect, 72% for
+  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  and 69% for
+  [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md).
+  With 2 confounders and 500 rows,
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  rejected 4% of all data sets, but 14% of those with a p-value.
+
+- With 5 confounders and 500 rows the same interaction gave 92% to 96%
+  false positives in 0.14.1. It gives 1% to 2% now, only because the
+  checks refuse 98.5% of the models. Do not rely on the few p-values
+  that are still returned. A slower wave, `1.5 sin(2 z_1) sin(2 z_2)`,
+  is refused in 30% to 34% of data sets, depending on the test.
+
+- The 98.5% holds only for an outcome with normal errors and 5
+  confounders. Other settings with the first interaction and 500 rows,
+  for
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md):
+
+  | Outcome | Confounders | Refused | False positives, all data sets | False positives, data sets with a p-value |
+  |----|----|----|----|----|
+  | two values | 5 | 30% | 65% | 93% |
+  | only the spread changes | 5 | 3% | 88% | 90% |
+  | normal errors | 10 | 58% | 42% | 42 of 42 |
+
+  In the first two settings more rows made it worse: with 200 rows
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  rejected 52% and 59%. The section “Propensity model” of
+  [`?bd_hsic_test`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  has the rates by setting.
+
+- The two checks do not test the propensity score that
+  [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  uses. They test a less smooth fit, the one that
+  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  uses. For the fast interaction with 5 confounders and 200 rows, the
+  score in use was further from the truth than the one that was tested.
+
+- [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+  is slower. One call with the default settings, on one core:
+
+  | Rows | Confounders | 0.14.1 | 0.15.0 |
+  |------|-------------|--------|--------|
+  | 500  | 2           | 2 s    | 10 s   |
+  | 1000 | 2           | 8 s    | 49 s   |
+  | 2000 | 2           | 46 s   | 2 min  |
+  | 1000 | 10          | 68 s   | 5 min  |
+
+  [`dr_date_test()`](https://max578.github.io/kernR/reference/dr_date_test.md)
+  with 1000 rows and 10 confounders takes 2 min, before 82 s.
+
 ## kernR 0.14.1
 
 This release documents a fault of 0.14.0. No code has changed, so all

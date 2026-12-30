@@ -25,3 +25,17 @@ An S7 object of class `orchestra_manifest`.
 Other orchestra manifest:
 [`as_orchestra_manifest()`](https://max578.github.io/kernR/reference/as_orchestra_manifest.md),
 [`verify_manifest()`](https://max578.github.io/kernR/reference/verify_manifest.md)
+
+## Examples
+
+``` r
+# as_orchestra_manifest() builds the object from a test result
+set.seed(1)
+x <- rnorm(50)
+result <- hsic_test(x, x^2 + rnorm(50), n_permutations = 99, seed = 1)
+manifest <- as_orchestra_manifest(result)
+S7::S7_inherits(manifest, orchestra_manifest)
+#> [1] TRUE
+manifest@inferential_target
+#> [1] "treatment_effects"
+```

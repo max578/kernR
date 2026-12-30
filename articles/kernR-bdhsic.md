@@ -76,15 +76,15 @@ fit_linear
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.0134739 
+#> Statistic: 0.0110967 
 #> P-value:   0.0033 
 #> N:         300 
 #> Perms:     299 
 #> Kernel X:  rbf (bw = 1.016)
 #> Kernel Y:  rbf (bw = 1.374)
-#> ESS:       235.6 
-#> Tail k:    0.342 (threshold 0.7) 
-#> Groups:    40 (propensity model accepted)
+#> ESS:       232.3 
+#> Tail k:    0.173 (threshold 0.7) 
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### No causal effect, confounding only
@@ -110,15 +110,15 @@ fit_confounded
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.000843601 
+#> Statistic: 0.000806024 
 #> P-value:   0.1733 
 #> N:         300 
 #> Perms:     299 
 #> Kernel X:  rbf (bw = 1.016)
 #> Kernel Y:  rbf (bw = 1.488)
-#> ESS:       235.6 
-#> Tail k:    0.342 (threshold 0.7) 
-#> Groups:    40 (propensity model accepted)
+#> ESS:       232.3 
+#> Tail k:    0.173 (threshold 0.7) 
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### A curved causal effect
@@ -143,15 +143,15 @@ fit_quadratic
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.00577051 
+#> Statistic: 0.00693859 
 #> P-value:   0.0033 
 #> N:         400 
 #> Perms:     299 
 #> Kernel X:  rbf (bw = 1.157)
 #> Kernel Y:  rbf (bw = 1.856)
-#> ESS:       254.7 
-#> Tail k:    0.531 (threshold 0.7) 
-#> Groups:    40 (propensity model accepted)
+#> ESS:       205.9 
+#> Tail k:    0.640 (threshold 0.7) 
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### The formula interface
@@ -170,15 +170,15 @@ fit_formula
 #> 
 #>    bd-HSIC Test
 #> 
-#> Statistic: 0.00577051 
+#> Statistic: 0.00693859 
 #> P-value:   0.0033 
 #> N:         400 
 #> Perms:     299 
 #> Kernel X:  rbf (bw = 1.157)
 #> Kernel Y:  rbf (bw = 1.856)
-#> ESS:       254.7 
-#> Tail k:    0.531 (threshold 0.7) 
-#> Groups:    40 (propensity model accepted)
+#> ESS:       205.9 
+#> Tail k:    0.640 (threshold 0.7) 
+#> Groups:    40 (propensity model checks passed)
 ```
 
 ### The figure: two nulls, two verdicts
@@ -231,10 +231,10 @@ separate the two designs.
 
 | Design                       | Statistic | p-value |   ESS |   n |
 |:-----------------------------|----------:|--------:|------:|----:|
-| linear causal effect         |    0.0135 |  0.0033 | 235.6 | 300 |
-| confounding only             |    0.0008 |  0.1733 | 235.6 | 300 |
-| quadratic causal effect      |    0.0058 |  0.0033 | 254.7 | 400 |
-| quadratic, formula interface |    0.0058 |  0.0033 | 254.7 | 400 |
+| linear causal effect         |    0.0111 |  0.0033 | 232.3 | 300 |
+| confounding only             |    0.0008 |  0.1733 | 232.3 | 300 |
+| quadratic causal effect      |    0.0069 |  0.0033 | 205.9 | 400 |
+| quadratic, formula interface |    0.0069 |  0.0033 | 205.9 | 400 |
 
 bd-HSIC verdicts on the three synthetic designs, each against a 299-draw
 permutation null. {.table}
@@ -294,21 +294,21 @@ warnings.
 
 ## Read
 
-On the linear design the weighted HSIC statistic is 0.0135 against a
-null whose draws reach 0.00299, giving a p-value of 0.0033: the effect
+On the linear design the weighted HSIC statistic is 0.0111 against a
+null whose draws reach 0.00247, giving a p-value of 0.0033: the effect
 survives adjustment, which it should, because it was built in. On the
 confounding-only design the raw correlation between treatment and
 outcome is 0.128 – an association any unadjusted test would report – yet
-the adjusted statistic is 8.44^{-4} with a p-value of 0.173. The
+the adjusted statistic is 8.06^{-4} with a p-value of 0.173. The
 reweighting has removed the association, which is the whole point: what
 looked like an effect was the soil.
 
 The curved design is where a kernel statistic separates from a linear
 adjustment. The treatment enters the outcome as its square, so the
 average slope over the sample is close to zero and a partialling-out
-method has nothing to find; bd-HSIC returns 0.00577 with a p-value of
+method has nothing to find; bd-HSIC returns 0.00694 with a p-value of
 0.0033. The formula interface reaches the same verdict on the same data,
-statistic 0.00577, p-value 0.0033.
+statistic 0.00694, p-value 0.0033.
 
 The figure carries the part the table cannot. The two permutation nulls
 are almost the same distribution: the null does not know which design
@@ -375,13 +375,13 @@ cond_effect
 #> Perms:     99 
 #> Kernel X:  rbf (bw = 0.4176)
 #> Kernel Y:  rbf (bw = 0.9531)
-#> Model:     x given z accepted
+#> Model:     x given z: checks passed
 ```
 
 [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
-declines on these data: its weights have an effective sample size of 5
-out of 300 and a tail shape of 0.73, and its p-value of 0.095 misses the
-effect.
+declines on these data: its weights have an effective sample size of
+10.1 out of 300 and a tail shape of 0.65, and its p-value of 0.045
+misses the effect.
 [`conditional_hsic_test()`](https://max578.github.io/kernR/reference/conditional_hsic_test.md)
 finds it, with a p-value of 0.01, although `x` given `z` has an $`R^2`$
 of 0.81. On the same treatment with yield built from the covariates
@@ -402,9 +402,24 @@ acceptable; the ESS floor catches collapse, not misspecification. The
 permutation assumes that plots with a similar propensity score are
 exchangeable. Two checks of the propensity model guard that assumption,
 but they see only the covariates supplied, and they find less the fewer
-plots there are. With about 10 covariates and 500 plots or more, the
-test can give too many false positives even when the propensity model
-holds the right terms. The section *Propensity model* of
+plots there are. In simulations with 5 covariates and no effect, the
+treatment followed a fast wavy interaction of two covariates. The checks
+refused the model in 98.5% of data sets with 500 plots, but in only 10%
+with 200 plots. There the test rejected in 79% of all data sets, more
+than version 0.14.1 (69%), and in 88% of those with a p-value. The 98.5%
+holds for an outcome with normal errors. The second check predicts the
+mean of the outcome. It finds almost nothing when the covariates change
+only the spread of the outcome, and less when the outcome has two
+values. With 500 plots the checks refused 30% of models with a
+two-valued outcome, and the test gave 65% false positives. When only the
+spread changed, the figures were 3% and 88%. Both rates of false
+positives were higher than with 200 plots. The two checks also test a
+less smooth fit than the one that forms the groups. For this wave with
+200 plots, the fit that forms the groups was further from the truth. If
+such a pattern is plausible, add it as a covariate. When the propensity
+model held the right terms, with up to 10 covariates and 30 to 1,000
+plots, false positives stayed between 1.8% and 5.2%. The section
+*Propensity model* of
 [`?bd_hsic_test`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
 has the rates. When the design has sites or blocks, pass them as
 `cluster_id`. Finally the p-values above are permutation p-values and
@@ -457,7 +472,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kernR_0.14.1
+#> [1] kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
@@ -471,7 +486,7 @@ sessionInfo()
 #> [25] fs_2.1.0            sass_0.5.0          S7_1.0.1           
 #> [28] otel_0.3.0          viridisLite_0.4.3   cli_3.6.6          
 #> [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         
-#> [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         
+#> [34] PESTO_0.13.0        digest_0.6.39       grid_4.6.2         
 #> [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        
 #> [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1
 #> [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     

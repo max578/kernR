@@ -220,15 +220,15 @@ hierarchical_test(y, t_within, x, cluster_id,
 #> 
 #>    Hierarchical bd-HSIC (within clusters) Test
 #> 
-#> Statistic: 0.00540496 
+#> Statistic: 0.00502224 
 #> P-value:   0.0099 
 #> N:         200 
 #> Perms:     100 
 #> Kernel X:  rbf (bw =     1)
 #> Kernel Y:  rbf (bw = 1.769)
-#> ESS:       183.7 
-#> Tail k:    0.125 (threshold 0.7) 
-#> Groups:    100 (propensity model accepted) 
+#> ESS:       185.3 
+#> Tail k:    0.176 (threshold 0.7) 
+#> Groups:    100 (propensity model checks passed) 
 #> Clusters:  10 (treatment varies within clusters) 
 #> 
 
@@ -241,11 +241,11 @@ hierarchical_test(y, t_whole, x, cluster_id,
 #> 
 #>    Hierarchical HSIC (whole clusters) Test
 #> 
-#> Statistic: 0.0211139 
-#> P-value:   0.0198 
+#> Statistic: 0.0189814 
+#> P-value:   0.0099 
 #> N:         200 
 #> Perms:     100 
-#> Kernel Y:  rbf (bw = 1.543)
+#> Kernel Y:  rbf (bw = 1.616)
 #> Clusters:  10 (treatment assigned to whole clusters) 
 #> Assumes:   no cluster-level confounding; covariates are not used 
 #> Smallest p: 0.0079 (exact permutation p-value cannot be lower) 

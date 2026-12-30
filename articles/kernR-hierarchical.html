@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kernR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.14.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.15.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>When plots sit inside farms</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.14.1/vignettes/kernR-hierarchical.Rmd" class="external-link"><code>vignettes/kernR-hierarchical.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-hierarchical.Rmd" class="external-link"><code>vignettes/kernR-hierarchical.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-hierarchical.Rmd</code></div>
     </div>
 
@@ -133,15 +133,15 @@ the yield. Treatment raises yield by 0.8 units.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Hierarchical bd-HSIC (within clusters) Test</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Statistic: 0.00117956 </span></span>
+<span><span class="co">#&gt; Statistic: 0.0012527 </span></span>
 <span><span class="co">#&gt; P-value:   0.0050 </span></span>
 <span><span class="co">#&gt; N:         600 </span></span>
 <span><span class="co">#&gt; Perms:     199 </span></span>
 <span><span class="co">#&gt; Kernel X:  rbf (bw =     1)</span></span>
 <span><span class="co">#&gt; Kernel Y:  rbf (bw = 2.642)</span></span>
-<span><span class="co">#&gt; ESS:       583.2 </span></span>
-<span><span class="co">#&gt; Tail k:    0.102 (threshold 0.7) </span></span>
-<span><span class="co">#&gt; Groups:    300 (propensity model accepted) </span></span>
+<span><span class="co">#&gt; ESS:       591.8 </span></span>
+<span><span class="co">#&gt; Tail k:    0.049 (threshold 0.7) </span></span>
+<span><span class="co">#&gt; Groups:    300 (propensity model checks passed) </span></span>
 <span><span class="co">#&gt; Clusters:  20 (treatment varies within clusters)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">hierarchical</span><span class="op">)</span></span>
@@ -162,7 +162,7 @@ yield.</p>
 <span>  cluster_id <span class="op">=</span> <span class="va">farm_id</span>, n_permutations <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_null</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.745</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.82</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="farm-by-farm">Farm by farm<a class="anchor" aria-label="anchor" href="#farm-by-farm"></a>
@@ -270,10 +270,10 @@ stops:</p>
 </h2>
 <p><strong>Plots treated within farms.</strong> With a real effect the
 p-value is 0.005, the smallest that 199 permutations can give. With the
-effect removed it is 0.745, although the farms differ as much as
+effect removed it is 0.82, although the farms differ as much as
 before.</p>
-<p>The per-farm statistics range from 0.0003 to 0.0152 in the trial with
-an effect, and reach 0.0051 without one. They are descriptive and do not
+<p>The per-farm statistics range from 0.0002 to 0.0154 in the trial with
+an effect, and reach 0.0053 without one. They are descriptive and do not
 test single farms.</p>
 <p><strong>Whole farms treated.</strong> The p-value is 0.06, above 0.05
 despite an effect of 3 units. The trial has 600 plots, but treatment was
@@ -349,7 +349,7 @@ numbers.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kernR_0.14.1</span></span>
+<span><span class="co">#&gt; [1] kernR_0.15.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     </span></span>
@@ -363,7 +363,7 @@ numbers.</p>
 <span><span class="co">#&gt; [25] xfun_0.64           fs_2.1.0            sass_0.5.0         </span></span>
 <span><span class="co">#&gt; [28] S7_1.0.1            otel_0.3.0          cli_3.6.6          </span></span>
 <span><span class="co">#&gt; [31] withr_3.0.3         pkgdown_2.2.1       mgcv_1.9-4         </span></span>
-<span><span class="co">#&gt; [34] PESTO_0.12.1        digest_0.6.39       grid_4.6.2         </span></span>
+<span><span class="co">#&gt; [34] PESTO_0.13.0        digest_0.6.39       grid_4.6.2         </span></span>
 <span><span class="co">#&gt; [37] lifecycle_1.0.5     nlme_3.1-171        vctrs_0.7.4        </span></span>
 <span><span class="co">#&gt; [40] evaluate_1.0.5      glue_1.8.1          data.table_1.18.6.1</span></span>
 <span><span class="co">#&gt; [43] farver_2.1.2        ragg_1.6.0          rmarkdown_2.33     </span></span>

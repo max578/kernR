@@ -316,7 +316,7 @@ res
 #> Perms:     199 
 #> Kernel X:  rbf (bw = 0.9988)
 #> Kernel Y:  rbf (bw = 0.7153)
-#> Model:     x given z refused (no verdict) 
+#> Model:     x given z: refused (no verdict) 
 #> 
 
 # Allocation of x given z known from the design: the test is exact

@@ -139,7 +139,8 @@ applies, each with a warning of its own class:
   The effective sample size is below its floor (`kernR_low_ess`).
 
 `propensity_check` is `"accepted"`, `"refused"`, or `"not_checked"` when
-one of the first two reasons applies, with `propensity_check_p_value`.
+one of the first two reasons applies, with `propensity_check_p_value`
+and `propensity_guided_p_value` (see the section *Propensity model*).
 `n_groups` counts the bins. With `n_permutations = 0` only the statistic
 is computed and nothing is checked.
 
@@ -184,9 +185,11 @@ variance, skewness, or shape.
 `dr_date_test()` and
 [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
 share one model of the treatment given the confounders. It is fitted to
-all rows and never sees the outcome. It holds a smooth curve for each
-confounder and smooth surfaces for pairs of confounders, with penalties
-that shrink what the data do not support
+all rows, and the fit never sees the outcome.
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+takes its score from a second, smoother version of the fit. It holds a
+smooth curve for each confounder and smooth surfaces for pairs of
+confounders, with penalties that shrink what the data do not support
 ([`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html)). A confounder
 with fewer than 10 distinct values enters as a linear term, with its
 products. If it has 3 to 9 distinct values, a curved effect of it on the
@@ -209,55 +212,123 @@ A surface for pairs needs room: there is none below 100 rows, and none
 with 10 confounders below about 195 rows. If you expect a relation that
 is not covered, add it as a column of the confounders.
 
-A check asks whether the residuals of the treatment still depend on the
-confounders. When its p-value is 0.05 or less, the test gives no
-verdict. It finds some wrong models, not all, and fewer the fewer rows
-there are. With 10 confounders and 100 rows it finds next to nothing. A
-model that is accepted has not been confirmed. It means only that
-nothing was found. The check can also refuse a correct model, in about
-5% of data sets when a confounder has 3 to 9 distinct values and more
-rarely otherwise.
+Two checks look for what the model of the mean leaves out. The first
+asks whether the residuals of the treatment still depend on the
+confounders. The second, new in 0.15.0, predicts the outcome from the
+confounders, each row from the other rows, and asks whether the
+residuals of the treatment follow that prediction. It needs an outcome
+with one column.
 
-**A fast wavy interaction gives false positives, almost always without a
-warning.** The check almost never finds it, and more rows can make it
-worse. In simulations with 5 confounders `z` and no effect, the log odds
-of treatment and the outcome both held the same interaction of two
-confounders. False positives at the 5% level (1000 data sets, 500 for
-`1.5 sin(4 z_1) z_2` at 200 rows):
+When either p-value is 0.025 or less, the test gives no verdict. With
+several outcome columns only the first check is made, and its limit is
+0.05. The checks find some wrong models, not all, and fewer the fewer
+rows there are. A model that passes them (`propensity_check` is
+`"accepted"`) can still be wrong. The checks can also refuse a correct
+model. In simulations with a model that held the right terms, they
+refused at most 4% of data sets.
 
-|  |  |  |  |  |
-|----|----|----|----|----|
-| Interaction | Rows | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | `dr_date_test()` | [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md) |
-| `1.5 sin(2 z_1) sin(2 z_2)` | 100 | 12% | 13% | 12% |
-| `1.5 sin(2 z_1) sin(2 z_2)` | 200 | 5% | 4% | 4% |
-| `1.5 sin(4 z_1) z_2` | 100 | 37% | 42% | 39% |
-| `1.5 sin(4 z_1) z_2` | 200 | 61% | 67% | not run |
+**A fast wavy interaction of two confounders can give false positives,
+often without a warning.** This happens with few rows and, for some
+outcomes or with many confounders, also with 500 rows. In simulations
+the log odds of treatment and the outcome both held the same
+interaction, and the treatment had no effect. The outcome had normal
+errors. The table gives false positives at the 5% level, and data sets
+in which the checks refused the model (400 data sets for each setting
+with 5 confounders and 500 rows, 600 for the others). Two numbers under
+Refused are the lowest and highest of the three tests:
 
-If the treatment may follow such a pattern, add it as a column.
+|  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|
+| Interaction | Confounders | Rows | Refused | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | `dr_date_test()` | [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md) |
+| `1.5 sin(4 z_1) z_2` | 5 | 200 | 10% | 79% | 65% | 62% |
+| `1.5 sin(4 z_1) z_2` | 5 | 500 | 98.5% | 1% | 2% | 1% |
+| `1.5 sin(4 z_1) z_2` | 2 | 500 | 71% to 72% | 4% | 3% | 3% |
+| `1.5 sin(4 z_1) cos(3 z_2)` | 5 | 500 | 98% to 99% | 1% | 2% | 2% |
+| `1.5 sin(2 z_1) sin(2 z_2)` | 5 | 500 | 30% to 34% | 2% | 1% | 1% |
 
-**Many confounders can give false positives in
-[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md).**
-This happens even when the model holds the right terms, and it gets
-worse with more rows. In simulations a two-valued treatment followed one
-of the confounders and had no effect. False positives at the 5% level,
-with 95% intervals:
+These rates count a data set without a p-value as no false positive.
+Where the checks refuse most models, the rates are low because there is
+mostly no p-value. If your test returned a p-value, use the next table.
+It shows how often a returned p-value was 0.05 or less although there
+was no effect, as a number when fewer than 10 were returned:
+
+|  |  |  |  |  |  |
+|----|----|----|----|----|----|
+| Interaction | Confounders | Rows | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | `dr_date_test()` | [`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md) |
+| `1.5 sin(4 z_1) z_2` | 5 | 200 | 88% | 72% | 69% |
+| `1.5 sin(4 z_1) z_2` | 5 | 500 | 5 of 6 | 6 of 6 | 5 of 6 |
+| `1.5 sin(4 z_1) z_2` | 2 | 500 | 14% | 11% | 11% |
+| `1.5 sin(4 z_1) cos(3 z_2)` | 5 | 500 | 5 of 5 | 7 of 8 | 6 of 8 |
+| `1.5 sin(2 z_1) sin(2 z_2)` | 5 | 500 | 3% | 1% | 2% |
+
+With 200 rows `dr_date_test()` rejected 65% of all data sets (72% in
+0.14.1) and
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+62% (69%). The drop comes only from refusals. Where both versions give a
+p-value, it is the same.
+
+**With some outcomes, other shapes and more confounders the checks
+refuse fewer wrong models.** The second check predicts the mean of the
+outcome. It finds almost nothing when the confounders change only the
+spread of the outcome, and less when the outcome has two values. For
+these two outcomes the tests gave more false positives with 500 rows
+than with 200. There were 100 to 150 data sets for each setting, so the
+rates can be off by about 10 points, and by more where few p-values were
+returned. The columns marked "returned" count only data sets with a
+p-value.
+[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
+was not run.
+
+|  |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| Interaction and outcome | Confounders | Rows | Refused | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | `dr_date_test()` | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md), returned | `dr_date_test()`, returned |
+| `1.5 sin(4 z_1) z_2`, two values | 5 | 200 | 5% to 6% | 52% | 36% | 55% | 38% |
+| `1.5 sin(4 z_1) z_2`, two values | 5 | 500 | 29% to 30% | 65% | 63% | 93% | 89% |
+| `1.5 sin(4 z_1) z_2`, spread only | 5 | 200 | 1% | 59% | 39% | 59% | 39% |
+| `1.5 sin(4 z_1) z_2`, spread only | 5 | 500 | 3% | 88% | 72% | 90% | 74% |
+| `1.5 sin(4 z_1) z_2`, normal errors | 10 | 500 | 58% to 63% | 42% | 37% | 42 of 42 | 37 of 37 |
+| `1.5 sign(sin(3 z_1)) z_2`, normal errors | 5 | 500 | 63% to 65% | 25% | 32% | 68% | 91% |
+
+**These two checks do not test the propensity score that
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+uses.** They test a less smooth fit, the one that `dr_date_test()` uses.
+With 5 confounders and 200 rows the smoother score was closer to the
+true log odds when these were a sum of straight lines (mean correlation
+0.91 against 0.77 in 200 data sets). For `1.5 sin(4 z_1) z_2` it was
+further away (0.16 against 0.32). A model that passes the checks can
+therefore still give a poor score.
+
+The wavy settings were not run with 100 rows in 0.15.0. In 0.14.0 the
+interaction `1.5 sin(4 z_1) z_2`, with 5 confounders and normal errors,
+gave 37% to 42% false positives there. If the treatment may follow such
+a pattern, add it to the confounders as a column, for example
+`sin(4 * z1) * z2`.
+
+**Many confounders.** Up to 0.14.1
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+gave too many false positives with many confounders and many rows. In
+simulations a two-valued treatment followed one of the confounders and
+had no effect. False positives at the 5% level, with 95% intervals:
 
 |  |  |  |  |  |
 |----|----|----|----|----|
 | Confounders | Rows | Data sets | [`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md) | `dr_date_test()` |
-| 5 | 1000 | 600 | 5.8% (4.1 to 8.0) | 3.8% |
-| 10 | 500 | 1200 | 7.6% (6.1 to 9.2) | 3.3% |
-| 10 | 1000 | 600 | 10.5% (8.2 to 13.2) | 2.3% |
+| 5 | 200 | 1000 | 4.2% (3.0 to 5.6) | 4.8% (3.6 to 6.3) |
+| 10 | 500 | 600 | 3.0% (1.8 to 4.7) | 3.7% (2.3 to 5.5) |
+| 10 | 1000 | 500 | 3.8% (2.3 to 5.9) | not run |
 
-With many confounders and a two-valued treatment, use `dr_date_test()`,
-or check that both tests agree. Other designs, other kinds of treatment
-and
-[`dr_dett_test()`](https://max578.github.io/kernR/reference/dr_dett_test.md)
-were not measured.
+In the last setting
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+of 0.14.1 rejected 11.0% of the same data sets (8.4 to 14.1). More than
+10 confounders were not tried.
 
-The fit takes seconds with a few hundred rows. With 1000 rows and 10
-confounders, or with several thousand rows, it can take a minute or
-more.
+A call takes seconds with a few hundred rows. With 1000 rows, 10
+confounders and the default 500 permutations
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+took 5 minutes on one core and `dr_date_test()` 2 minutes. With 2000
+rows and 2 confounders
+[`bd_hsic_test()`](https://max578.github.io/kernR/reference/bd_hsic_test.md)
+took 2 minutes.
 
 ## Strong confounding
 
@@ -334,6 +405,6 @@ print(result)
 #> Perms:     200 
 #> Kernel Y:  rbf (bw = 1.249)
 #> ESS:       136.7 
-#> Groups:    40 (propensity model accepted) 
+#> Groups:    40 (propensity model checks passed) 
 #> 
 ```
