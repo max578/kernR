@@ -59,7 +59,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Scaling HSIC to large ensembles</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-nystrom.Rmd" class="external-link"><code>vignettes/kernR-nystrom.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.15.0/vignettes/kernR-nystrom.Rmd" class="external-link"><code>vignettes/kernR-nystrom.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-nystrom.Rmd</code></div>
     </div>
 
@@ -258,84 +258,84 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.012</td>
+<td align="right">0.009</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.008</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="odd">
-<td align="right">250</td>
-<td align="right">60</td>
-<td align="left">rff</td>
 <td align="right">0.007</td>
 <td align="right">0.02</td>
 </tr>
-<tr class="even">
-<td align="right">500</td>
-<td align="right">60</td>
-<td align="left">exact</td>
-<td align="right">0.052</td>
-<td align="right">0.02</td>
-</tr>
 <tr class="odd">
-<td align="right">500</td>
-<td align="right">60</td>
-<td align="left">nystrom</td>
-<td align="right">0.015</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="even">
-<td align="right">500</td>
+<td align="right">250</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.015</td>
-<td align="right">0.02</td>
-</tr>
-<tr class="odd">
-<td align="right">1000</td>
-<td align="right">60</td>
-<td align="left">exact</td>
-<td align="right">0.364</td>
+<td align="right">0.005</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
-<td align="right">1000</td>
+<td align="right">500</td>
 <td align="right">60</td>
-<td align="left">nystrom</td>
+<td align="left">exact</td>
 <td align="right">0.039</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
+<td align="right">500</td>
+<td align="right">60</td>
+<td align="left">nystrom</td>
+<td align="right">0.011</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="even">
+<td align="right">500</td>
+<td align="right">60</td>
+<td align="left">rff</td>
+<td align="right">0.011</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="odd">
+<td align="right">1000</td>
+<td align="right">60</td>
+<td align="left">exact</td>
+<td align="right">0.210</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="even">
+<td align="right">1000</td>
+<td align="right">60</td>
+<td align="left">nystrom</td>
+<td align="right">0.053</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="odd">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.052</td>
+<td align="right">0.028</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">2.282</td>
+<td align="right">1.627</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.108</td>
+<td align="right">0.091</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.094</td>
+<td align="right">0.075</td>
 <td align="right">0.02</td>
 </tr>
 </tbody>
@@ -379,12 +379,12 @@ The two get there differently: Nystrom converges as its rank approaches
 the sample size, Random Fourier Features as the feature count grows, and
 neither is exact.</p>
 <p>The timing grid is the argument. At 250 observations the exact test
-takes 0.012 seconds and the difference hardly matters. At 2000
-observations it takes 2.28 seconds against 0.11 for Nystrom and 0.094
-for Random Fourier Features, a speed-up of about 21 times. The figure
+takes 0.0086 seconds and the difference hardly matters. At 2000
+observations it takes 1.63 seconds against 0.091 for Nystrom and 0.075
+for Random Fourier Features, a speed-up of about 18 times. The figure
 shows the mechanism rather than the numbers. Fitting a straight line to
-each curve on logarithmic axes gives a slope of 2.54 for the exact test
-against 1.25 for Nystrom and 1.31 for Random Fourier Features. The exact
+each curve on logarithmic axes gives a slope of 2.51 for the exact test
+against 1.32 for Nystrom and 1.26 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median
