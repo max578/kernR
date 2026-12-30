@@ -313,6 +313,9 @@ relaxes it to one side but does not remove it, and the overlap
 diagnostic above is a summary of the propensity score, not a proof that
 the assumption holds. The propensity model covers interactions of two
 covariates, not of three or more, and it needs rows: ten covariates need 99.
+A fast wavy interaction of two covariates can go unnoticed when there are few
+rows: in simulations with 200 rows and no effect, such a pattern gave DR-DATE 65%
+and DR-DETT 62% false positives at the 5% level.
 `?dr_date_test` states these limits. Permutation p-values cannot fall below
 `1 / (n_permutations + 1)`.
 

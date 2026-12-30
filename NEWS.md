@@ -1,8 +1,55 @@
-# kernR (development version)
+# kernR 0.15.0
 
+This release corrects the false positives of `bd_hsic_test()` described under
+0.14.1, which came with many confounders and many rows. **Please repeat analyses
+that used `bd_hsic_test()`**, above all those with 5 or more confounders. Its
+p-values change. The p-values of `dr_date_test()` and `dr_dett_test()` do not,
+but the checks of the propensity model do, so in some data sets these tests now
+return `NA` or no longer do.
+
+Rates below are from simulations at the 5% level. Data sets without a p-value
+count as not rejected.
+
+## What changed
+
+* `bd_hsic_test()` takes its propensity score from a smoother version of the
+  model of `x`. With 10 confounders, 1000 rows and no effect it rejected 3.8% of
+  data sets, where 0.14.1 rejected 11.0%. In 14 settings with the right terms in
+  the model, 1 to 10 confounders and 30 to 1000 rows, it rejected 1.8% to 5.2%.
+* `bd_hsic_test()` finds more real effects with 5 or 10 confounders. Effects
+  found in the same data sets:
+
+    | `x` | Confounders | Rows | 0.14.1 | 0.15.0 |
+    |---|---|---|---|---|
+    | two values | 5 | 200 | 29% | 51% |
+    | two values | 10 | 500 | 31% | 57% |
+    | two values | 2 | 500 | 82% | 84% |
+    | continuous | 2 | 200 | 34% | 33% |
+
+* `bd_hsic_test()`, `dr_date_test()` and `dr_dett_test()` have a second check of
+  the propensity model, which looks for errors that matter for the outcome. It
+  needs an outcome with one column. If either check refuses the model, `p_value`
+  is `NA`. The result holds the new
+  p-value as `propensity_guided_p_value`. The two checks refused at most 4.0% of
+  data sets when the model held the right terms.
+* The help of `orchestra_manifest()` has an example.
+
+## Known limits
+
+* **A fast wavy interaction of two confounders still gives false positives when
+  there are few rows.** With `1.5 sin(4 z_1) z_2`, 5 confounders, 200 rows and no
+  effect, `bd_hsic_test()` rejected 79% of data sets, more than in 0.14.1 (69%).
+  `dr_date_test()` rejected 65% (72% before) and `dr_dett_test()` 62% (69%
+  before). The checks refused only 10% of these models.
+* With 5 confounders and 500 rows the same interaction gave 92% to 96% false
+  positives in 0.14.1. It gives 1% to 2% now, only because the checks refuse
+  98.5% of the models. Do not rely on the few p-values that are still returned. A
+  slower wave, `1.5 sin(2 z_1) sin(2 z_2)`, is refused in 30% to 34% of data
+  sets, depending on the test. See the section "Propensity model" of
+  `?bd_hsic_test`.
 * `bd_hsic_test()` is slower. One call with the default settings, on one core:
 
-    | Rows | Confounders | 0.14.1 | Now |
+    | Rows | Confounders | 0.14.1 | 0.15.0 |
     |---|---|---|---|
     | 500 | 2 | 2 s | 10 s |
     | 1000 | 2 | 8 s | 49 s |
