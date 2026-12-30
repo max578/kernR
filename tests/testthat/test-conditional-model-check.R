@@ -47,6 +47,7 @@ test_that("a right model is accepted and keeps its verdict", {
   expect_false(is.na(res$p_value))
   expect_null(res$model_reason)
   expect_false(is_kernR_abstention(res))
+  expect_output(print(res), "x given z: checks passed", fixed = TRUE)
 })
 
 test_that("a right model is refused in about 5% of data sets", {

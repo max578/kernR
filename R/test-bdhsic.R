@@ -78,8 +78,8 @@
 #' * their spread must not depend on `z` beyond the score (not checked for `x`
 #'   with two values).
 #'
-#' The first two judge the first version of the propensity model, the one that
-#' [dr_date_test()] uses. They share a level of 5%: each refuses the model at a
+#' The first two do not test the smoother fit that gives the score. They test the
+#' less smooth one that [dr_date_test()] uses. They share a level of 5%: each refuses the model at a
 #' p-value of 0.025 or less, or the first at 0.05 when `y` has several columns.
 #' The third refuses it at 0.05 or less. The bins may then not group exchangeable
 #' rows, and the test gives no verdict: `p_value` is `NA`, a warning of class

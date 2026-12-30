@@ -181,8 +181,8 @@ outcome, for \code{y} with one column);
 with two values).
 }
 
-The first two judge the first version of the propensity model, the one that
-\code{\link[=dr_date_test]{dr_date_test()}} uses. They share a level of 5\%: each refuses the model at a
+The first two do not test the smoother fit that gives the score. They test the
+less smooth one that \code{\link[=dr_date_test]{dr_date_test()}} uses. They share a level of 5\%: each refuses the model at a
 p-value of 0.025 or less, or the first at 0.05 when \code{y} has several columns.
 The third refuses it at 0.05 or less. The bins may then not group exchangeable
 rows, and the test gives no verdict: \code{p_value} is \code{NA}, a warning of class
@@ -299,7 +299,7 @@ surface for pairs needs room: there is none below 100 rows, and none with 10
 confounders below about 195 rows. If you expect a relation that is not
 covered, add it as a column of the confounders.
 
-Two checks look for what the model leaves out. The first asks whether the
+Two checks look for what the model of the mean leaves out. The first asks whether the
 residuals of the treatment still depend on the confounders. The second, new in
 0.15.0, predicts the outcome from the confounders, each row from the other
 rows, and asks whether the residuals of the treatment follow that prediction.
@@ -307,18 +307,19 @@ It needs an outcome with one column.
 
 When either p-value is 0.025 or less, the test gives no verdict. With several
 outcome columns only the first check is made, and its limit is 0.05. The
-checks find some wrong models, not all, and fewer the fewer rows there are. An
-accepted model can still be wrong. The checks can also refuse a correct model. In
-simulations with a model that held the right terms, they refused at most 4\% of
-data sets.
+checks find some wrong models, not all, and fewer the fewer rows there are. A
+model that passes them (\code{propensity_check} is \code{"accepted"}) can still be
+wrong. The checks can also refuse a correct model. In simulations with a
+model that held the right terms, they refused at most 4\% of data sets.
 
-\strong{A fast wavy interaction gives false positives, often without a warning when
-there are few rows.} In simulations the log odds of treatment and the outcome
-both held the same interaction of two confounders, and the treatment had no
-effect. False positives at the 5\% level, and data sets in which the checks
-refused the model (400 data sets for each setting with 5 confounders and 500
-rows, 600 for the others). Two numbers under Refused are the lowest and highest
-of the three tests:\tabular{lllllll}{
+\strong{A fast wavy interaction of two confounders can give false positives, often
+without a warning.} This happens with few rows and, for some outcomes or with
+many confounders, also with 500 rows. In simulations the log odds of treatment
+and the outcome both held the same interaction, and the treatment had no
+effect. The outcome had normal errors. The table gives false positives at the
+5\% level, and data sets in which the checks refused the model (400 data sets
+for each setting with 5 confounders and 500 rows, 600 for the others). Two
+numbers under Refused are the lowest and highest of the three tests:\tabular{lllllll}{
    Interaction \tab Confounders \tab Rows \tab Refused \tab \code{bd_hsic_test()} \tab \code{dr_date_test()} \tab \code{dr_dett_test()} \cr
    \verb{1.5 sin(4 z_1) z_2} \tab 5 \tab 200 \tab 10\% \tab 79\% \tab 65\% \tab 62\% \cr
    \verb{1.5 sin(4 z_1) z_2} \tab 5 \tab 500 \tab 98.5\% \tab 1\% \tab 2\% \tab 1\% \cr
@@ -328,13 +329,53 @@ of the three tests:\tabular{lllllll}{
 }
 
 
-With 500 rows the rates are low because the tests mostly give no verdict. The
-few verdicts they do give can still be wrong: in the second row, 5 of the 6
-p-values of \code{\link[=bd_hsic_test]{bd_hsic_test()}} were false positives. Settings with 100 rows were
-not run with 0.15.0. In 0.14.0 the first interaction, with 5 confounders,
-gave 37\% to 42\% false positives there. If the treatment may follow such a
-pattern, add it to the confounders as a column, for example
-\code{sin(4 * z1) * z2}.
+These rates count a data set without a p-value as no false positive. Where the
+checks refuse most models, the rates are low because there is mostly no
+p-value. If your test returned a p-value, use the next table. It shows how
+often a returned p-value was 0.05 or less although there was no effect, as a
+number when fewer than 10 were returned:\tabular{llllll}{
+   Interaction \tab Confounders \tab Rows \tab \code{bd_hsic_test()} \tab \code{dr_date_test()} \tab \code{dr_dett_test()} \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 5 \tab 200 \tab 88\% \tab 72\% \tab 69\% \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 5 \tab 500 \tab 5 of 6 \tab 6 of 6 \tab 5 of 6 \cr
+   \verb{1.5 sin(4 z_1) z_2} \tab 2 \tab 500 \tab 14\% \tab 11\% \tab 11\% \cr
+   \verb{1.5 sin(4 z_1) cos(3 z_2)} \tab 5 \tab 500 \tab 5 of 5 \tab 7 of 8 \tab 6 of 8 \cr
+   \verb{1.5 sin(2 z_1) sin(2 z_2)} \tab 5 \tab 500 \tab 3\% \tab 1\% \tab 2\% \cr
+}
+
+
+With 200 rows \code{dr_date_test()} rejected 65\% of all data sets (72\% in 0.14.1)
+and \code{\link[=dr_dett_test]{dr_dett_test()}} 62\% (69\%). The drop comes only from refusals. Where both
+versions give a p-value, it is the same.
+
+\strong{With some outcomes, other shapes and more confounders the checks refuse fewer
+wrong models.} The second check predicts the mean of the outcome. It finds
+almost nothing when the confounders change only the spread of the outcome, and
+less when the outcome has two values. For these two outcomes the tests gave
+more false positives with 500 rows than with 200. There were 100 to 150 data
+sets for each setting, so the rates can be off by about 10 points, and by more
+where few p-values were returned. The columns marked "returned" count only data
+sets with a p-value. \code{\link[=dr_dett_test]{dr_dett_test()}} was not run.\tabular{llllllll}{
+   Interaction and outcome \tab Confounders \tab Rows \tab Refused \tab \code{bd_hsic_test()} \tab \code{dr_date_test()} \tab \code{bd_hsic_test()}, returned \tab \code{dr_date_test()}, returned \cr
+   \verb{1.5 sin(4 z_1) z_2}, two values \tab 5 \tab 200 \tab 5\% to 6\% \tab 52\% \tab 36\% \tab 55\% \tab 38\% \cr
+   \verb{1.5 sin(4 z_1) z_2}, two values \tab 5 \tab 500 \tab 29\% to 30\% \tab 65\% \tab 63\% \tab 93\% \tab 89\% \cr
+   \verb{1.5 sin(4 z_1) z_2}, spread only \tab 5 \tab 200 \tab 1\% \tab 59\% \tab 39\% \tab 59\% \tab 39\% \cr
+   \verb{1.5 sin(4 z_1) z_2}, spread only \tab 5 \tab 500 \tab 3\% \tab 88\% \tab 72\% \tab 90\% \tab 74\% \cr
+   \verb{1.5 sin(4 z_1) z_2}, normal errors \tab 10 \tab 500 \tab 58\% to 63\% \tab 42\% \tab 37\% \tab 42 of 42 \tab 37 of 37 \cr
+   \verb{1.5 sign(sin(3 z_1)) z_2}, normal errors \tab 5 \tab 500 \tab 63\% to 65\% \tab 25\% \tab 32\% \tab 68\% \tab 91\% \cr
+}
+
+
+\strong{These two checks do not test the propensity score that \code{\link[=bd_hsic_test]{bd_hsic_test()}}
+uses.} They test a less smooth fit, the one that \code{dr_date_test()} uses. With
+5 confounders and 200 rows the smoother score was closer to the true log odds
+when these were a sum of straight lines (mean correlation 0.91 against 0.77
+in 200 data sets). For \verb{1.5 sin(4 z_1) z_2} it was further away (0.16 against
+0.32). A model that passes the checks can therefore still give a poor score.
+
+The wavy settings were not run with 100 rows in 0.15.0. In 0.14.0 the
+interaction \verb{1.5 sin(4 z_1) z_2}, with 5 confounders and normal errors, gave
+37\% to 42\% false positives there. If the treatment may follow such a pattern,
+add it to the confounders as a column, for example \code{sin(4 * z1) * z2}.
 
 \strong{Many confounders.} Up to 0.14.1 \code{\link[=bd_hsic_test]{bd_hsic_test()}} gave too many false
 positives with many confounders and many rows. In simulations a two-valued
@@ -350,9 +391,9 @@ at the 5\% level, with 95\% intervals:\tabular{lllll}{
 In the last setting \code{\link[=bd_hsic_test]{bd_hsic_test()}} of 0.14.1 rejected 11.0\% of the same data
 sets (8.4 to 14.1). More than 10 confounders were not tried.
 
-A call takes seconds with a few hundred rows. With 1000 rows and 10
-confounders \code{\link[=bd_hsic_test]{bd_hsic_test()}} took 5 minutes on one core and \code{dr_date_test()}
-2 minutes. With 2000 rows and 2 confounders \code{\link[=bd_hsic_test]{bd_hsic_test()}} took 2 minutes.
+A call takes seconds with a few hundred rows. With 1000 rows, 10 confounders
+and the default 500 permutations \code{\link[=bd_hsic_test]{bd_hsic_test()}} took 5 minutes on one core
+and \code{dr_date_test()} 2 minutes. With 2000 rows and 2 confounders \code{\link[=bd_hsic_test]{bd_hsic_test()}} took 2 minutes.
 }
 
 \examples{

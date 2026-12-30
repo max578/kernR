@@ -32,21 +32,47 @@ count as not rejected.
   is `NA`. The result holds the new
   p-value as `propensity_guided_p_value`. The two checks refused at most 4.0% of
   data sets when the model held the right terms.
+* `print()` says "propensity model checks passed" where it said "propensity model
+  accepted", because a model that passes can still be wrong. The line for the
+  model of `x` in `conditional_hsic_test()` changes in the same way.
 * The help of `orchestra_manifest()` has an example.
 
 ## Known limits
 
-* **A fast wavy interaction of two confounders still gives false positives when
-  there are few rows.** With `1.5 sin(4 z_1) z_2`, 5 confounders, 200 rows and no
-  effect, `bd_hsic_test()` rejected 79% of data sets, more than in 0.14.1 (69%).
+* **A fast wavy interaction of two confounders can still give false positives,**
+  with few rows and, for some outcomes or with many confounders, also with 500
+  rows. With `1.5 sin(4 z_1) z_2`, 5 confounders, 200 rows and no effect,
+  `bd_hsic_test()` rejected 79% of data sets, more than in 0.14.1 (69%).
   `dr_date_test()` rejected 65% (72% before) and `dr_dett_test()` 62% (69%
-  before). The checks refused only 10% of these models.
+  before). The checks refused only 10% of these models. The lower rates of the
+  two doubly robust tests come only from these refusals. Where both versions give
+  a p-value, it is the same.
+* **If a p-value is returned in such a case, it is wrong more often than these
+  rates say.** In the setting above, 88% of the p-values that `bd_hsic_test()`
+  returned were 0.05 or less although there was no effect, 72% for
+  `dr_date_test()` and 69% for `dr_dett_test()`. With 2 confounders and 500 rows,
+  `bd_hsic_test()` rejected 4% of all data sets, but 14% of those with a p-value.
 * With 5 confounders and 500 rows the same interaction gave 92% to 96% false
   positives in 0.14.1. It gives 1% to 2% now, only because the checks refuse
   98.5% of the models. Do not rely on the few p-values that are still returned. A
   slower wave, `1.5 sin(2 z_1) sin(2 z_2)`, is refused in 30% to 34% of data
-  sets, depending on the test. See the section "Propensity model" of
-  `?bd_hsic_test`.
+  sets, depending on the test.
+* The 98.5% holds only for an outcome with normal errors and 5 confounders. Other
+  settings with the first interaction and 500 rows, for `bd_hsic_test()`:
+
+    | Outcome | Confounders | Refused | False positives, all data sets | False positives, data sets with a p-value |
+    |---|---|---|---|---|
+    | two values | 5 | 30% | 65% | 93% |
+    | only the spread changes | 5 | 3% | 88% | 90% |
+    | normal errors | 10 | 58% | 42% | 42 of 42 |
+
+  In the first two settings more rows made it worse: with 200 rows
+  `bd_hsic_test()` rejected 52% and 59%. The section "Propensity model" of
+  `?bd_hsic_test` has the rates by setting.
+* The two checks do not test the propensity score that `bd_hsic_test()`
+  uses. They test a less smooth fit, the one that `dr_date_test()` uses. For the
+  fast interaction with 5 confounders and 200 rows, the score in use was further
+  from the truth than the one that was tested.
 * `bd_hsic_test()` is slower. One call with the default settings, on one core:
 
     | Rows | Confounders | 0.14.1 | 0.15.0 |

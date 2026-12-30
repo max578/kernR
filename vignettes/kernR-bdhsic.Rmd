@@ -346,24 +346,35 @@ returning a p-value.
 The three designs here are synthetic, with the confounding structure
 known and the adjustment set complete by construction. No test in this
 package can tell you that your adjustment set is complete: bd-HSIC
-assumes the backdoor criterion holds for the covariates you supplied, and
-an omitted confounder produces a confident wrong answer with a healthy
-ESS. The density-ratio step is a fitted model too, so a badly specified
-ratio biases the weighted statistic even when the ESS looks acceptable;
-the ESS floor catches collapse, not misspecification. The
+assumes the backdoor criterion holds for the covariates you supplied,
+and an omitted confounder produces a confident wrong answer with a
+healthy ESS. The density-ratio step is a fitted model too, so a badly
+specified ratio biases the weighted statistic even when the ESS looks
+acceptable; the ESS floor catches collapse, not misspecification. The
 permutation assumes that plots with a similar propensity score are
 exchangeable. Two checks of the propensity model guard that assumption,
 but they see only the covariates supplied, and they find less the fewer
-plots there are. In simulations with 5 covariates and no effect, the treatment
-followed a fast wavy interaction of two covariates. The
-checks refused the model in 98.5% of data sets with 500 plots, but in only 10%
-with 200 plots, where the test then gave 79% false positives at the 5% level. If
-such a pattern is plausible, add it as a covariate. When the propensity model
-held the right terms, with up to 10 covariates and 30 to 1,000 plots, false
-positives stayed between 1.8% and 5.2%. The section *Propensity model* of
-`?bd_hsic_test` has the rates. When the design has sites or blocks, pass them as
-`cluster_id`. Finally the p-values above are permutation p-values and cannot
-fall below `1 / (n_permutations + 1)`.
+plots there are. In simulations with 5 covariates and no effect, the
+treatment followed a fast wavy interaction of two covariates. The checks
+refused the model in 98.5% of data sets with 500 plots, but in only 10%
+with 200 plots. There the test rejected in 79% of all data sets, more
+than version 0.14.1 (69%), and in 88% of those with a p-value. The 98.5%
+holds for an outcome with normal errors. The second check predicts the
+mean of the outcome. It finds almost nothing when the covariates change
+only the spread of the outcome, and less when the outcome has two
+values. With 500 plots the checks refused 30% of models with a
+two-valued outcome, and the test gave 65% false positives. When only the
+spread changed, the figures were 3% and 88%. Both rates of false
+positives were higher than with 200 plots. The two checks also test a
+less smooth fit than the one that forms the groups. For this wave with
+200 plots, the fit that forms the groups was further from the truth. If
+such a pattern is plausible, add it as a covariate. When the propensity
+model held the right terms, with up to 10 covariates and 30 to 1,000
+plots, false positives stayed between 1.8% and 5.2%. The section
+*Propensity model* of `?bd_hsic_test` has the rates. When the design has
+sites or blocks, pass them as `cluster_id`. Finally the p-values above
+are permutation p-values and cannot fall below `1 / (n_permutations +
+1)`.
 
 ## What to read next
 

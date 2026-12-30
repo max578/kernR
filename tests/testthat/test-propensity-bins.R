@@ -172,7 +172,7 @@ test_that("below 100 rows the model is checked too", {
   res <- quiet(bd_hsic_test(x, y, z, n_permutations = 19L, seed = 1L))
   expect_identical(res$propensity_check, "accepted")
   expect_false(is.na(res$p_value))
-  expect_output(print(res), "propensity model accepted")
+  expect_output(print(res), "propensity model checks passed")
 })
 
 test_that("x with several columns needs another permutation scheme", {

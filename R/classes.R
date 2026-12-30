@@ -34,7 +34,7 @@ print.kernel_test_result <- function(x, ...) {
   }
   if (!is.null(x$propensity_check) && x$propensity_check != "not_checked") {
     note <- switch(x$propensity_check,
-      accepted = "propensity model accepted",
+      accepted = "propensity model checks passed",
       refused = "propensity model refused, no verdict"
     )
     cat("Groups:   ", x$n_groups, paste0("(", note, ")"), "\n")
@@ -43,8 +43,11 @@ print.kernel_test_result <- function(x, ...) {
     cat("Verdict:   no verdict,", .no_verdict_label(x$no_verdict), "\n")
   }
   if (!is.null(x$model_check) && x$model_check != "not_checked") {
-    cat("Model:     x given z", x$model_check,
-        if (x$model_check == "refused") "(no verdict)", "\n")
+    note <- switch(x$model_check,
+      accepted = "checks passed",
+      refused = "refused (no verdict)"
+    )
+    cat("Model:     x given z:", note, "\n")
   }
   .cat_hierarchical(x[["hierarchical"]], width = 10L)
   cat("\n")

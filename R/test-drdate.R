@@ -120,7 +120,7 @@
 #' confounders below about 195 rows. If you expect a relation that is not
 #' covered, add it as a column of the confounders.
 #'
-#' Two checks look for what the model leaves out. The first asks whether the
+#' Two checks look for what the model of the mean leaves out. The first asks whether the
 #' residuals of the treatment still depend on the confounders. The second, new in
 #' 0.15.0, predicts the outcome from the confounders, each row from the other
 #' rows, and asks whether the residuals of the treatment follow that prediction.
@@ -128,18 +128,19 @@
 #'
 #' When either p-value is 0.025 or less, the test gives no verdict. With several
 #' outcome columns only the first check is made, and its limit is 0.05. The
-#' checks find some wrong models, not all, and fewer the fewer rows there are. An
-#' accepted model can still be wrong. The checks can also refuse a correct model. In
-#' simulations with a model that held the right terms, they refused at most 4% of
-#' data sets.
+#' checks find some wrong models, not all, and fewer the fewer rows there are. A
+#' model that passes them (`propensity_check` is `"accepted"`) can still be
+#' wrong. The checks can also refuse a correct model. In simulations with a
+#' model that held the right terms, they refused at most 4% of data sets.
 #'
-#' **A fast wavy interaction gives false positives, often without a warning when
-#' there are few rows.** In simulations the log odds of treatment and the outcome
-#' both held the same interaction of two confounders, and the treatment had no
-#' effect. False positives at the 5% level, and data sets in which the checks
-#' refused the model (400 data sets for each setting with 5 confounders and 500
-#' rows, 600 for the others). Two numbers under Refused are the lowest and highest
-#' of the three tests:
+#' **A fast wavy interaction of two confounders can give false positives, often
+#' without a warning.** This happens with few rows and, for some outcomes or with
+#' many confounders, also with 500 rows. In simulations the log odds of treatment
+#' and the outcome both held the same interaction, and the treatment had no
+#' effect. The outcome had normal errors. The table gives false positives at the
+#' 5% level, and data sets in which the checks refused the model (400 data sets
+#' for each setting with 5 confounders and 500 rows, 600 for the others). Two
+#' numbers under Refused are the lowest and highest of the three tests:
 #'
 #' | Interaction | Confounders | Rows | Refused | `bd_hsic_test()` | `dr_date_test()` | `dr_dett_test()` |
 #' |---|---|---|---|---|---|---|
@@ -149,13 +150,53 @@
 #' | `1.5 sin(4 z_1) cos(3 z_2)` | 5 | 500 | 98% to 99% | 1% | 2% | 2% |
 #' | `1.5 sin(2 z_1) sin(2 z_2)` | 5 | 500 | 30% to 34% | 2% | 1% | 1% |
 #'
-#' With 500 rows the rates are low because the tests mostly give no verdict. The
-#' few verdicts they do give can still be wrong: in the second row, 5 of the 6
-#' p-values of [bd_hsic_test()] were false positives. Settings with 100 rows were
-#' not run with 0.15.0. In 0.14.0 the first interaction, with 5 confounders,
-#' gave 37% to 42% false positives there. If the treatment may follow such a
-#' pattern, add it to the confounders as a column, for example
-#' `sin(4 * z1) * z2`.
+#' These rates count a data set without a p-value as no false positive. Where the
+#' checks refuse most models, the rates are low because there is mostly no
+#' p-value. If your test returned a p-value, use the next table. It shows how
+#' often a returned p-value was 0.05 or less although there was no effect, as a
+#' number when fewer than 10 were returned:
+#'
+#' | Interaction | Confounders | Rows | `bd_hsic_test()` | `dr_date_test()` | `dr_dett_test()` |
+#' |---|---|---|---|---|---|
+#' | `1.5 sin(4 z_1) z_2` | 5 | 200 | 88% | 72% | 69% |
+#' | `1.5 sin(4 z_1) z_2` | 5 | 500 | 5 of 6 | 6 of 6 | 5 of 6 |
+#' | `1.5 sin(4 z_1) z_2` | 2 | 500 | 14% | 11% | 11% |
+#' | `1.5 sin(4 z_1) cos(3 z_2)` | 5 | 500 | 5 of 5 | 7 of 8 | 6 of 8 |
+#' | `1.5 sin(2 z_1) sin(2 z_2)` | 5 | 500 | 3% | 1% | 2% |
+#'
+#' With 200 rows `dr_date_test()` rejected 65% of all data sets (72% in 0.14.1)
+#' and [dr_dett_test()] 62% (69%). The drop comes only from refusals. Where both
+#' versions give a p-value, it is the same.
+#'
+#' **With some outcomes, other shapes and more confounders the checks refuse fewer
+#' wrong models.** The second check predicts the mean of the outcome. It finds
+#' almost nothing when the confounders change only the spread of the outcome, and
+#' less when the outcome has two values. For these two outcomes the tests gave
+#' more false positives with 500 rows than with 200. There were 100 to 150 data
+#' sets for each setting, so the rates can be off by about 10 points, and by more
+#' where few p-values were returned. The columns marked "returned" count only data
+#' sets with a p-value. [dr_dett_test()] was not run.
+#'
+#' | Interaction and outcome | Confounders | Rows | Refused | `bd_hsic_test()` | `dr_date_test()` | `bd_hsic_test()`, returned | `dr_date_test()`, returned |
+#' |---|---|---|---|---|---|---|---|
+#' | `1.5 sin(4 z_1) z_2`, two values | 5 | 200 | 5% to 6% | 52% | 36% | 55% | 38% |
+#' | `1.5 sin(4 z_1) z_2`, two values | 5 | 500 | 29% to 30% | 65% | 63% | 93% | 89% |
+#' | `1.5 sin(4 z_1) z_2`, spread only | 5 | 200 | 1% | 59% | 39% | 59% | 39% |
+#' | `1.5 sin(4 z_1) z_2`, spread only | 5 | 500 | 3% | 88% | 72% | 90% | 74% |
+#' | `1.5 sin(4 z_1) z_2`, normal errors | 10 | 500 | 58% to 63% | 42% | 37% | 42 of 42 | 37 of 37 |
+#' | `1.5 sign(sin(3 z_1)) z_2`, normal errors | 5 | 500 | 63% to 65% | 25% | 32% | 68% | 91% |
+#'
+#' **These two checks do not test the propensity score that [bd_hsic_test()]
+#' uses.** They test a less smooth fit, the one that `dr_date_test()` uses. With
+#' 5 confounders and 200 rows the smoother score was closer to the true log odds
+#' when these were a sum of straight lines (mean correlation 0.91 against 0.77
+#' in 200 data sets). For `1.5 sin(4 z_1) z_2` it was further away (0.16 against
+#' 0.32). A model that passes the checks can therefore still give a poor score.
+#'
+#' The wavy settings were not run with 100 rows in 0.15.0. In 0.14.0 the
+#' interaction `1.5 sin(4 z_1) z_2`, with 5 confounders and normal errors, gave
+#' 37% to 42% false positives there. If the treatment may follow such a pattern,
+#' add it to the confounders as a column, for example `sin(4 * z1) * z2`.
 #'
 #' **Many confounders.** Up to 0.14.1 [bd_hsic_test()] gave too many false
 #' positives with many confounders and many rows. In simulations a two-valued
@@ -171,9 +212,9 @@
 #' In the last setting [bd_hsic_test()] of 0.14.1 rejected 11.0% of the same data
 #' sets (8.4 to 14.1). More than 10 confounders were not tried.
 #'
-#' A call takes seconds with a few hundred rows. With 1000 rows and 10
-#' confounders [bd_hsic_test()] took 5 minutes on one core and `dr_date_test()`
-#' 2 minutes. With 2000 rows and 2 confounders [bd_hsic_test()] took 2 minutes.
+#' A call takes seconds with a few hundred rows. With 1000 rows, 10 confounders
+#' and the default 500 permutations [bd_hsic_test()] took 5 minutes on one core
+#' and `dr_date_test()` 2 minutes. With 2000 rows and 2 confounders [bd_hsic_test()] took 2 minutes.
 #'
 #' @section Strong confounding:
 #' The doubly robust tests compare treated and untreated rows that had a similar
