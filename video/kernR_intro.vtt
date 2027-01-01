@@ -1,0 +1,1020 @@
+WEBVTT
+
+00:00.800 --> 00:03.700
+What is a kernel,
+and how do you choose its width?
+
+00:03.940 --> 00:07.875
+In this video, we explain both
+with a map of a cholera outbreak.
+
+00:07.895 --> 00:09.535
+The calculations use kernR,
+
+00:09.555 --> 00:13.545
+an R package of statistical
+tests that are based on kernels.
+
+00:13.815 --> 00:17.932
+The kernel we use for this map can also
+be used in many of the tests in kernR,
+
+00:17.952 --> 00:20.055
+for example to compare two groups.
+
+00:20.455 --> 00:25.825
+These are the streets around Broad Street
+in London, in the late summer of 1854.
+
+00:26.135 --> 00:31.035
+Each mark is a person who died of cholera,
+and there are 578 of them.
+
+00:31.270 --> 00:34.750
+At that time, it was not yet
+understood how cholera spreads.
+
+00:34.840 --> 00:35.989
+A doctor, John Snow,
+
+00:36.009 --> 00:40.340
+suspected the water, which people
+here drew from pumps in the street.
+
+00:40.525 --> 00:42.077
+He marked the deaths on a map,
+
+00:42.097 --> 00:46.065
+and where several people died at one
+address, their marks form a line.
+
+00:46.465 --> 00:49.025
+Where do you think the
+centre of the outbreak was?
+
+00:49.045 --> 00:50.765
+Pause and predict.
+
+00:53.465 --> 00:57.155
+For most of the deaths, the nearest
+pump is the one on Broad Street.
+
+00:57.445 --> 01:01.652
+The simplest way to look for it
+is to count the deaths in squares,
+
+01:01.672 --> 01:03.445
+here 150 metres a side.
+
+01:03.595 --> 01:06.225
+The fullest square contains 80 deaths.
+
+01:06.360 --> 01:08.770
+Now move the grid half
+a square to the right.
+
+01:08.860 --> 01:13.570
+The deaths are the same, but the
+fullest square now contains only 65.
+
+01:13.850 --> 01:18.970
+We tried 400 positions of the grid, and
+the largest count ranged from 47 to 90.
+
+01:19.300 --> 01:21.412
+The result depends on
+where you put the grid,
+
+01:21.432 --> 01:24.100
+and that choice has nothing
+to do with the deaths.
+
+01:25.550 --> 01:28.560
+To avoid the grid,
+let's start with a single death.
+
+01:29.120 --> 01:30.555
+The death was at this door,
+
+01:30.575 --> 01:34.270
+close to the house next door,
+and further from the next street.
+
+01:34.615 --> 01:39.235
+We draw this as a small bump, highest
+at the door and lower further away.
+
+01:39.635 --> 01:42.135
+At the door, its height is one.
+
+01:42.185 --> 01:52.115
+At 60 metres it is 0.61, at 120 metres
+0.14, and at 180 metres almost zero.
+
+01:52.515 --> 01:55.386
+The height measures how
+similar two locations are,
+
+01:55.406 --> 01:57.325
+on a scale from zero to one.
+
+01:57.485 --> 02:00.815
+Here, similar means close
+to each other on the map.
+
+02:01.045 --> 02:05.295
+A function that scores the similarity of
+two things in this way is called a kernel.
+
+02:05.505 --> 02:08.337
+The width of this kernel
+is its standard deviation,
+
+02:08.357 --> 02:11.285
+which is the distance
+where the height is 0.61.
+
+02:11.510 --> 02:13.780
+Here, the width is 60 metres.
+
+02:14.180 --> 02:17.840
+Now give every death the
+same bump, and add them up.
+
+02:21.540 --> 02:25.070
+Where many people died close together,
+the bumps add up to a hill.
+
+02:25.120 --> 02:27.217
+Scaled so that its total volume is one,
+
+02:27.237 --> 02:30.360
+a map like this is called
+a kernel density estimate.
+
+02:30.470 --> 02:31.518
+At the highest point,
+
+02:31.538 --> 02:35.400
+the deaths nearby count almost in full,
+and distant ones hardly count.
+
+02:35.515 --> 02:39.785
+If we add up the similarities of all the
+deaths to this point, the total is 71.
+
+02:39.875 --> 02:42.449
+Divide by all 578, and you get 0.12,
+
+02:42.469 --> 02:48.030
+the average similarity, which is what
+we will call the height of the map.
+
+02:48.430 --> 02:52.349
+There is no grid any more,
+but there is still one thing you choose,
+
+02:52.369 --> 02:55.550
+and that is the width,
+also called the bandwidth.
+
+02:57.000 --> 03:00.150
+Let's change the width,
+starting with 15 metres.
+
+03:00.200 --> 03:03.796
+Almost every small group of
+deaths is now a separate hill,
+
+03:03.816 --> 03:06.610
+and the flags mark the tops of 94 hills.
+
+03:06.660 --> 03:13.920
+At 25 metres there are 44 hills,
+at 40 metres 21, and at 60 metres 7.
+
+03:13.970 --> 03:16.468
+These numbers include very low hills,
+
+03:16.488 --> 03:21.280
+and at 60 metres only 3 of the 7
+reach a tenth of the highest one.
+
+03:21.330 --> 03:23.484
+The black flag marks the highest point,
+
+03:23.504 --> 03:26.200
+which is close to the
+pump on Broad Street.
+
+03:26.250 --> 03:30.450
+Next, we will increase the
+width from 60 metres to 400.
+
+03:30.500 --> 03:32.730
+Where will the highest point move?
+
+03:32.780 --> 03:34.190
+Pause and predict.
+
+03:37.390 --> 03:42.810
+At 90 metres there are 2 hills,
+and at 130 metres only 1.
+
+03:42.860 --> 03:46.280
+At 400 metres,
+the whole map is one wide hill.
+
+03:46.680 --> 03:51.406
+From 60 metres to 400, the highest
+point has moved only 49 metres,
+
+03:51.426 --> 03:54.530
+and it is still close to the same pump.
+
+03:54.930 --> 03:57.490
+This line shows where
+the highest point is,
+
+03:57.510 --> 04:00.150
+from the narrowest width to the widest.
+
+04:00.200 --> 04:01.402
+At all of these widths,
+
+04:01.422 --> 04:04.751
+the highest point is within 50
+metres of the Broad Street pump,
+
+04:04.771 --> 04:07.410
+and at least 300 metres
+from any other pump.
+
+04:07.810 --> 04:11.386
+On this map, the number of hills
+changes a lot with the width,
+
+04:11.406 --> 04:14.750
+but the location of the
+highest point hardly changes.
+
+04:14.770 --> 04:17.755
+If the width is too small,
+the map shows single addresses,
+
+04:17.775 --> 04:21.960
+and if it is too large, it shows only
+one hill around the average position.
+
+04:22.360 --> 04:24.296
+Before you trust a map like this,
+
+04:24.316 --> 04:27.460
+try several widths,
+and see what stays the same.
+
+04:29.767 --> 04:34.927
+To find the best width, we start with one
+dimension, where the map becomes a curve.
+
+04:35.297 --> 04:38.768
+The curve is the average
+of n copies of the kernel,
+
+04:38.788 --> 04:43.127
+one centred on each observation,
+all with the same width h.
+
+04:43.527 --> 04:47.957
+In this part, the kernel is scaled
+so that the area under it is one.
+
+04:48.357 --> 04:53.232
+To measure the error we need the truth,
+so we made up a density with two peaks,
+
+04:53.252 --> 04:56.527
+and drew 30 samples of
+200 observations from it.
+
+04:56.602 --> 04:59.914
+With a narrow width, the 30 curves
+are very different from each other,
+
+04:59.934 --> 05:03.282
+but the average over all possible
+samples is close to the truth.
+
+05:03.477 --> 05:05.701
+With a wide kernel,
+the curves are similar,
+
+05:05.721 --> 05:07.737
+but they are all wrong in the same way:
+
+05:07.757 --> 05:10.667
+the peaks are too low,
+and the valley is too high.
+
+05:11.067 --> 05:15.563
+This error is the bias, and it is
+approximately h squared over two,
+
+05:15.583 --> 05:19.001
+times the second moment of
+the kernel at width one,
+
+05:19.021 --> 05:22.557
+times the second derivative
+of the true density.
+
+05:22.607 --> 05:25.844
+The variance measures the
+changes from sample to sample,
+
+05:25.864 --> 05:28.054
+and it is approximately the roughness,
+
+05:28.074 --> 05:31.369
+which is the integral of the
+squared kernel at width one,
+
+05:31.389 --> 05:33.667
+times the density, divided by n h.
+
+05:33.717 --> 05:37.851
+Both approximations are for independent
+observations and large samples,
+
+05:37.871 --> 05:40.835
+where h goes to zero while
+n h grows without limit,
+
+05:40.855 --> 05:44.607
+and for a true density with a
+continuous second derivative.
+
+05:45.007 --> 05:47.063
+Square the bias, add the variance,
+
+05:47.083 --> 05:50.497
+and integrate, and you get
+the total squared error.
+
+05:51.012 --> 05:53.404
+The variance part falls as one over h,
+
+05:53.424 --> 05:56.962
+and the bias part increases
+as h to the power four.
+
+05:57.292 --> 05:59.487
+Set the derivative with
+respect to h to zero,
+
+05:59.507 --> 06:02.662
+and you get the width with the
+smallest approximate error.
+
+06:03.062 --> 06:07.853
+The formula needs the second derivative
+of the density you are trying to estimate,
+
+06:07.873 --> 06:11.812
+so a practical rule has to assume it,
+estimate it or avoid it.
+
+06:12.212 --> 06:14.420
+On a map, the same steps give a width
+
+06:14.440 --> 06:17.692
+that decreases as n to
+the power minus one sixth.
+
+06:17.742 --> 06:21.139
+With a bell, and a density
+assumed to be a round normal,
+
+06:21.159 --> 06:26.402
+the best width is the standard deviation
+in one direction, times that power of n.
+
+06:26.452 --> 06:31.152
+This is Scott's rule,
+and for our deaths it gives 63 metres.
+
+06:32.617 --> 06:34.534
+There are 13 water pumps on this map,
+
+06:34.554 --> 06:37.367
+and we can compare each
+of them with the deaths.
+
+06:37.517 --> 06:41.253
+With a width of 60 metres, the kernel
+gives the similarity of each pump
+
+06:41.273 --> 06:44.007
+to each death,
+from the distance between them.
+
+06:44.407 --> 06:49.755
+For the pump on Broad Street, here is one
+thin strip for each of the 578 deaths,
+
+06:49.775 --> 06:53.297
+dark if the death is near
+and pale if it is far.
+
+06:53.367 --> 06:56.527
+The average of these similarities is 0.11.
+
+06:56.927 --> 07:00.097
+This average is also the
+height of the map at the pump.
+
+07:00.497 --> 07:02.557
+We can do the same for the other pumps.
+
+07:02.872 --> 07:07.352
+The average for Broad Street is more
+than 9 times the next largest one.
+
+07:07.752 --> 07:11.093
+With a larger width, the averages
+of the other pumps get closer
+
+07:11.113 --> 07:15.202
+to the average of Broad Street,
+but Broad Street still has the highest.
+
+07:15.602 --> 07:20.261
+In kernR, the function kernel_matrix
+calculates these similarities,
+
+07:20.281 --> 07:24.562
+with one row for each pump
+and one column for each death.
+
+07:26.017 --> 07:30.277
+Our kernel is called the Gaussian kernel,
+and it has the shape of a bell.
+
+07:30.622 --> 07:32.392
+Would another shape change the map?
+
+07:32.827 --> 07:35.888
+Let's try a rounded shape with
+the same standard deviation,
+
+07:35.908 --> 07:37.827
+called the Epanechnikov kernel.
+
+07:38.092 --> 07:40.335
+If both maps have the same total volume,
+
+07:40.355 --> 07:43.372
+only 3.3 per cent of it
+is in a different place.
+
+07:43.772 --> 07:47.743
+With a flat shape, which gives the same
+weight to every death within a circle,
+
+07:47.763 --> 07:51.032
+it is 6.2 per cent,
+and the edges of the map become rough.
+
+07:51.432 --> 07:53.942
+Now go back to the bell,
+and use half the width.
+
+07:54.257 --> 07:57.907
+Will this change the map more
+than a new shape did, or less?
+
+07:57.992 --> 07:59.402
+Pause and predict.
+
+08:02.102 --> 08:06.832
+With half the width, 16.1 per
+cent is in a different place.
+
+08:07.232 --> 08:10.932
+On this map, the width matters
+much more than the shape.
+
+08:12.383 --> 08:17.850
+In 1969, Epanechnikov showed which shape
+gives the smallest approximate error,
+
+08:17.870 --> 08:20.773
+among shapes that are never negative.
+
+08:20.823 --> 08:25.647
+When each shape has its own best width,
+only two properties of the shape matter
+
+08:25.667 --> 08:29.093
+for the error:
+its roughness and its second moment.
+
+08:29.143 --> 08:31.271
+Stretching a shape only changes its width,
+
+08:31.291 --> 08:35.273
+so we fix the second moment at one,
+and look for the smallest roughness.
+
+08:35.673 --> 08:37.779
+The shape must not be negative anywhere,
+
+08:37.799 --> 08:42.243
+because with negative parts the roughness
+can be as close to zero as you like.
+
+08:42.643 --> 08:44.552
+Where the best shape is positive,
+
+08:44.572 --> 08:49.663
+its height is a constant minus a multiple
+of the squared distance from the centre.
+
+08:49.713 --> 08:51.230
+It is therefore a parabola,
+
+08:51.250 --> 08:55.933
+cut off where it reaches zero, which is
+the rounded shape we have just tried.
+
+08:55.983 --> 09:00.201
+In large samples, to reach the same
+smallest error in one dimension,
+
+09:00.221 --> 09:02.942
+the bell needs 5 per
+cent more observations,
+
+09:02.962 --> 09:05.443
+and the flat shape 8 per cent more.
+
+09:05.843 --> 09:07.698
+We still use the bell, because tests
+
+09:07.718 --> 09:12.133
+that are based on kernels need a property
+that the rounded shape does not have.
+
+09:12.443 --> 09:17.023
+Give each point a plus or a minus,
+compare every point with every point,
+
+09:17.043 --> 09:20.473
+multiply by the two signs,
+and add everything up.
+
+09:20.883 --> 09:23.813
+For any set of points,
+this total must never be negative.
+
+09:24.213 --> 09:26.099
+Here are four points on a line,
+
+09:26.119 --> 09:30.783
+with alternating signs, spaced at
+half the radius of the rounded shape.
+
+09:31.213 --> 09:33.787
+With the height at the
+centre set to one again,
+
+09:33.807 --> 09:37.253
+each point compared with itself
+gives one, which makes 4.
+
+09:37.758 --> 09:40.159
+There are three pairs of neighbours,
+
+09:40.179 --> 09:45.118
+each pair gives minus 0.75 and counts
+twice, and this takes away 4.5.
+
+09:45.678 --> 09:51.138
+The total is -0.5, so the best shape
+for a map cannot be used in these tests.
+
+09:51.388 --> 09:55.199
+A bell with the same standard
+deviation gives 1.11 for these points,
+
+09:55.219 --> 09:57.998
+and with a bell the
+total is never negative.
+
+09:58.398 --> 10:00.697
+Each shape can be written
+as a sum of waves,
+
+10:00.717 --> 10:04.178
+and the rounded one needs some
+waves with a negative weight.
+
+10:04.523 --> 10:05.651
+By Bochner's theorem,
+
+10:05.671 --> 10:09.093
+a continuous kernel that depends
+only on the difference between
+
+10:09.113 --> 10:13.893
+two points has this property exactly when
+none of its waves has a negative weight.
+
+10:15.350 --> 10:17.060
+Suppose that the data are normal,
+
+10:17.080 --> 10:20.206
+the kernel is a bell,
+and you want the average squared error
+
+10:20.226 --> 10:23.410
+to be one tenth of the integral
+of the squared density.
+
+10:23.765 --> 10:28.781
+At the best width, you need about
+8 observations in one dimension,
+
+10:28.801 --> 10:32.305
+34 on a map, and 1,310 in five dimensions.
+
+10:32.705 --> 10:37.345
+Estimating a density becomes too expensive
+when each observation has many variables.
+
+10:37.470 --> 10:38.939
+An average is much easier:
+
+10:38.959 --> 10:42.205
+with n independent similarities
+between zero and one, its
+
+10:42.225 --> 10:47.050
+standard error is at most one half over
+the square root of n, in any dimension.
+
+10:47.110 --> 10:51.181
+Kernel tests use average similarities, and
+do not have to estimate the density first,
+
+10:51.201 --> 10:54.340
+but what they can detect may
+still depend on the dimension.
+
+10:55.800 --> 10:59.960
+Whatever width you choose,
+this map cannot show the risk of dying.
+
+11:00.065 --> 11:04.875
+It shows the deaths, but the data do not
+say how many people lived in each street.
+
+11:05.175 --> 11:09.400
+Here are two towns that we made up,
+with the same streets and the same deaths.
+
+11:09.420 --> 11:12.016
+On the left, people live
+evenly along every street,
+
+11:12.036 --> 11:14.490
+and the risk is much higher near the pump.
+
+11:14.620 --> 11:17.161
+On the right, more people
+live where the deaths are,
+
+11:17.181 --> 11:19.500
+and the risk is the same in every street.
+
+11:19.655 --> 11:21.915
+The map of deaths is the same in both.
+
+11:22.315 --> 11:23.451
+To see the difference,
+
+11:23.471 --> 11:27.975
+you also need a map of the people, and
+then you divide the deaths by the people.
+
+11:28.320 --> 11:30.450
+The result is a map of the risk.
+
+11:34.950 --> 11:37.940
+What happens if the width
+is chosen automatically?
+
+11:37.990 --> 11:39.934
+A common choice is the median rule,
+
+11:39.954 --> 11:44.070
+which takes the median of the
+distances between all pairs of deaths.
+
+11:44.120 --> 11:50.790
+kernR uses this rule by default,
+and for these deaths it gives 297 metres.
+
+11:51.190 --> 11:55.697
+To check it, we hide 173 of the deaths,
+draw the map from the others,
+
+11:55.717 --> 11:59.560
+and then look at the map
+where the hidden deaths were.
+
+11:59.765 --> 12:01.729
+With a width of 297 metres,
+
+12:01.749 --> 12:06.165
+the map is spread over streets
+where almost nobody died.
+
+12:06.280 --> 12:07.894
+We will compare it with a map
+
+12:07.914 --> 12:11.370
+that has a width of 60 metres
+and the same total volume.
+
+12:11.770 --> 12:16.680
+At how many of the 173 hidden
+deaths will the new map be higher?
+
+12:16.890 --> 12:18.180
+Pause and predict.
+
+12:20.880 --> 12:26.020
+The new map is higher at 156
+of the 173 hidden deaths.
+
+12:26.420 --> 12:28.893
+kernR chooses this default for its tests,
+
+12:28.913 --> 12:31.950
+and for drawing this
+map it is a poor choice.
+
+12:32.080 --> 12:33.363
+To set the width yourself,
+
+12:33.383 --> 12:37.490
+give the function kernel_spec the
+argument bandwidth, for example 60 metres.
+
+12:37.720 --> 12:41.135
+The function select_bandwidth
+can also calculate Scott's rule,
+
+12:41.155 --> 12:44.459
+which uses the number of deaths
+and how spread out they are,
+
+12:44.479 --> 12:46.330
+and here it gives 63 metres.
+
+12:47.783 --> 12:49.693
+Here are three rules for the width,
+
+12:49.713 --> 12:54.313
+compared with the plug-in method, which
+first estimates the second derivative.
+
+12:54.523 --> 12:57.106
+Each rule is tested on hidden deaths,
+
+12:57.126 --> 13:01.153
+with 100 random splits and
+173 deaths hidden in each.
+
+13:01.383 --> 13:04.144
+The score is the typical
+density at a hidden death,
+
+13:04.164 --> 13:06.863
+divided by the density
+from the plug-in map.
+
+13:06.993 --> 13:09.653
+The median rule scores 0.48.
+
+13:09.718 --> 13:12.388
+Scott's rule scores 0.97.
+
+13:12.563 --> 13:17.303
+The width that best predicts each
+death from all the others scores 1.02.
+
+13:17.538 --> 13:22.428
+If differences of up to 5 per cent count
+as equal, only the median rule is worse.
+
+13:22.823 --> 13:24.041
+This is one outbreak,
+
+13:24.061 --> 13:28.133
+split many times, so the result
+may be different for other data.
+
+13:29.583 --> 13:32.633
+The function kernel_spec
+describes the kernel.
+
+13:32.683 --> 13:35.407
+The argument type is the kind of kernel,
+
+13:35.427 --> 13:38.813
+and the default, rbf,
+is the Gaussian kernel.
+
+13:38.863 --> 13:43.069
+Its value is the exponential of
+minus d squared over two h squared,
+
+13:43.089 --> 13:44.903
+where d is the distance.
+
+13:44.953 --> 13:46.938
+The argument bandwidth is the width h,
+
+13:46.958 --> 13:49.843
+in the units of your data,
+which are metres here.
+
+13:49.893 --> 13:54.484
+If you do not set it, kernR applies
+the median rule to your data,
+
+13:54.504 --> 13:58.563
+or to a random sample of
+2,500 rows if you have more.
+
+13:58.963 --> 14:02.273
+The type can also be matern,
+linear or polynomial.
+
+14:02.528 --> 14:06.668
+The Matern kernel also has a width,
+and nu sets its smoothness.
+
+14:06.968 --> 14:09.815
+The linear and polynomial
+kernels ignore the width,
+
+14:09.835 --> 14:13.058
+and degree and offset are
+for the polynomial kernel.
+
+14:13.458 --> 14:16.828
+The function kernel_matrix
+calculates the similarities.
+
+14:16.913 --> 14:20.103
+The argument x is the pumps,
+and y is the deaths.
+
+14:20.463 --> 14:23.110
+The argument kernel is the
+description we have just made,
+
+14:23.130 --> 14:26.423
+and without it you get the Gaussian
+kernel with the median rule.
+
+14:26.573 --> 14:29.643
+Without y, the function
+compares x with itself.
+
+14:30.043 --> 14:34.083
+The function select_bandwidth
+calculates a width from the data x.
+
+14:34.253 --> 14:36.523
+The argument method is median by default,
+
+14:36.543 --> 14:39.523
+scott for Scott's rule,
+or a number of your own.
+
+14:40.983 --> 14:42.693
+Having presented the method,
+
+14:42.713 --> 14:47.953
+we now report where it does better, equal
+or worse than its counterpart methods.
+
+14:48.353 --> 14:53.593
+To find the pump, you could simply ask
+which pump is the nearest to each death.
+
+14:53.643 --> 14:56.491
+For 62 per cent of the
+deaths it is Broad Street,
+
+14:56.511 --> 15:00.263
+and the highest point of our
+map is close to the same pump.
+
+15:00.313 --> 15:04.423
+Here, the two methods are equal,
+because they point to the same pump.
+
+15:04.473 --> 15:05.662
+For drawing the map,
+
+15:05.682 --> 15:09.470
+the median rule is worse than a
+standard method called plug-in,
+
+15:09.490 --> 15:13.053
+which first estimates how
+strongly the density curves.
+
+15:13.103 --> 15:16.355
+Over 100 random splits,
+the map from the median
+
+15:16.375 --> 15:22.173
+rule is typically only 0.48 times as high
+at a hidden death as the plug-in map.
+
+15:22.223 --> 15:25.883
+With Scott's rule, our map is
+about as good as the plug-in map.
+
+15:25.933 --> 15:30.183
+Our map is not better than the other
+method in either of these two tasks.
+
+15:30.233 --> 15:35.423
+The reason to use kernR is that the same
+kernel also works in many of its tests.
+
+15:36.883 --> 15:40.553
+The kernel can also compare every
+death with every other death.
+
+15:40.603 --> 15:44.053
+The result is a square table
+called the kernel matrix.
+
+15:44.103 --> 15:46.986
+Each tile compares a few
+deaths with a few others,
+
+15:47.006 --> 15:50.963
+dark if they are close together
+and pale if they are far apart.
+
+15:51.013 --> 15:54.518
+The deaths are sorted
+by their nearest pump,
+
+15:54.538 --> 15:58.843
+and the width is 297 metres,
+the default in kernR.
+
+15:58.893 --> 16:03.528
+With a very small width, each death is
+similar only to the deaths right next
+
+16:03.548 --> 16:08.013
+to it, and with a large width,
+many more of the deaths look similar.
+
+16:08.413 --> 16:11.852
+In kernR, the test that
+compares two groups uses the
+
+16:11.872 --> 16:17.693
+average similarity within each group and
+the average similarity between the groups.
+
+16:18.093 --> 16:20.569
+A kernel measures how
+similar two things are,
+
+16:20.589 --> 16:23.786
+and the width of our kernel
+sets how far apart they can be
+
+16:23.806 --> 16:25.603
+and still count as similar.
+
+16:25.933 --> 16:28.349
+When you draw a map,
+try more than one width,
+
+16:28.369 --> 16:33.053
+and when you run a test, choose the rule
+for the width before you see the result.
