@@ -28,11 +28,13 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="../articles/intro_video.html">Video</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/kernR-quickstart.html">Getting started with kernR</a></li>
+<li><a class="dropdown-item" href="../articles/intro_video.html">Video: what is a kernel, and how do you choose its width?</a></li>
+    <li><a class="dropdown-item" href="../articles/kernR-quickstart.html">Getting started with kernR</a></li>
     <li><a class="dropdown-item" href="../articles/kernR-bdhsic.html">Does the treatment cause the outcome, or do they share a cause?</a></li>
     <li><a class="dropdown-item" href="../articles/kernR-drtest.html">A treatment that changes the spread and not the mean</a></li>
     <li><a class="dropdown-item" href="../articles/kernR-hierarchical.html">When plots sit inside farms</a></li>
@@ -59,7 +61,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Scaling HSIC to large ensembles</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/v0.15.0/vignettes/kernR-nystrom.Rmd" class="external-link"><code>vignettes/kernR-nystrom.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/max578/kernR/blob/main/vignettes/kernR-nystrom.Rmd" class="external-link"><code>vignettes/kernR-nystrom.Rmd</code></a></small>
       <div class="d-none name"><code>kernR-nystrom.Rmd</code></div>
     </div>
 
@@ -258,84 +260,84 @@ approximations, at 4 sample sizes, 49 permutations each.</caption>
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">exact</td>
+<td align="right">0.012</td>
+<td align="right">0.02</td>
+</tr>
+<tr class="even">
+<td align="right">250</td>
+<td align="right">60</td>
+<td align="left">nystrom</td>
 <td align="right">0.009</td>
 <td align="right">0.02</td>
 </tr>
-<tr class="even">
-<td align="right">250</td>
-<td align="right">60</td>
-<td align="left">nystrom</td>
-<td align="right">0.007</td>
-<td align="right">0.02</td>
-</tr>
 <tr class="odd">
 <td align="right">250</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.005</td>
+<td align="right">0.008</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.039</td>
+<td align="right">0.056</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.011</td>
+<td align="right">0.015</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">500</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.011</td>
+<td align="right">0.016</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">0.210</td>
+<td align="right">0.350</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.053</td>
+<td align="right">0.038</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">1000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.028</td>
+<td align="right">0.040</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">exact</td>
-<td align="right">1.627</td>
+<td align="right">2.416</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="odd">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">nystrom</td>
-<td align="right">0.091</td>
+<td align="right">0.102</td>
 <td align="right">0.02</td>
 </tr>
 <tr class="even">
 <td align="right">2000</td>
 <td align="right">60</td>
 <td align="left">rff</td>
-<td align="right">0.075</td>
+<td align="right">0.096</td>
 <td align="right">0.02</td>
 </tr>
 </tbody>
@@ -379,12 +381,12 @@ The two get there differently: Nystrom converges as its rank approaches
 the sample size, Random Fourier Features as the feature count grows, and
 neither is exact.</p>
 <p>The timing grid is the argument. At 250 observations the exact test
-takes 0.0086 seconds and the difference hardly matters. At 2000
-observations it takes 1.63 seconds against 0.091 for Nystrom and 0.075
-for Random Fourier Features, a speed-up of about 18 times. The figure
-shows the mechanism rather than the numbers. Fitting a straight line to
-each curve on logarithmic axes gives a slope of 2.51 for the exact test
-against 1.32 for Nystrom and 1.26 for Random Fourier Features. The exact
+takes 0.012 seconds and the difference hardly matters. At 2000
+observations it takes 2.42 seconds against 0.1 for Nystrom and 0.096 for
+Random Fourier Features, a speed-up of about 24 times. The figure shows
+the mechanism rather than the numbers. Fitting a straight line to each
+curve on logarithmic axes gives a slope of 2.55 for the exact test
+against 1.21 for Nystrom and 1.18 for Random Fourier Features. The exact
 test tracks the square law its Gram matrix implies. The two
 approximations grow more slowly, so the gap widens with every doubling.
 Their slope is above 1 mainly because the default bandwidth, the median
@@ -510,7 +512,7 @@ Package versions follow.</p>
 <span><span class="co">#&gt;  [4] rlang_1.3.0         xfun_0.64           otel_0.3.0         </span></span>
 <span><span class="co">#&gt;  [7] generics_0.1.4      S7_1.0.1            textshaping_1.1.0  </span></span>
 <span><span class="co">#&gt; [10] data.table_1.18.6.1 jsonlite_2.1.0      glue_1.8.1         </span></span>
-<span><span class="co">#&gt; [13] htmltools_0.5.9     PESTO_0.13.0        ragg_1.6.0         </span></span>
+<span><span class="co">#&gt; [13] htmltools_0.5.9     PESTO_0.14.0        ragg_1.6.0         </span></span>
 <span><span class="co">#&gt; [16] sass_0.5.0          scales_1.4.0        rmarkdown_2.33     </span></span>
 <span><span class="co">#&gt; [19] grid_4.6.2          evaluate_1.0.5      jquerylib_0.1.4    </span></span>
 <span><span class="co">#&gt; [22] fastmap_1.2.0       yaml_2.3.12         lifecycle_1.0.5    </span></span>

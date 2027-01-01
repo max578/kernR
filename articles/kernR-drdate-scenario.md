@@ -130,8 +130,8 @@ m_baseline
 #>   method        : ies_callback  (noptmax=3)
 #>   ensemble      : 60 realisations x 2 parameters | 4 observations
 #>   failure rate  : 0.00%
-#>   pesto version : 0.13.0  apsim: NA
-#>   timestamp     : 2026-12-30T12:50:36+0000
+#>   pesto version : 0.14.0  apsim: NA
+#>   timestamp     : 2027-01-01T04:47:21+0000
 #>   data hash     : sha256:vignette_wagga_baseline_2026
 ```
 
@@ -166,7 +166,7 @@ res_shift
 #>   baseline      : wagga_baseline_2026 (n=60)
 #>   intervention  : wagga_stubble_2026 (n=60)
 #>   outputs tested: o1, o2, o3, o4
-#>   PESTO versions: baseline=0.13.0, intervention=0.13.0
+#>   PESTO versions: baseline=0.14.0, intervention=0.14.0
 #>   fidelity      : baseline=single, intervention=single
 #>   Verdict:        REJECT (distributions differ; intervention has effect)
 ```
@@ -336,7 +336,7 @@ place.
 
 Seed `20260516` for the synthetic forward model, observations and prior
 ensemble; `seed` values `1`, `2` and `3` for the three scenario tests.
-The manifests record PESTO 0.13.0. Package versions follow.
+The manifests record PESTO 0.14.0. Package versions follow.
 
 ``` r
 
@@ -362,7 +362,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] PESTO_0.13.0 kernR_0.15.0
+#> [1] PESTO_0.14.0 kernR_0.15.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Matrix_1.7-6        gtable_0.3.6        jsonlite_2.1.0     
