@@ -1,0 +1,30 @@
+---
+title: "Video: what is a kernel, and how do you choose its width?"
+description: >
+  A 17-minute introduction to kernels, with the formulas and the R code.
+---
+
+This video explains what a kernel is and how to choose its width, using John
+Snow's map of the 1854 cholera outbreak around Broad Street in London. Each of
+the 578 deaths on the map becomes a small bump, and the bumps add up to a map of
+where the deaths were concentrated. Changing the width of the bump, and then its
+shape, shows which of the two matters more.
+
+It includes the formulas for bias, variance and the best width, the reason why
+kernel tests usually use the Gaussian kernel, a comparison of three rules for choosing
+the width, and the R code.
+
+```{=html}
+<video controls preload="metadata" playsinline width="100%"
+       poster="../video/kernR_intro.jpg"
+       aria-label="What is a kernel, and how do you choose its width? With formulas and R code">
+  <source src="../video/kernR_intro.mp4" type="video/mp4">
+  <track kind="captions" src="../video/kernR_intro.vtt" srclang="en" label="English">
+  <a href="../video/kernR_intro.mp4">Download the video (MP4, 39 MB)</a>
+</video>
+```
+
+The video has English captions, which you can switch on in the player.
+
+The tests in kernR are based on the same kernels. To run a first test, start with
+`vignette("kernR-quickstart", package = "kernR")`.

@@ -12,6 +12,8 @@
 
 kernR implements kernel-based hypothesis tests for causal inference and distributional treatment effects. It can detect effects that standard methods (t-tests, linear regression, Double ML) miss, including non-linear causal associations, variance shifts, and distributional changes that leave the mean unchanged.
 
+A [17-minute video](https://max578.github.io/kernR/articles/intro_video.html) explains what a kernel is and how to choose its width, with the formulas and the R code.
+
 ## Key Features
 
 - **HSIC independence test** — detects non-linear dependencies that Pearson correlation misses

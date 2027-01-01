@@ -137,6 +137,7 @@ articles:
 - title: Get started
   navbar: ~
   contents:
+  - articles/intro_video
   - kernR-quickstart
   - kernR-bdhsic
   - kernR-drtest
@@ -168,5 +169,9 @@ articles:
 
 navbar:
   structure:
-    left:  [intro, reference, articles, news]
+    left:  [intro, video, reference, articles, news]
     right: [github]
+  components:
+    video:
+      text: Video
+      href: articles/intro_video.html
